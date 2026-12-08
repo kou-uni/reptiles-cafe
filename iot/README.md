@@ -1,4 +1,33 @@
-# 見張り（ラズパイ常駐）
+# 見張り
+
+## いまの形（2026-12-09）：スタックチャンに温湿度計を挿す（ハンダなし）
+
+ENV III をスタックチャンの Grove Port A に挿し、母艦が gateway 越しに読む。ラズパイは要らない。
+
+```
+ENV III ─Grove─ スタックチャン ─Wi-Fi─ gateway（母艦）─┬─ sensor_hub.py  1分ごとに読む・記録・外れたら話す
+                                                     └─ voice_qa.py    頭をポンと触ると聞いて、答える
+```
+
+- **知らせる**：外れが続いたら、スタックチャンが話す（[cages.toml](cages.toml) の `stackchan`。閾値は未確認の仮置き）
+- **聞くと答える**：頭をポンと軽く触る（1.5秒以下）→「なあに？」→「温度は？」「湿度どう？」「様子は？」。
+  聞き取れなければ「もういっかい」と返すので、もう一度ポンとして聞き直す。長く撫でるのは今までどおりの反応
+- **気持ちのある声**：文頭の絵文字が顔と声の気持ちになる（😊ちょうどいい／😲暑い／😢寒い・乾燥／🤔湿りすぎ）。
+  声は Ono_Anna（Qwen3-TTS、裏方の Mac で作る）。裏方が居ないときは VOICEVOX で言い直すので、知らせは落ちない
+- 聞き取りは、踊り（beat mode）が録り続けている音の直近を切り出して文字にする。踊りは止めない
+
+```bash
+PY=~/stackchan-lab/.venv/bin/python      # mcp と faster-whisper が入っている
+$PY iot/stackchan_link.py                 # いまの温度と湿度
+$PY iot/sensor_hub.py --once              # 1回測って記録
+$PY iot/voice_qa.py --text 温度は？        # 聞き取りを飛ばして答えさせる（--dry で声なし）
+$PY iot/voice_qa.py --ask-now             # 触らずに1回聞く
+$PY -m pytest tests -q                    # 答えの組み立ての試験
+```
+
+母艦では launchd で常駐（`com.uni.reptiles.hub` と `com.uni.reptiles.voiceqa`、ログは `~/Library/Logs/reptiles/`）。
+
+## ラズパイで見張る形（変換ケーブルが届いたら）
 
 ラズパイがセンサーを24時間読み、外れたら母艦経由でスタックチャンにしゃべらせる。
 スタックチャンが持ち出し中・書き換え中でも、測定と記録は止まらない。

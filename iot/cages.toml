@@ -6,11 +6,27 @@ interval_sec = 60          # 測る間隔
 breach_minutes = 5         # この時間続けて外れたら知らせる（一瞬の揺れでは鳴らさない）
 repeat_minutes = 30        # 同じ知らせを繰り返す間隔
 silence_minutes = 10       # 値が来ない時間がこれを超えたら「見張れていない」と知らせる
+notify = "gateway"         # 母艦で動かすとき。ラズパイから console 経由で話すときは "console"
+
+[[cage]]
+id = "stackchan"
+name = "スタックチャン"
+label = "ここ"             # スタックチャン自身が話すので「ここ」＝スタックチャンの置き場所
+sensor = "stackchan"       # スタックチャンの Grove Port A に挿した ENV III（SHT30, 0x44）。母艦から gateway 越しに読む
+i2c_addr = 0x44
+temp_min = 15.0            # 未確認。いまは部屋の空気として見る（置き場所が決まったら見直す）
+temp_max = 32.0            # 未確認
+humid_min = 0.0
+humid_max = 60.0           # 未確認。カビの目安としてよく挙がる値を仮置き
+humid_max_hint = "換気してね。"
+breach_minutes = 30
+repeat_minutes = 180
 
 [[cage]]
 id = "room"
 name = "部屋"
 label = "部屋"
+enabled = false            # SwitchBot の鍵（~/.config/reptiles/switchbot）を入れたら true
 sensor = "switchbot"       # SwitchBot 温湿度計（クラウド API）。部屋に常設
 device_id_file = "~/.config/reptiles/switchbot-room-id"   # 機器 ID はリポジトリの外
 temp_min = 15.0            # 未確認。部屋が冷えすぎるとケージのヒーターが追いつかない

@@ -42,9 +42,15 @@ def read_switchbot(c):
     return switchbot.read_from_file(c["device_id_file"])
 
 
+def read_stackchan(c):
+    import stackchan_link  # スタックチャンの Grove Port A の ENV III を、gateway 越しに読む（母艦で動かす）
+    return stackchan_link.read_env(c.get("i2c_addr", 0x44))
+
+
 READERS = {
     "sht30": lambda c: read_sht30(c.get("i2c_bus", 1), c.get("i2c_addr", 0x44)),
     "switchbot": read_switchbot,
+    "stackchan": read_stackchan,
 }
 
 
@@ -59,18 +65,39 @@ def record(cage_id, t, h, now):
         w.writerow([now.isoformat(timespec="seconds"), cage_id, t, h])
 
 
+def assess(c, t, h):
+    """外れ方を1語で返す（hot / cold / dry / humid）。収まっていれば None。"""
+    if t > c["temp_max"]:
+        return "hot"
+    if t < c["temp_min"]:
+        return "cold"
+    if h < c["humid_min"]:
+        return "dry"
+    if h > c["humid_max"]:
+        return "humid"
+    return None
+
+
+# 文頭の絵文字が、スタックチャンの顔と声の気持ちになる（Ono_Anna のとき。VOICEVOX では顔だけ）
+FEEL = {None: "😊", "hot": "😲", "cold": "😢", "dry": "😢", "humid": "🤔"}
+
+
 def judge(c, t, h):
     """外れていれば理由の文を返す。"""
     n = c.get("label", f"{c['name']}の部屋")
-    if t > c["temp_max"]:
-        return f"{n}が暑いよ。{t:.1f}度。"
-    if t < c["temp_min"]:
-        return f"{n}が寒いよ。{t:.1f}度。"
-    if h < c["humid_min"]:
-        return f"{n}が乾いてるよ。湿度{h:.0f}パーセント。"
-    if h > c["humid_max"]:
-        return f"{n}が湿りすぎだよ。湿度{h:.0f}パーセント。" + c.get("humid_max_hint", "")
+    k = assess(c, t, h)
+    if k == "hot":
+        return f"{FEEL[k]}{n}が暑いよ。{t:.1f}度。"
+    if k == "cold":
+        return f"{FEEL[k]}{n}が寒いよ。{t:.1f}度。"
+    if k == "dry":
+        return f"{FEEL[k]}{n}が乾いてるよ。湿度{h:.0f}パーセント。"
+    if k == "humid":
+        return f"{FEEL[k]}{n}が湿りすぎだよ。湿度{h:.0f}パーセント。" + c.get("humid_max_hint", "")
     return None
+
+
+NOTIFY = "console"  # [defaults] notify で上書き。gateway = 母艦で直接話す / console = ラズパイから console 経由
 
 
 def notify(text, dry):
@@ -78,8 +105,12 @@ def notify(text, dry):
     if dry:
         return
     try:
-        import notify as n  # 同じフォルダの notify.py（スタックチャンへの口）
-        n.say(text)
+        if NOTIFY == "gateway":
+            import stackchan_link  # 声が落ちていたら VOICEVOX で言い直す
+            stackchan_link.say(text)
+        else:
+            import notify as n  # 同じフォルダの notify.py（console の /api/speak）
+            n.say(text)
     except Exception as e:  # 知らせが失敗しても見張りは止めない
         print(f"[知らせ失敗] {e}", file=sys.stderr, flush=True)
 
@@ -92,6 +123,8 @@ def main():
     a = ap.parse_args()
     cfg = tomllib.loads(pathlib.Path(a.config).read_text())
     d = cfg["defaults"]
+    global NOTIFY
+    NOTIFY = d.get("notify", NOTIFY)
     cages = [c for c in cfg["cage"] if c.get("enabled", True)]
     for c in cages:  # ケージごとに上書きできる
         for k in ("breach_minutes", "repeat_minutes", "silence_minutes"):
@@ -111,7 +144,7 @@ def main():
                     continue
                 if time.time() - s["last_ok"] > c["silence_minutes"] * 60 and \
                         time.time() - s["last_alert"] > c["repeat_minutes"] * 60:
-                    notify(f"{c['name']}の温度計が読めないよ。見張れていません。", a.dry_run)
+                    notify(f"😢{c['name']}の温度計が読めないよ。見張れていません。", a.dry_run)
                     s["last_alert"] = time.time()
                 continue
             s["last_ok"] = time.time()
