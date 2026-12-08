@@ -5,7 +5,7 @@ species: クレステッドゲッコー / Correlophus ciliatus
 morph:
 sex:
 hatched:
-acquired:
+acquired: ~2026-09
 ---
 
 ## 飼育環境（未記入）
