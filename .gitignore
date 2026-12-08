@@ -1,0 +1,7 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+*.local.*
+# センサーの生データは git に入れない
+env-raw/
