@@ -5,3 +5,5 @@
 *.local.*
 # センサーの生データは git に入れない
 env-raw/
+__pycache__/
+*.pyc
