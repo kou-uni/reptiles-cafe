@@ -1,0 +1,19 @@
+# ケージごとのセンサーと見張りの閾値。値は animals/*.md の下書き（未確認）から。
+# 空気の温度で見張る。床やバスキング面の温度ではない。
+
+[defaults]
+interval_sec = 60          # 測る間隔
+breach_minutes = 5         # この時間続けて外れたら知らせる（一瞬の揺れでは鳴らさない）
+repeat_minutes = 30        # 同じ知らせを繰り返す間隔
+silence_minutes = 10       # 値が来ない時間がこれを超えたら「見張れていない」と知らせる
+
+[[cage]]
+id = "crested"
+name = "クレス"
+sensor = "sht30"           # M5Stack ENV III（SHT30, I2C 0x44）
+i2c_bus = 1
+i2c_addr = 0x44
+temp_min = 18.0
+temp_max = 28.0            # 危ないのは暑すぎ
+humid_min = 40.0
+humid_max = 100.0
