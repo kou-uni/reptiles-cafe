@@ -131,7 +131,13 @@ class Ears:
 async def hear(link, ears):
     """「なあに？」のあとに話された言葉を返す。"""
     snap = await link.call("beat_meta_snapshot")
-    if snap.get("active") and snap.get("capture_healthy"):
+    if snap.get("active"):
+        # 話した直後は録音が一瞬止まっている（実測 0.3 秒ほどで戻る）。戻るのを待ってから聞く
+        for _ in range(12):
+            if snap.get("capture_healthy"):
+                break
+            await asyncio.sleep(0.25)
+            snap = await link.call("beat_meta_snapshot")
         await asyncio.sleep(LISTEN_S)
         r = await link.call("beat_clip_save", seconds=LISTEN_S)
         if not r.get("ok"):

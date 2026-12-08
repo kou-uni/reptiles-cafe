@@ -3,7 +3,8 @@
 - 温湿度: スタックチャンの Grove Port A に挿した ENV III（SHT30, 0x44）を、
   gateway の i2c_write / i2c_read で読む。ファームの書き換えは要らない
 - 話す: gateway の say。文頭の絵文字が顔と声の感情になる（😊 😢 😲 😳 🤔）
-  既定は voice="irodori"（uni2 の Qwen3-TTS・Ono_Anna）。失敗したら VOICEVOX で言い直す
+  既定は gateway の既定の声（いまは VOICEVOX）。REPTILES_VOICE=irodori で Ono_Anna（uni2 の Qwen3-TTS）。
+  指定した声で失敗したら VOICEVOX で言い直す
 - 聞く: gateway の listen。beat mode がマイクを使っていたら、聞く間だけ止めて戻す
 
 gateway の URL は STACKCHAN_GATEWAY（既定 http://127.0.0.1:8767/mcp）。
@@ -15,7 +16,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from sensor_hub import crc8  # noqa: E402
 
 GATEWAY = os.environ.get("STACKCHAN_GATEWAY", "http://127.0.0.1:8767/mcp")
-VOICE = os.environ.get("REPTILES_VOICE", "irodori")
+VOICE = os.environ.get("REPTILES_VOICE") or None  # None = gateway の既定
 
 
 class Link:
@@ -62,10 +63,10 @@ class Link:
     async def say(self, text, voice=None):
         """話す。使えた声の名前を返す。両方だめなら IOError。"""
         voice = voice or VOICE
-        r = await self.call("say", text=text, voice=voice)
+        r = await self.call("say", text=text, **({"voice": voice} if voice else {}))
         if r.get("engine") and not r.get("error"):
             return r["engine"]
-        if voice != "voicevox":  # 声の橋や uni2 が落ちていても、知らせは落とさない
+        if voice and voice != "voicevox":  # 声の橋や uni2 が落ちていても、知らせは落とさない
             r2 = await self.call("say", text=text, voice="voicevox")
             if r2.get("engine") and not r2.get("error"):
                 return "voicevox(代わり)"
