@@ -8,8 +8,23 @@ repeat_minutes = 30        # 同じ知らせを繰り返す間隔
 silence_minutes = 10       # 値が来ない時間がこれを超えたら「見張れていない」と知らせる
 
 [[cage]]
+id = "room"
+name = "部屋"
+label = "部屋"
+sensor = "switchbot"       # SwitchBot 温湿度計（クラウド API）。部屋に常設
+device_id_file = "~/.config/reptiles/switchbot-room-id"   # 機器 ID はリポジトリの外
+temp_min = 15.0            # 未確認。部屋が冷えすぎるとケージのヒーターが追いつかない
+temp_max = 32.0            # 未確認
+humid_min = 0.0            # 乾燥はケージ側で見る
+humid_max = 60.0           # 未確認。カビの目安としてよく挙がる値を仮置き
+humid_max_hint = "換気してね。"
+breach_minutes = 30        # 霧のあとの一時的な上昇では鳴らさない
+repeat_minutes = 180       # 換気のお願いは3時間おき
+
+[[cage]]
 id = "crested"
 name = "クレス"
+enabled = false            # ENV III の変換ケーブルが届くまで止めておく
 sensor = "sht30"           # M5Stack ENV III（SHT30, I2C 0x44）
 i2c_bus = 1
 i2c_addr = 0x44

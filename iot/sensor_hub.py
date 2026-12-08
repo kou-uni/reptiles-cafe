@@ -37,7 +37,15 @@ def read_sht30(bus_no: int, addr: int):
     return round(t, 2), round(h, 1)
 
 
-READERS = {"sht30": lambda c: read_sht30(c.get("i2c_bus", 1), c.get("i2c_addr", 0x44))}
+def read_switchbot(c):
+    import switchbot  # 同じフォルダ。鍵と機器 ID はリポジトリの外
+    return switchbot.read_from_file(c["device_id_file"])
+
+
+READERS = {
+    "sht30": lambda c: read_sht30(c.get("i2c_bus", 1), c.get("i2c_addr", 0x44)),
+    "switchbot": read_switchbot,
+}
 
 
 def record(cage_id, t, h, now):
@@ -53,15 +61,15 @@ def record(cage_id, t, h, now):
 
 def judge(c, t, h):
     """外れていれば理由の文を返す。"""
-    n = c["name"]
+    n = c.get("label", f"{c['name']}の部屋")
     if t > c["temp_max"]:
-        return f"{n}の部屋が暑いよ。{t:.1f}度。"
+        return f"{n}が暑いよ。{t:.1f}度。"
     if t < c["temp_min"]:
-        return f"{n}の部屋が寒いよ。{t:.1f}度。"
+        return f"{n}が寒いよ。{t:.1f}度。"
     if h < c["humid_min"]:
-        return f"{n}の部屋が乾いてるよ。湿度{h:.0f}パーセント。"
+        return f"{n}が乾いてるよ。湿度{h:.0f}パーセント。"
     if h > c["humid_max"]:
-        return f"{n}の部屋が湿りすぎだよ。湿度{h:.0f}パーセント。"
+        return f"{n}が湿りすぎだよ。湿度{h:.0f}パーセント。" + c.get("humid_max_hint", "")
     return None
 
 
@@ -84,7 +92,10 @@ def main():
     a = ap.parse_args()
     cfg = tomllib.loads(pathlib.Path(a.config).read_text())
     d = cfg["defaults"]
-    cages = cfg["cage"]
+    cages = [c for c in cfg["cage"] if c.get("enabled", True)]
+    for c in cages:  # ケージごとに上書きできる
+        for k in ("breach_minutes", "repeat_minutes", "silence_minutes"):
+            c.setdefault(k, d[k])
     sys.path.insert(0, str(HERE))
 
     state = {c["id"]: {"breach_since": None, "last_ok": time.time(), "last_alert": 0.0} for c in cages}
@@ -98,8 +109,8 @@ def main():
                 print(f"{now:%H:%M:%S} {c['id']}: 読めない ({e})", flush=True)
                 if a.once:
                     continue
-                if time.time() - s["last_ok"] > d["silence_minutes"] * 60 and \
-                        time.time() - s["last_alert"] > d["repeat_minutes"] * 60:
+                if time.time() - s["last_ok"] > c["silence_minutes"] * 60 and \
+                        time.time() - s["last_alert"] > c["repeat_minutes"] * 60:
                     notify(f"{c['name']}の温度計が読めないよ。見張れていません。", a.dry_run)
                     s["last_alert"] = time.time()
                 continue
@@ -111,8 +122,8 @@ def main():
                 continue
             if msg:
                 s["breach_since"] = s["breach_since"] or time.time()
-                if time.time() - s["breach_since"] >= d["breach_minutes"] * 60 and \
-                        time.time() - s["last_alert"] > d["repeat_minutes"] * 60:
+                if time.time() - s["breach_since"] >= c["breach_minutes"] * 60 and \
+                        time.time() - s["last_alert"] > c["repeat_minutes"] * 60:
                     notify(msg, a.dry_run)
                     s["last_alert"] = time.time()
             else:
