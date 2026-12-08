@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>爬虫類カフェの機器構成</title>
+<meta name="claude:search" content="爬虫類3匹のケージを見張る家庭用IoTの構成図。ラズパイが温湿度を24時間見張り、外れたらスタックチャンが声で知らせ、M5Stick と腕の端末が値を見せる。守る・見せる・遊ぶの3層に分けた配線図と、機器の役割、遊び方、生体のための決まりを載せたページ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 工作室の配線盤。落ち着いた、でも少しメカ好きの手触り
+   IDEA: ケージ棚の裏に貼る「系統図」— 下から守る・見せる・遊ぶの3階建て
+   PICTURE: 3層の帯に機器を置いた系統図。守る層だけで閉じる線を苔色で囲む
+   COLOUR and TYPE: 石灰 #e6e4dc / 苔 #4d6b2c / 警告の熱 #d4521c。Zen Kaku Gothic New
+   LAYOUT: 図を先頭に全幅、その下に役割表・遊び方・決まり・順番 */
+:root{color-scheme:light dark;
+--bg:light-dark(#e6e4dc,#131612);--ink:light-dark(#1c211b,#e3e6de);--sub:light-dark(#5b6157,#9aa294);
+--panel:light-dark(#f4f3ee,#1c201a);--line:light-dark(#c9c6bb,#2f352c);
+--moss:light-dark(#4d6b2c,#93b765);--mossbg:light-dark(#dfe5d3,#1c2716);--heat:light-dark(#c4481a,#ff7a45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.15;margin:0 0 10px;text-wrap:balance;font-weight:700}
+h2{font-size:22px;margin:0 0 12px;line-height:1.3}
+.lead{max-width:62em;color:var(--sub);margin:0}
+figure{margin:24px 0 0;background:var(--panel);border-radius:10px;padding:clamp(8px,2vw,20px)}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:14px;color:var(--sub);margin-top:10px;max-width:62em}
+.scroll{overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,40px)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--sub);font-size:13px}
+td:first-child{font-weight:700;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--mossbg);color:var(--moss);white-space:nowrap}
+.tag.buy{background:transparent;border:1px solid var(--heat);color:var(--heat)}
+ol,ul{padding-left:1.3em;margin:0}li{margin:0 0 8px}
+.q{font-weight:700}
+.note{font-size:14px;color:var(--sub)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--sub);font-weight:400}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<section class="band"><div class="wrap">
+<h1>守る層だけで回り続け、見せる・遊ぶはその上に乗せる</h1>
+<p class="lead">ケージの見張りはラズパイが1台で持ちます。スタックチャンや M5 が止まっても、壊れても、見張りと霧と灯りは止まりません。楽しい部分は、その上に飾りとして載せます。</p>
+
+<figure class="scroll">
+<svg viewBox="0 0 1090 690" role="img" aria-label="3層の機器構成図。下の守る層ではラズパイが温湿度センサーを読み、SwitchBot のシーンがフォガーを、タイマーがバスキング灯を動かす。見せる層の M5Stick と M5StopWatch はラズパイから値と合図を受ける。遊ぶ層では Mac Studio がラズパイの警告を受け、スタックチャンに話させる。" font-family="Zen Kaku Gothic New, Hiragino Sans, sans-serif" font-size="13" fill="currentColor">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--heat)"/></marker>
+</defs>
+<!-- bands -->
+<rect x="0" y="0" width="1090" height="180" fill="currentColor" opacity=".03"/>
+<rect x="0" y="180" width="1090" height="160" fill="currentColor" opacity=".06"/>
+<rect x="0" y="340" width="1090" height="240" fill="var(--mossbg)"/>
+<g font-weight="700" font-size="20"><text x="24" y="60">遊ぶ</text><text x="24" y="232">見せる</text><text x="24" y="392" fill="var(--moss)">守る</text><text x="24" y="625">ケージ</text></g>
+<g font-size="12" fill="var(--sub)"><text x="24" y="82">話しかけ・ギミック</text><text x="24" y="254">部屋の計器</text><text x="24" y="414">24時間の見張り</text><text x="24" y="434">止めてはいけない</text></g>
+
+<!-- 遊ぶ -->
+<g fill="var(--panel)" stroke="currentColor" stroke-width="1.5">
+<rect x="220" y="50" width="160" height="100" rx="8"/><rect x="580" y="50" width="130" height="100" rx="8"/>
+</g>
+<text x="300" y="82" text-anchor="middle" font-weight="700">Mac Studio</text>
+<text x="300" y="104" text-anchor="middle" font-size="12">声の窓口・会話</text>
+<text x="300" y="122" text-anchor="middle" font-size="12">週1回 AI の見立て</text>
+<text x="645" y="88" text-anchor="middle" font-weight="700">スタックチャン</text>
+<text x="645" y="110" text-anchor="middle" font-size="12">顔と声</text>
+<line x1="382" y1="90" x2="578" y2="90" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)"/>
+<line x1="578" y1="116" x2="382" y2="116" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="480" y="82" text-anchor="middle" font-size="12">話す・表情</text>
+<text x="480" y="134" text-anchor="middle" font-size="12">話しかけを聞く</text>
+
+<!-- 見せる -->
+<g fill="var(--panel)" stroke="currentColor" stroke-width="1.5">
+<rect x="420" y="205" width="130" height="80" rx="8"/><rect x="580" y="205" width="130" height="80" rx="8"/>
+</g>
+<text x="485" y="236" text-anchor="middle" font-weight="700">M5Stick</text>
+<text x="485" y="258" text-anchor="middle" font-size="12">棚の計器＋給餌ボタン</text>
+<text x="645" y="236" text-anchor="middle" font-weight="700">M5StopWatch</text>
+<text x="645" y="258" text-anchor="middle" font-size="12">手元の合図</text>
+
+<!-- 守る -->
+<rect x="210" y="372" width="870" height="196" rx="12" fill="none" stroke="var(--moss)" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="1070" y="556" text-anchor="end" font-size="12" fill="var(--moss)" font-weight="700">この枠だけで回る</text>
+<g fill="var(--panel)" stroke="var(--moss)" stroke-width="2">
+<rect x="220" y="390" width="160" height="150" rx="8"/>
+</g>
+<g fill="var(--panel)" stroke="currentColor" stroke-width="1.5">
+<rect x="420" y="390" width="130" height="70" rx="8"/><rect x="580" y="390" width="130" height="70" rx="8"/>
+<rect x="740" y="390" width="130" height="70" rx="8"/><rect x="900" y="390" width="160" height="70" rx="8"/>
+</g>
+<text x="300" y="430" text-anchor="middle" font-weight="700" font-size="15">ラズパイ4</text>
+<text x="300" y="452" text-anchor="middle" font-size="12">見張り番</text>
+<text x="300" y="476" text-anchor="middle" font-size="12">1分ごとに読む</text>
+<text x="300" y="494" text-anchor="middle" font-size="12">記録を残す</text>
+<text x="300" y="512" text-anchor="middle" font-size="12">黙ったら異常扱い</text>
+<text x="485" y="420" text-anchor="middle" font-weight="700">ENV III</text>
+<text x="485" y="440" text-anchor="middle" font-size="12">温湿度・有線</text>
+<text x="645" y="420" text-anchor="middle" font-weight="700">Plug Mini</text>
+<text x="645" y="440" text-anchor="middle" font-size="12">フォガーの電源</text>
+<text x="805" y="420" text-anchor="middle" font-weight="700">SwitchBot</text>
+<text x="805" y="440" text-anchor="middle" font-size="12">部屋の温湿度＋ハブ2</text>
+<text x="980" y="420" text-anchor="middle" font-weight="700">タイマー PT80DBK</text>
+<text x="980" y="440" text-anchor="middle" font-size="12">バスキング灯</text>
+
+<!-- 守る: arrows -->
+<line x1="418" y1="425" x2="382" y2="425" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="400" y="480" text-anchor="middle" font-size="11" fill="var(--sub)">I2C</text>
+<polyline points="805,388 805,358 370,358 370,388" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<text x="590" y="352" text-anchor="middle" font-size="12">クラウドAPIで読む（部屋の湿度＝カビの見張り）</text>
+<polyline points="770,462 770,488 690,488 690,462" fill="none" stroke="var(--moss)" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="730" y="506" text-anchor="middle" font-size="12" fill="var(--moss)">夜だけ・湿れば止める</text>
+
+<!-- 守る → 見せる / 遊ぶ -->
+<line x1="240" y1="388" x2="240" y2="152" stroke="var(--heat)" stroke-width="2" marker-end="url(#arh)"/>
+<text x="252" y="200" font-size="12" fill="var(--heat)" font-weight="700">外れたら知らせる</text>
+<polyline points="290,388 290,245 418,245" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar)"/>
+<text x="300" y="236" font-size="12">値／給餌の記録</text>
+<polyline points="340,388 340,310 645,310 645,287" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="490" y="326" text-anchor="middle" font-size="12">震えて合図</text>
+
+<!-- ケージ -->
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="420" y="600" width="290" height="62" rx="6"/><rect x="740" y="600" width="130" height="62" rx="6"/><rect x="900" y="600" width="160" height="62" rx="6"/><rect x="220" y="600" width="160" height="62" rx="6" stroke-dasharray="4 3"/>
+</g>
+<text x="565" y="628" text-anchor="middle" font-weight="700">クレス</text><text x="565" y="648" text-anchor="middle" font-size="12">暑さに弱い・夜に濡れ朝に乾く</text>
+<text x="805" y="628" text-anchor="middle" font-weight="700">部屋の空気</text><text x="805" y="648" text-anchor="middle" font-size="12">カビ・結露</text><text x="300" y="628" text-anchor="middle" font-weight="700">レオパ</text><text x="300" y="648" text-anchor="middle" font-size="12">床温センサーは後で</text>
+<text x="980" y="628" text-anchor="middle" font-weight="700">フトアゴ</text><text x="980" y="648" text-anchor="middle" font-size="12">寒さに弱い・乾燥</text>
+<g stroke="currentColor" stroke-width="1.5" fill="none">
+<line x1="465" y1="598" x2="465" y2="462" marker-end="url(#ar)"/>
+<line x1="625" y1="462" x2="625" y2="598" marker-end="url(#ar)"/>
+<line x1="835" y1="598" x2="835" y2="462" marker-end="url(#ar)"/>
+<line x1="980" y1="462" x2="980" y2="598" marker-end="url(#ar)"/>
+</g>
+<g font-size="11" fill="var(--sub)"><text x="458" y="585" text-anchor="end">測る</text><text x="632" y="585">霧</text><text x="842" y="585">測る</text><text x="987" y="585">光と熱</text></g>
+</svg>
+<figcaption>ラズパイを中心にした3層構成です。警告（赤い線）は守る層から上へ出ていきますが、上の層から守る層を動かす線はありません。Mac Studio、スタックチャン、M5 がすべて止まっても、点線で囲んだ範囲は動き続けます。SwitchBot の温湿度計は部屋に常設して、カビの見張りとフォガーの歯止めを兼ねます。フォガーは夜の時間帯だけ動かし、部屋の湿度が上限を超えていたら出しません。</figcaption>
+</figure>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid">
+<div>
+<h2>機器の役割</h2>
+<table class="stack">
+<thead><tr><th>機器</th><th>役</th><th>状態</th></tr></thead>
+<tbody>
+<tr><td>ラズパイ4</td><td>見張り・記録・判定。全部の情報はここに集まる</td><td><span class="tag">手持ち</span></td></tr>
+<tr><td>ENV III</td><td>クレスの温湿度。有線なので電池切れなし。朝までに乾いたかも見る</td><td><span class="tag buy">変換ケーブルが要る</span></td></tr>
+<tr><td>SwitchBot</td><td>部屋の温湿度＋ハブ2。カビの見張りと、フォガーの歯止め</td><td><span class="tag">手持ち</span></td></tr>
+<tr><td>Plug Mini</td><td>フォガーの入り切り。夜の時間帯だけ。部屋が湿っていたら出さない</td><td><span class="tag buy">要購入</span></td></tr>
+<tr><td>タイマー</td><td>バスキング灯の点灯時刻。ネットに頼らない</td><td><span class="tag">購入済み</span></td></tr>
+<tr><td>Mac Studio</td><td>スタックチャンに話させる窓口。会話とAIの見立て</td><td><span class="tag">稼働中</span></td></tr>
+<tr><td>スタックチャン</td><td>部屋の顔。警告・返事・ギミック</td><td><span class="tag">手持ち</span></td></tr>
+<tr><td>M5Stick</td><td>棚に置く小さな計器。ボタンで給餌を記録</td><td><span class="tag">手持ち</span></td></tr>
+<tr><td>M5StopWatch</td><td>手元で震えて知らせる。家の中のどこにいても届く</td><td><span class="tag">手持ち</span></td></tr>
+</tbody></table>
+</div>
+<div>
+<h2>遊び方</h2>
+<ul>
+<li><span class="q">「クレスどう？」</span>と話しかけると、いまの温度・湿度と、最後にごはんを食べた日を答える</li>
+<li><span class="q">給餌ボタン</span>を押すと、スタックチャンが「いただきます」と言い、記録が1行増える。食が細いかどうかを、記録から見られるようになる</li>
+<li><span class="q">霧が出た</span>（湿度が急に上がった）ら「クレスの部屋に雨が降ったよ」。朝に乾いたら「晴れたよ」</li>
+<li><span class="q">日曜の夜</span>に、AI がまとめた1週間の見立てをスタックチャンが読み上げる</li>
+<li><span class="q">M5Stick の画面</span>は針の計器。適正範囲を苔色の弧で描き、外れると針が赤くなる</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid">
+<div>
+<h2>生体のための決まり</h2>
+<ul>
+<li><b>ケージの正面に光る画面を向けない。</b>レオパとクレスは夜行性です。夜は M5 の画面を消すか、ごく暗くする</li>
+<li><b>スタックチャンはケージ台とは別の場所に置く。</b>首を振る振動と声がケージに伝わらないようにする</li>
+<li><b>夜は話さない。</b>夜に出すのは警告だけで、音量は小さくする。ギミックは昼だけ</li>
+<li><b>熱源の安全は市販のサーモとタイマーに任せる。</b>このシステムは見張って記録するだけで、ヒーターには触らない</li>
+<li><b>フォガーは「湿度が下がったら足す」ではなく、夜の時間帯だけ動かす。</b>部屋の湿度が上限を超えていたら出さない。クレスのケージだけに使い、フトアゴには入れない</li>
+<li><b>ケージは朝までに乾かす。</b>昼になってもクレスの湿度が下がらなければ、スタックチャンが知らせる</li>
+<li><b>部屋の湿度が上限を超えたら「換気して」と知らせる。</b>冬は窓の結露も見る</li>
+</ul>
+</div>
+<div>
+<h2>作る順番</h2>
+<ol>
+<li>部屋の SwitchBot をラズパイから読み、見張りを始める（今夜できる）</li>
+<li>外れたらスタックチャンが話す。実際に声が出ることを確かめる</li>
+<li>変換ケーブルが届いたら ENV III をクレスにつなぐ</li>
+<li>Plug Mini でフォガーを夜だけ動かし、部屋の湿度で止めるシーンを組む</li>
+<li>M5Stick の計器と給餌ボタン</li>
+<li>話しかけて答える仕組み</li>
+<li>霧・日曜の見立てなどのギミック</li>
+</ol>
+<p class="note">未確認：部屋の湿度の上限（カビの目安としてよく挙がる60%を仮置き）、M5StopWatch の正確な型番、Plug Mini の定格とフォガーの消費電力、各種の適正範囲。</p>
+</div>
+</div></section>
+</body>
+</html>
