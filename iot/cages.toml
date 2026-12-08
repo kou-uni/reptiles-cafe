@@ -23,7 +23,7 @@ repeat_minutes = 180       # 換気のお願いは3時間おき
 
 [[cage]]
 id = "crested"
-name = "クレス"
+name = "おぼろ"
 enabled = false            # ENV III の変換ケーブルが届くまで止めておく
 sensor = "sht30"           # M5Stack ENV III（SHT30, I2C 0x44）
 i2c_bus = 1

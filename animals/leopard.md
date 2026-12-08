@@ -1,6 +1,6 @@
 ---
 id: leopard
-name:
+name: かすれ
 species: レオパードゲッコー / Eublepharis macularius
 morph:
 sex:

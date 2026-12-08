@@ -1,6 +1,6 @@
 ---
 id: crested
-name:
+name: おぼろ
 species: クレステッドゲッコー / Correlophus ciliatus
 morph:
 sex:
