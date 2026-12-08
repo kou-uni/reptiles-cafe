@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ENV III とラズパイの配線</title>
+<meta name="claude:search" content="M5Stack の温湿度センサー ENV III を Raspberry Pi 4 の GPIO ピンにつなぐ配線図。4本の線の色と、つなぐピン番号（1・3・5・6番）を図で示し、ピン1番の見つけ方と、つないだ後の確かめ方を順に説明する。電子工作の結線図、ピン配置図。">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 作業台の横に置く、落ち着いた手順書
+   IDEA: 基板のシルク印刷。緑の基板の上に、線の色そのままの4本
+   PICTURE: 左にセンサー、右にピン列の拡大。4本の線がそのまま結ばれる
+   COLOUR and TYPE: 白地、基板の深緑、線の赤・黒・黄・白。Zen Kaku Gothic New
+   LAYOUT: 図が先頭、下に3つの手順と確かめ方 */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#14171a);--ink:light-dark(#1a1d1f,#eceee9);--sub:light-dark(#5b6166,#a5acb1);--pcb:light-dark(#1f5a3c,#1d4a33);--pin:light-dark(#c9ccc6,#59605a);--line:light-dark(#dcdfd8,#2c3236)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1000px;margin:0 auto}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--sub);margin:0 0 20px}
+figure{margin:0;background:var(--pcb);border-radius:14px;padding:clamp(10px,2vw,22px)}
+figure svg{display:block;width:100%;height:auto}
+figcaption{color:#d8e8dd;font-size:14px;padding:10px 4px 2px}
+.warn{margin:18px 0 0;padding:14px 16px;border-left:4px solid #d63a2f;background:light-dark(#fdeeec,#3a1f1c)}
+h2{font-size:22px;margin:34px 0 10px}
+ol{padding-left:1.3em;margin:0}li{margin:0 0 12px}
+table{border-collapse:collapse;width:100%;margin:8px 0}
+td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-weight:700;color:var(--sub);font-size:14px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid #777}
+code{background:light-dark(#eef0ea,#22282b);padding:1px 6px;border-radius:4px;overflow-wrap:anywhere}
+.note{color:var(--sub);font-size:14px}
+</style></head><body>
+<div class="band">
+<h1>ENV III をラズパイにつなぐ</h1>
+<p class="lead">線は4本。ラズパイの角のピン1・3・5・6番だけを使う。</p>
+
+<figure>
+<svg viewBox="0 0 760 400" role="img" aria-label="ENV III の赤い線をピン1番、黄をピン3番、白をピン5番、黒をピン6番につなぐ図">
+<defs>
+<filter id="sh"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".35"/></filter>
+</defs>
+<!-- センサー -->
+<rect x="30" y="120" width="150" height="160" rx="12" fill="#f3f1ea" filter="url(#sh)"/>
+<g fill="#c8c4b6"><circle cx="70" cy="160" r="5"/><circle cx="90" cy="160" r="5"/><circle cx="110" cy="160" r="5"/><circle cx="130" cy="160" r="5"/><circle cx="70" cy="180" r="5"/><circle cx="90" cy="180" r="5"/><circle cx="110" cy="180" r="5"/><circle cx="130" cy="180" r="5"/></g>
+<text x="105" y="225" text-anchor="middle" font-size="18" font-weight="700" fill="#1a1d1f">ENV III</text>
+<text x="105" y="246" text-anchor="middle" font-size="12" fill="#5b6166">温湿度センサー</text>
+<rect x="172" y="170" width="26" height="70" rx="4" fill="#b5475a"/>
+<!-- 線 -->
+<g fill="none" stroke-width="7" stroke-linecap="round">
+<path d="M198 180 C 330 180, 380 78, 512 78" stroke="#d63a2f"/>
+<path d="M198 196 C 330 196, 380 148, 512 148" stroke="#f2c230"/>
+<path d="M198 212 C 330 212, 380 218, 512 218" stroke="#1a1d1f" stroke-width="9"/>
+<path d="M198 212 C 330 212, 380 218, 512 218" stroke="#ffffff"/>
+<path d="M198 228 C 320 300, 470 300, 560 262 L 602 226" stroke="#7a7a7a" stroke-width="9"/>
+<path d="M198 228 C 320 300, 470 300, 560 262 L 602 226" stroke="#111"/>
+</g>
+<!-- ピン列（拡大） -->
+<rect x="490" y="40" width="140" height="330" rx="8" fill="#123826"/>
+<g font-size="13" fill="#d8e8dd">
+<text x="520" y="30" text-anchor="middle">内側</text><text x="600" y="30" text-anchor="middle">基板の端</text>
+</g>
+<g id="pins"></g>
+<!-- ラベル -->
+<g font-size="14" font-weight="700" fill="#fff">
+<text x="645" y="83">← 1番 3.3V（赤）</text>
+<text x="645" y="153">← 3番 SDA（黄）</text>
+<text x="645" y="223">← 5番 SCL（白）</text>
+<text x="645" y="243" font-weight="500" font-size="13">　 6番 GND（黒）</text>
+</g>
+<g font-size="12" fill="#9fc2ad">
+<text x="645" y="103">2番・4番は 5V。使わない</text>
+<text x="645" y="298">7番から下は使わない</text>
+</g>
+</svg>
+<figcaption>ピン列は、ラズパイの縁に沿った40本の上から5段ぶんを拡大したもの。丸がつなぐピン。</figcaption>
+</figure>
+
+<p class="warn"><b>赤い線は必ず1番（3.3V）へ。</b> すぐ隣の2番・4番は 5V で、ここにつなぐとラズパイを傷めることがある。</p>
+
+<h2>1番ピンの見つけ方</h2>
+<p>USB の差し込み口を<b>手前</b>にしてラズパイを置く。40本のピン列は右の縁に沿って縦に並ぶ。<b>いちばん奥の2本のうち、内側（基板の中央寄り）が1番</b>。その隣、縁側が2番。そこから手前へ 3・4、5・6 と2本ずつ並ぶ。</p>
+<p class="note">キットの T字ボード（T-shape Extension Board）をブレッドボードに挿して使うと、<code>3V3</code> <code>SDA1</code> <code>SCL1</code> <code>GND</code> と名前が印刷されているので、番号を数えなくてよい。</p>
+
+<h2>つなぐ順番</h2>
+<ol>
+<li><b>ラズパイの電源を抜く。</b> 挿したまま配線しない。</li>
+<li>センサーの線を、色どおりにピンへ挿す。
+<table>
+<tr><th>線の色</th><th>ピン</th><th>役割</th></tr>
+<tr><td><span class="sw" style="background:#d63a2f"></span>赤</td><td>1番</td><td>電源 3.3V</td></tr>
+<tr><td><span class="sw" style="background:#f2c230"></span>黄</td><td>3番</td><td>データ（SDA）</td></tr>
+<tr><td><span class="sw" style="background:#fff"></span>白</td><td>5番</td><td>時計（SCL）</td></tr>
+<tr><td><span class="sw" style="background:#111"></span>黒</td><td>6番</td><td>GND</td></tr>
+</table>
+<span class="note">センサー付属のケーブルは両端が白い四角のコネクタ（Grove）。片方をピンに挿せる線に替える「Grove ⇔ ジャンパー（メス）変換ケーブル」が要る。</span></li>
+<li>電源を挿して、母艦の会話で「つないだ」と言う。そこから先（I2C を有効にして読めるか確かめる）はこちらでやる。</li>
+</ol>
+
+<h2>読めなかったとき</h2>
+<p>黄と白を入れ替えてみる。メーカーによって色の割り当てが逆のことがあり、入れ替えても壊れない。赤と黒は入れ替えない。</p>
+</div>
+<script>
+{
+const pins=[[1,'3.3V','#d63a2f'],[2,'5V',null],[3,'SDA','#f2c230'],[4,'5V',null],[5,'SCL','#ffffff'],[6,'GND','#111'],[7,'',null],[8,'',null],[9,'',null],[10,'',null]];
+const g=document.getElementById('pins');let s='';
+for(const [n,lab,col] of pins){const row=Math.floor((n-1)/2),x=n%2?520:600,y=78+row*70;
+s+=`<rect x="${x-13}" y="${y-13}" width="26" height="26" rx="3" fill="${col?'#e8c66a':'#6d756f'}"/>`;
+if(col)s+=`<circle cx="${x}" cy="${y}" r="17" fill="none" stroke="${col==='#111'?'#fff':col}" stroke-width="3"/>`;
+s+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="13" font-weight="700" fill="${col?'#1a1d1f':'#d8e8dd'}">${n}</text>`;}
+g.innerHTML=s;
+}
+</script>
+</body></html>
