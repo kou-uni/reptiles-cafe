@@ -48,3 +48,16 @@ temp_min = 18.0
 temp_max = 28.0            # 危ないのは暑すぎ
 humid_min = 40.0
 humid_max = 100.0
+
+# 部屋のエアコン暖房（#2。2026-12-09 本人確認）。判断は aircon.py、回すのは Hermes の cron。
+[aircon]
+cage = "stackchan"         # どの温度で判断するか。部屋の SwitchBot 温湿度計を入れたら "room"
+on_below = 20.0            # これ未満でつける
+setpoint = 22              # エアコンの設定温度。細かい調節はエアコン自身に任せる
+off_above = 26.0           # これを超えたら止める（こちらがつけた暖房だけ）。クレスは28℃超が危ない
+check_after_minutes = 30   # つけてからこの時間で上がらなければ、知らせて送り直す
+min_rise = 0.5             # 「上がった」とみなす幅
+resend_minutes = 60        # 冷えたままなら、この間隔で黙って送り直す
+stale_minutes = 15         # 温度がこの時間届かなければ「見張れていない」
+dry_run = true             # 試運転。Hub 2 にエアコンを登録して実機で確かめるまで送らない
+device_id_file = "~/.config/reptiles/aircon-id"   # 登録したエアコンの ID（1行）。switchbot.py --remotes で探す
