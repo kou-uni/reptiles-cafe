@@ -193,3 +193,68 @@ def test_light_turns_off_by_itself_and_needs_an_id(tmp_path):
     assert p["on"] and p["off_at"] == 1600 and p["by"] == "app" and p["ready"]
     light.run("off", now=1200, by="auto", cfg=cfg, sender=lambda d, c, f: sent.append((d, c)), path=st)
     assert not light.due(now=9999, path=st) and light.payload(cfg=cfg, path=st)["off_at"] is None
+
+
+def _farm(tmp_path, csv_text):
+    (tmp_path / "animals").mkdir()
+    (tmp_path / "log").mkdir()
+    (tmp_path / "animals" / "bearded.md").write_text("---\nid: bearded\nname: とろび\n---\n", encoding="utf-8")
+    (tmp_path / "log" / "bearded.csv").write_text(csv_text, encoding="utf-8")
+
+
+def test_poop_streak_counts_normal_since_last_loose():
+    rows = [{"date": "2026-12-09", "kind": "poop", "note": "下痢。寒さが疑われる（本人）"},
+            {"date": "2026-12-10", "kind": "poop", "note": "下痢ではなかった（本人）"},
+            {"date": "2026-12-12", "kind": "feed", "note": "小松菜"},
+            {"date": "2026-12-12", "kind": "poop", "note": "いい感じ"},
+            {"date": "2026-12-12", "kind": "poop", "note": "ふつう（アプリ）"}]
+    assert view.poop_streak(rows) == 3
+    assert view.poop_streak(rows + [{"date": "2026-12-13", "kind": "poop", "note": "ゆるい（アプリ）"}]) == 0
+    assert [n for n in range(1, 31) if view.celebrates(n)] == [3, 5, 7, 10, 20, 30]
+
+
+def test_write_log_appends_date_only_and_undo_removes_it(tmp_path):
+    _farm(tmp_path, "date,kind,value,unit,note\n2026-12-09,poop,,,下痢")   # 最後に改行が無い
+    line, a = view.write_log(tmp_path, "bearded", "poop", today=dt.date(2026, 12, 13))
+    assert line == "2026-12-13,poop,,,ふつう（アプリ）"
+    assert a["streak"] == 1 and a["history"][0]["note"] == "ふつう（アプリ）"
+    text = (tmp_path / "log" / "bearded.csv").read_text(encoding="utf-8")
+    assert text.endswith("下痢\n" + line + "\n") and ":" not in line   # 時刻は書かない
+    assert view.undo_log(tmp_path, "bearded", "2026-12-13,feed,,,（アプリ）")[0] is False   # 最後の行と違う
+    ok, a = view.undo_log(tmp_path, "bearded", line)
+    assert ok and a["streak"] == 0
+    assert (tmp_path / "log" / "bearded.csv").read_text(encoding="utf-8") == "date,kind,value,unit,note\n2026-12-09,poop,,,下痢\n"
+
+
+def test_write_log_refuses_unknown_animal_or_kind(tmp_path):
+    _farm(tmp_path, "date,kind,value,unit,note\n")
+    import pytest
+    with pytest.raises(ValueError):
+        view.write_log(tmp_path, "../etc", "poop")
+    with pytest.raises(ValueError):
+        view.write_log(tmp_path, "bearded", "weight")
+
+
+def test_light_register_only_ids_the_hub_has(tmp_path):
+    cfg = {"device_id_file": str(tmp_path / "light-id")}
+    hub = lambda: [{"id": "01-LIGHT", "name": "部屋の照明", "type": "Light"}]
+    assert view.light_register("nope", hub, cfg) == (False, "その照明は Hub に見つかりません")
+    assert not (tmp_path / "light-id").exists()
+    assert view.light_register("01-LIGHT", hub, cfg)[0]
+    assert (tmp_path / "light-id").read_text() == "01-LIGHT\n"
+
+
+def test_sync_logs_commits_only_logs_then_pushes(tmp_path):
+    _farm(tmp_path, "date,kind,value,unit,note\n")
+    calls = []
+
+    class R:
+        returncode = 1
+
+    def run(cmd, **kw):
+        calls.append(cmd[3:])
+        return R()
+    view.sync_logs(tmp_path, run=run)
+    assert calls[0][:2] == ["diff", "--quiet"]
+    assert calls[1][:1] == ["commit"] and calls[1][-2:] == ["--", "log/bearded.csv"]
+    assert calls[2] == ["push", "-q"]

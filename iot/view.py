@@ -164,7 +164,9 @@ def day_payload(cfg, day, data=DATA, events_path=None):
 # ── 子たち ──────────────────────────────────────────
 
 REPO = HERE.parent
-KINDS = {"feed": "ごはん", "poop": "フン", "urate": "尿酸", "shed": "脱皮", "weight": "体重", "note": "メモ"}
+KINDS = {"feed": "ごはん", "poop": "フン", "refuse": "食べなかった", "urate": "尿酸", "shed": "脱皮", "weight": "体重",
+         "note": "メモ"}
+APP_KINDS = {"feed", "poop", "refuse"}   # アプリのワンタップで書けるもの
 
 
 def front(path):
@@ -179,23 +181,112 @@ def front(path):
     return out
 
 
+def log_rows(repo, animal_id):
+    log = repo / "log" / f"{animal_id}.csv"
+    if not log.exists():
+        return []
+    with log.open(encoding="utf-8") as f:
+        return [r for r in csv.DictReader(f) if r.get("date") and r.get("kind") != "kind"]
+
+
+def is_loose(note):
+    """フンの note が「ゆるい」か。「下痢ではなかった」は、ふつうに数える"""
+    n = (note or "").strip()
+    if re.search(r"下痢(では|じゃ)な", n):
+        return False
+    return n.startswith("下痢") or any(w in n for w in ("ゆるい", "軟便", "下痢気味"))
+
+
+def poop_streak(rows):
+    """いちばん新しいフンから数えて、ふつうが何回続いているか"""
+    n = 0
+    for r in reversed(sorted(rows, key=lambda r: r["date"])):
+        if r.get("kind") != "poop":
+            continue
+        if is_loose(r.get("note", "")):
+            break
+        n += 1
+    return n
+
+
+def celebrates(streak):
+    """お祝いする回数：3・5・7、そのあとは10回ごと"""
+    return streak in (3, 5, 7) or (streak >= 10 and streak % 10 == 0)
+
+
 def animals(repo=REPO):
-    """名前・種と、記録の新しい順に3件。記録は log/<id>.csv（本人の言葉そのまま）"""
+    """名前・種と、記録の新しい順に3件（recent）と12件（history）。記録は log/<id>.csv（本人の言葉そのまま）"""
     out = []
     for p in sorted((repo / "animals").glob("*.md")):
         if p.name.startswith(("_", "README")):
             continue
         meta = front(p)
-        log, rows = repo / "log" / f"{meta.get('id', p.stem)}.csv", []
-        if log.exists():
-            with log.open(encoding="utf-8") as f:
-                rows = [r for r in csv.DictReader(f) if r.get("date") and r.get("kind") != "kind"]
-        recent = [{"date": r["date"], "kind": r["kind"], "label": KINDS.get(r["kind"], r["kind"]),
+        rows = log_rows(repo, meta.get("id", p.stem))
+        newest = [{"date": r["date"], "kind": r["kind"], "label": KINDS.get(r["kind"], r["kind"]),
                    "note": r.get("note", ""), "value": r.get("value", ""), "unit": r.get("unit", "")}
-                  for r in reversed(sorted(rows, key=lambda r: r["date"]))][:3]   # 日付順（同じ日は後に書いた行が新しい）
+                  for r in reversed(sorted(rows, key=lambda r: r["date"]))]   # 日付順（同じ日は後に書いた行が新しい）
         out.append({"id": meta.get("id", p.stem), "name": meta.get("name", ""),
-                    "species": meta.get("species", "").split(" / ")[0], "recent": recent})
+                    "species": meta.get("species", "").split(" / ")[0], "recent": newest[:3],
+                    "history": newest[:12], "streak": poop_streak(rows)})
     return out
+
+
+def write_log(repo, animal_id, kind, loose=False, today=None):
+    """アプリのワンタップを1行足す。日付だけ書く（時刻は書かない：家にいる時間帯が読めてしまうので）。
+    返り値は (書いた行, その子の新しい様子)。知らない子・知らない kind は ValueError"""
+    if kind not in APP_KINDS:
+        raise ValueError(kind)
+    if animal_id not in {a["id"] for a in animals(repo)}:
+        raise ValueError(animal_id)
+    note = {"feed": "（アプリ）", "refuse": "食べなかった（アプリ）",
+            "poop": "ゆるい（アプリ）" if loose else "ふつう（アプリ）"}[kind]
+    line = f"{(today or dt.date.today()).isoformat()},{kind},,,{note}"
+    log = repo / "log" / f"{animal_id}.csv"
+    with WRITE_LOCK:
+        text = log.read_text(encoding="utf-8") if log.exists() else "date,kind,value,unit,note\n"
+        if not text.endswith("\n"):
+            text += "\n"
+        log.write_text(text + line + "\n", encoding="utf-8")
+    return line, next(a for a in animals(repo) if a["id"] == animal_id)
+
+
+def undo_log(repo, animal_id, line):
+    """直前にアプリが足した1行を取り消す。いちばん最後の行が同じときだけ"""
+    log = repo / "log" / f"{animal_id}.csv"
+    with WRITE_LOCK:
+        text = log.read_text(encoding="utf-8") if log.exists() else ""
+        if not line or not text.endswith(line + "\n"):
+            return False, None
+        log.write_text(text[: -len(line) - 1], encoding="utf-8")
+    return True, next(a for a in animals(repo) if a["id"] == animal_id)
+
+
+WRITE_LOCK = threading.Lock()
+_sync = {"timer": None}
+
+
+def sync_later(repo=REPO, delay=90):
+    """記録は少し待ってから commit + push（取り消しが続いても1回で済むように）"""
+    with WRITE_LOCK:
+        if _sync["timer"]:
+            _sync["timer"].cancel()
+        t = threading.Timer(delay, sync_logs, args=(repo,))
+        t.daemon = True
+        _sync["timer"] = t
+        t.start()
+
+
+def sync_logs(repo=REPO, run=subprocess.run):
+    """log/*.csv だけを commit して push。失敗しても次の記録でまた試す"""
+    logs = sorted(str(p.relative_to(repo)) for p in (repo / "log").glob("*.csv"))
+    git = ["git", "-C", str(repo)]
+    try:
+        if run(git + ["diff", "--quiet", "--", *logs], timeout=20).returncode != 0:
+            run(git + ["commit", "-q", "-m", "世話の記録（アプリから）", "--", *logs], timeout=20, check=True)
+        run(git + ["push", "-q"], timeout=60, check=True)
+        print("記録を push した", flush=True)
+    except (subprocess.SubprocessError, OSError) as e:
+        print(f"記録の push に失敗（次の記録でまた試す）: {e}", flush=True)
 
 
 # ── カメラ ──────────────────────────────────────────
@@ -396,6 +487,26 @@ def light_mod():
     return light
 
 
+def light_remotes():
+    """Hub に登録した赤外線リモコンの一覧（照明を選んでもらうため）。照明らしいものを先に"""
+    sys.path.insert(0, str(HERE))
+    import switchbot
+    out = [{"id": d.get("deviceId", ""), "name": d.get("deviceName", ""), "type": d.get("remoteType", "")}
+           for d in switchbot.remotes()]
+    return sorted(out, key=lambda r: ("light" not in r["type"].lower(), r["name"]))
+
+
+def light_register(dev_id, remotes=light_remotes, cfg=None):
+    """選んだリモコンを照明として置く（ID だけ。鍵ではない）。Hub に無い ID は断る"""
+    cfg = cfg or light_mod().config()
+    if not dev_id or dev_id not in {r["id"] for r in remotes()}:
+        return False, "その照明は Hub に見つかりません"
+    p = pathlib.Path(cfg["device_id_file"]).expanduser()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(dev_id + "\n", encoding="utf-8")
+    return True, "照明を登録しました"
+
+
 def light_watch(interval=30):
     """つけた照明を、決めた時刻に消す。見る口が落ちて立ち直っても、時刻は状態にあるので消し忘れない"""
     def loop():
@@ -438,6 +549,12 @@ def make_handler(cfg, cameras):
                 return self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
             if path == "/animals.json":
                 return self.send(200, json.dumps(animals(), ensure_ascii=False).encode(), "application/json")
+            if path == "/light/remotes":
+                try:
+                    body = {"ok": True, "remotes": light_remotes(), "current": light_mod().device(light_mod().config())}
+                except Exception as e:   # API に届かない・鍵が無い
+                    body = {"ok": False, "message": f"Hub の一覧を読めませんでした（{type(e).__name__}）", "remotes": []}
+                return self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
             m = re.fullmatch(r"/day/(\d{4}-\d{2}-\d{2})\.json", path)
             if m:
                 try:
@@ -455,9 +572,16 @@ def make_handler(cfg, cameras):
             """エアコンを手で：{"cmd": "heat"|"off"}。判断と送信は aircon.py（26℃超なら暖房は断る）"""
             if not in_tailnet(self.client_address[0]):
                 return self.send(403, b"tailnet only", "text/plain")
-            if self.path.split("?")[0] == "/light":
+            route = self.path.split("?")[0]
+            if route == "/light":
                 return self.light()
-            if self.path.split("?")[0] != "/aircon":
+            if route == "/light/register":
+                ok, msg = light_register(self.json_body().get("id"))
+                body = {"ok": ok, "message": msg, "light": light_mod().payload()}
+                return self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
+            if route in ("/log", "/log/undo"):
+                return self.log(route == "/log/undo")
+            if route != "/aircon":
                 return self.send(404, b"not found", "text/plain")
             try:
                 n = min(int(self.headers.get("Content-Length") or 0), 1024)
@@ -474,6 +598,33 @@ def make_handler(cfg, cameras):
             env = env_payload(cfg)
             body = {"ok": not (msg or "").startswith("⚠️"), "message": msg or "", "aircon": env["aircon"],
                     "setpoint": env["setpoint"]}
+            self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
+
+        def json_body(self):
+            try:
+                n = min(int(self.headers.get("Content-Length") or 0), 1024)
+                d = json.loads(self.rfile.read(n) or b"{}")
+                return d if isinstance(d, dict) else {}
+            except (ValueError, TypeError):
+                return {}
+
+        def log(self, undo):
+            """ワンタップ記録：{"animal", "kind": feed|poop|refuse, "loose"}。取り消し：{"animal", "line"}"""
+            req = self.json_body()
+            aid = str(req.get("animal") or "")
+            try:
+                if undo:
+                    ok, a = undo_log(REPO, aid, str(req.get("line") or ""))
+                    body = {"ok": ok, "message": "取り消しました" if ok else "取り消せませんでした", "animal": a}
+                else:
+                    line, a = write_log(REPO, aid, str(req.get("kind") or ""), bool(req.get("loose")))
+                    body = {"ok": True, "message": "記録しました", "line": line, "animal": a,
+                            "celebrate": req.get("kind") == "poop" and not req.get("loose") and celebrates(a["streak"])}
+            except ValueError:
+                return self.send(400, json.dumps({"ok": False, "message": "知らない子か、知らない記録です"},
+                                                 ensure_ascii=False).encode(), "application/json")
+            if body["ok"]:
+                sync_later()
             self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
 
         def light(self):
