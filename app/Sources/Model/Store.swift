@@ -48,6 +48,20 @@ final class Store {
 
     func camURL(_ id: Int) -> URL? { baseURL?.appending(path: "cam/\(id).mjpg") }
 
+    /// 過去の1日。きょう以外は変わらないので覚えておく
+    private var dayCache: [String: DayPayload] = [:]
+
+    func day(_ date: String) async -> DayPayload? {
+        if let d = dayCache[date] { return d }
+        if demo { return Demo.day(date) }
+        guard let base = baseURL, let d: DayPayload = try? await get(base.appending(path: "day/\(date).json")) else { return nil }
+        if date != days.last { dayCache[date] = d }
+        return d
+    }
+
+    /// 記録がある日（古い順）。きょうを含む
+    var days: [String] { env?.days ?? [] }
+
     var status: Status {
         if !demo && baseURL == nil { return .noServer }
         if failing { return .unreachable }
@@ -115,6 +129,7 @@ final class Store {
             env?.aircon = r.aircon
             if let sp = r.setpoint { env?.setpoint = sp }
             show(r.message.isEmpty ? (r.ok ? "送りました" : "送れませんでした") : r.message)
+            await refresh()   // 記録（いつ・誰が）を読み直す
         } catch {
             show("Mac に とどきませんでした")
         }

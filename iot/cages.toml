@@ -73,6 +73,7 @@ stale_minutes = 15         # これより古い温度は「届いていない」
 name = "Insta360 Link 2C"
 label = "カメラ 1"
 
+# スタックチャンの目（640x480、1秒に1枚くらい）。Dell WB7022 は 12/12 に外した（どの方法でも 0 枚）
 [[view.camera]]
-name = "Dell Webcam WB7022"
-label = "カメラ 2"
+kind = "stackchan"
+label = "スタックチャン"

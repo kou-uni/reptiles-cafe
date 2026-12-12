@@ -2,3 +2,4 @@ Local.xcconfig
 *.xcodeproj
 build/
 DerivedData/
+build-sim/

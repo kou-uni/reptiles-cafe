@@ -17,6 +17,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 DATA = pathlib.Path(os.environ.get("REPTILES_ENV_DIR", pathlib.Path.home() / "reptiles-env"))
 STATE = pathlib.Path(os.environ.get("REPTILES_STATE_DIR",
                                     pathlib.Path.home() / ".local/state/reptiles")) / "aircon.json"
+# 送った命令の記録（1行1件、追記だけ）。誰が送ったか（auto＝母艦の自動／app＝アプリ／hand＝Slack・端末）
+# 2026-12-12 本人「エアコンを入れた、切った、についても、見えるようにしたい」。リモコンで直接いじった分は残らない
+EVENTS = STATE.parent / "aircon-events.jsonl"
 HEAT_MODE, FAN_AUTO = 5, 1   # SwitchBot 赤外線エアコンの setAll。番号は未確認（実機で一度確かめる）
 
 
@@ -139,7 +142,37 @@ def send(cmd, cfg):
     switchbot.command(dev, "setAll", ir_parameter(cmd, cfg))
 
 
-def run(kind, now=None, setpoint=None):
+def record(cmd, by, cfg, temp, now, resend=False, path=None):
+    path = path or EVENTS
+    ev = {"t": int(now), "cmd": cmd, "by": by, "temp": temp,
+          "setpoint": cfg["setpoint"] if cmd == "heat" else None}
+    if resend:
+        ev["resend"] = True
+    if cfg.get("dry_run", True):
+        ev["dry_run"] = True
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+
+
+def events(since=0, path=None):
+    """since（UNIX 秒）以降の記録。古い順"""
+    try:
+        lines = (path or EVENTS).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    out = []
+    for line in lines:
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        if ev.get("t", 0) >= since:
+            out.append(ev)
+    return out
+
+
+def run(kind, now=None, setpoint=None, by=None):
     cfg, now = config(), now or time.time()
     temp, age = latest(cfg["cage"], now)
     st = load_state()
@@ -157,6 +190,8 @@ def run(kind, now=None, setpoint=None):
         try:
             send(cmd, cfg)
             new.pop("send_failing", None)
+            record(cmd, "auto" if kind == "tick" else (by or "hand"), cfg, temp, now,
+                   resend=kind == "tick" and st.get("mode") == cmd)
         except Exception as e:  # 送れなければ状態を進めない。次の回にもう一度
             if st.get("send_failing") and kind == "tick":
                 return None

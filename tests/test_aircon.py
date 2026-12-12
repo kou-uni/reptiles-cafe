@@ -116,7 +116,8 @@ def test_選べる設定温度はつける温度から止める温度まで():
     assert aircon.setpoint_range(CFG) == (20, 26)
 
 
-def test_幅の外の設定温度は送らずに断る(monkeypatch):
+def test_幅の外の設定温度は送らずに断る(monkeypatch, tmp_path):
+    monkeypatch.setattr(aircon, "EVENTS", tmp_path / "events.jsonl")
     monkeypatch.setattr(aircon, "config", lambda: dict(CFG, cage="x"))
     monkeypatch.setattr(aircon, "latest", lambda cage, now: (19.0, 60))
     monkeypatch.setattr(aircon, "load_state", lambda: {})
@@ -127,3 +128,19 @@ def test_幅の外の設定温度は送らずに断る(monkeypatch):
     assert saved == []
     aircon.run("heat", now=1000, setpoint=21)
     assert saved[-1]["setpoint"] == 21 and saved[-1]["mode"] == "heat"
+
+
+def test_送った命令は誰が送ったかと一緒に残る(monkeypatch, tmp_path):
+    ev = tmp_path / "events.jsonl"
+    monkeypatch.setattr(aircon, "EVENTS", ev)
+    monkeypatch.setattr(aircon, "config", lambda: dict(CFG, cage="x"))
+    monkeypatch.setattr(aircon, "latest", lambda cage, now: (19.0, 60))
+    state = {}
+    monkeypatch.setattr(aircon, "load_state", lambda: dict(state))
+    monkeypatch.setattr(aircon, "save_state", lambda st: (state.clear(), state.update(st)))
+    aircon.run("tick", now=1000)                     # 19℃ → 自動でつける
+    aircon.run("off", now=2000, by="app")            # アプリで止める
+    aircon.run("heat", now=3000, setpoint=22)        # Slack・端末から
+    got = [(e["t"], e["cmd"], e["by"], e["setpoint"]) for e in aircon.events(path=ev)]
+    assert got == [(1000, "heat", "auto", CFG["setpoint"]), (2000, "off", "app", None), (3000, "heat", "hand", 22)]
+    assert [e["t"] for e in aircon.events(since=2000, path=ev)] == [2000, 3000]

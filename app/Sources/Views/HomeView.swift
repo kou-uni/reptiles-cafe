@@ -19,7 +19,7 @@ struct HomeView: View {
                     Hero()
                     Shelf { picked = $0 }
                     CameraSection()
-                    TempPanel()
+                    TempPanel().id("temp")
                     AirconPanel()
                     Footnote().id("bottom")
                 }
@@ -30,9 +30,10 @@ struct HomeView: View {
             .refreshable { await store.refresh() }
             #if DEBUG
             .task {   // 画面の確認用（-bottom で下まで送る）
-                if ProcessInfo.processInfo.arguments.contains("-bottom") {
+                let args = ProcessInfo.processInfo.arguments
+                if args.contains("-bottom") || args.contains("-temp") {
                     try? await Task.sleep(for: .milliseconds(400))
-                    reader.scrollTo("bottom", anchor: .bottom)
+                    if args.contains("-temp") { reader.scrollTo("temp", anchor: .top) } else { reader.scrollTo("bottom", anchor: .bottom) }
                 }
             }
             #endif

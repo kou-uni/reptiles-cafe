@@ -88,12 +88,15 @@ def test_animals_reads_front_matter_and_latest_logs(tmp_path):
 
 
 def test_config_reads_camera_list_and_old_single_form(tmp_path, monkeypatch):
-    toml = '[view]\nport = 1\n[[view.camera]]\nname = "A"\nlabel = "ひだり"\n[[view.camera]]\nname = "B"\n'
+    toml = ('[view]\nport = 1\n[[view.camera]]\nname = "A"\nlabel = "ひだり"\n[[view.camera]]\nname = "B"\n'
+            '[[view.camera]]\nkind = "stackchan"\nlabel = "スタックチャン"\n')
     (tmp_path / "cages.toml").write_text(toml, encoding="utf-8")
     monkeypatch.setattr(view, "HERE", tmp_path)
-    assert view.config()["cameras"] == [{"name": "A", "label": "ひだり"}, {"name": "B", "label": "カメラ 2"}]
+    assert view.config()["cameras"] == [{"name": "A", "kind": "mac", "label": "ひだり"},
+                                        {"name": "B", "kind": "mac", "label": "カメラ 2"},
+                                        {"name": "", "kind": "stackchan", "label": "スタックチャン"}]
     (tmp_path / "cages.toml").write_text('[view]\ncamera = "A"\n', encoding="utf-8")
-    assert view.config()["cameras"] == [{"name": "A", "label": "カメラ 1"}]
+    assert view.config()["cameras"] == [{"name": "A", "kind": "mac", "label": "カメラ 1"}]
     (tmp_path / "cages.toml").write_text('[view]\n', encoding="utf-8")
     assert view.config()["cameras"] == []
 
@@ -101,3 +104,73 @@ def test_config_reads_camera_list_and_old_single_form(tmp_path, monkeypatch):
 def test_aircon_line_uses_chosen_setpoint():
     sent = dt.datetime(2026, 12, 12, 11, 42, tzinfo=JST).timestamp()
     assert view.aircon_line({"mode": "heat", "sent": sent, "setpoint": 20}, 22).startswith("暖房 20℃")
+
+
+def test_stackchan_camera_refuses_saved_files_and_reports(monkeypatch):
+    """gateway が写真をファイルに保存して返したら、受け取らずに止める（保存しない約束）"""
+    import stackchan_link
+
+    class FakeLink:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            pass
+
+        async def call(self, name, **args):
+            assert name == "take_photo"
+            return {"image_path": "/Users/x/.stackchan/captures/capture_1.jpg", "size_bytes": 10}
+
+    monkeypatch.setattr(stackchan_link, "Link", FakeLink)
+    cam = view.StackchanCamera(idle=0.1)
+    cam.join()
+    assert list(cam.frames(timeout=3)) == []
+    cam.leave()
+    assert "保存" in cam.error
+
+
+def test_stackchan_camera_streams_memory_frames_then_stops(monkeypatch):
+    import stackchan_link
+    jpeg = b"\xff\xd8frame\xff\xd9"
+
+    class FakeLink:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            pass
+
+        async def call(self, name, **args):
+            return {"image_path": "mem://abc", "size_bytes": len(jpeg)}
+
+    monkeypatch.setattr(stackchan_link, "Link", FakeLink)
+    monkeypatch.setattr(view.urllib.request if hasattr(view, "urllib") else __import__("urllib.request").request,
+                        "urlopen", lambda url, timeout: type("R", (), {"read": lambda self: jpeg})())
+    cam = view.StackchanCamera(interval=0.01, idle=0.05)
+    cam.join()
+    got = []
+    for f in cam.frames(timeout=3):
+        got.append(f)
+        if len(got) == 3:
+            break
+    cam.leave()
+    cam.worker.join(timeout=3)
+    assert got == [jpeg] * 3 and not cam.running() and cam.error == ""
+
+
+def test_day_payload_has_humidity_and_that_days_events(tmp_path):
+    (tmp_path / "2026-12-11.csv").write_text(
+        "time,cage,temp_c,humid_pct\n"
+        "2026-12-11T08:00:00+09:00,c,21.0,50.0\n"
+        "2026-12-11T20:00:00+09:00,c,24.0,40.0\n"
+        "2026-12-11T20:00:00+09:00,other,30.0,90.0\n", encoding="utf-8")
+    ev = tmp_path / "events.jsonl"
+    day0 = dt.datetime(2026, 12, 11, tzinfo=view.JST).timestamp()
+    ev.write_text("\n".join(json.dumps({"t": int(day0 + h * 3600), "cmd": "heat", "by": "auto"})
+                             for h in (-1, 9, 25)), encoding="utf-8")
+    out = view.day_payload({"cage": "c", "comfort": [20, 26]}, dt.date(2026, 12, 11), data=tmp_path, events_path=ev)
+    assert [p[1] for p in out["series"]] == [21.0, 24.0]
+    assert [p[1] for p in out["humid_series"]] == [50.0, 40.0]
+    assert out["low"] == {"temp": 21.0, "at": "08:00"} and out["humid_low"] == {"temp": 40.0, "at": "20:00"}
+    assert [e["t"] for e in out["events"]] == [int(day0 + 9 * 3600)]
+    assert view.days(tmp_path) == ["2026-12-11"]

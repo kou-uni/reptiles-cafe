@@ -78,7 +78,11 @@ python3 iot/view.py install     # 常駐（launchd）。外すのは uninstall
 ```
 
 - カメラは `cages.toml` の `[[view.camera]]` に並べる（名前は `ffmpeg -f avfoundation -list_devices true -i ""`）
-- 口：`/env.json`（温度・24時間の線・エアコンの最後の命令・カメラの一覧）、`/animals.json`、`/cam/<n>.mjpg`、`POST /aircon`
+- スタックチャンの目も並べられる（`kind = "stackchan"`）。見ている間だけ gateway の take_photo を回す（1秒に1枚くらい）。首は動かさない。
+  写真は gateway のメモリに数秒だけ置かれ、`127.0.0.1:8776/capture/<id>` から1回だけ受け取る。gateway がファイルに保存して返してきたら受け取らずに止める
+- 口：`/env.json`（温度と湿度の24時間の線・エアコンの最後の命令と送った記録・記録がある日・カメラの一覧）、`/day/<YYYY-MM-DD>.json`（過去の1日）、`/animals.json`、`/cam/<n>.mjpg`、`POST /aircon`
+- エアコンの記録は `~/.local/state/reptiles/aircon-events.jsonl`（誰が送ったか：auto＝母艦の自動／app＝アプリ／hand＝Slack・端末）。
+  **リモコンや SwitchBot のアプリで直接いじった分は残らない**（赤外線は一方通行で、エアコンの状態は読めない）
 - **映すのは、見ている人がいる間だけ。** 最後の1人が閉じて5秒でカメラを止める。映像は保存しない（メモリに最新の1枚だけ）。音は取らない
 - 待ち受けは tailnet の住所だけ。相手も 100.64.0.0/10 だけ通す。Funnel には出さない
 - 開けたのに1枚も来ないカメラは `error: "映像が届いていない"` を返す（Dell WB7022 で実測。AVFoundation で直接読んでも 0 枚だった）

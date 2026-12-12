@@ -11,7 +11,7 @@
 - 待ち受けはこの Mac の tailnet の住所だけ。相手も tailnet（100.64.0.0/10）だけ通す。Funnel・公開 URL には出さない
 - エアコンの欄は「最後に送った命令」。赤外線は届いたか分からないので、エアコンの実際の状態とは書かない
 """
-import csv, datetime as dt, json, math, os, pathlib, plistlib, re, shutil, subprocess, sys, threading, time, tomllib
+import asyncio, csv, datetime as dt, json, math, os, pathlib, plistlib, re, shutil, subprocess, sys, threading, time, tomllib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -32,7 +32,8 @@ def config():
     cams = view.pop("camera", [])
     if isinstance(cams, str):
         cams = [{"name": cams}] if cams else []
-    view["cameras"] = [{"name": c["name"], "label": c.get("label") or f"カメラ {i + 1}"} for i, c in enumerate(cams)]
+    view["cameras"] = [{"name": c.get("name", ""), "kind": c.get("kind", "mac"),
+                        "label": c.get("label") or f"カメラ {i + 1}"} for i, c in enumerate(cams)]
     ac = doc.get("aircon", {})
     view.update(setpoint=ac.get("setpoint"), comfort=[ac.get("on_below", 20.0), ac.get("off_above", 26.0)])
     return view
@@ -57,10 +58,32 @@ def readings(cage, now, hours=24, data=DATA):
     return sorted(rows)
 
 
-def thin(rows, minutes=10):
-    """minutes 分ごとに平均して、グラフの点を減らす。返り値は [(時刻, 温度)]"""
+def day_rows(cage, day, data=DATA):
+    """その日（JST）の (時刻, 温度, 湿度)"""
+    p = data / f"{day:%Y-%m-%d}.csv"
+    if not p.exists():
+        return []
+    rows = []
+    with p.open(encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r.get("cage") == cage and r.get("temp_c"):
+                rows.append((dt.datetime.fromisoformat(r["time"]), float(r["temp_c"]),
+                             float(r["humid_pct"]) if r.get("humid_pct") else None))
+    return sorted(rows)
+
+
+def days(data=DATA):
+    """記録がある日（古い順）"""
+    return sorted(p.stem for p in data.glob("????-??-??.csv"))
+
+
+def thin(rows, minutes=10, col=1):
+    """minutes 分ごとに平均して、グラフの点を減らす。返り値は [(時刻, 値)]。col=2 で湿度"""
     out, bucket, key = [], [], None
-    for t, c, _ in rows:
+    for row in rows:
+        t, c = row[0], row[col]
+        if c is None:
+            continue
         k = int(t.timestamp() // (minutes * 60))
         if bucket and k != key:
             out.append((bucket[0][0], round(sum(x[1] for x in bucket) / len(bucket), 2)))
@@ -84,7 +107,25 @@ def aircon_line(state, setpoint):
     return "こちらからは命令を送っていない"
 
 
-def env_payload(cfg, now=None, data=DATA, state_path=STATE):
+def extremes(rows):
+    """いちばん低い／高い（温度と湿度）"""
+    if not rows:
+        return {}
+    mark = lambda r, col: {"temp": r[col], "at": r[0].strftime("%H:%M")}
+    out = {"low": mark(min(rows, key=lambda r: r[1]), 1), "high": mark(max(rows, key=lambda r: r[1]), 1)}
+    hs = [r for r in rows if r[2] is not None]
+    if hs:
+        out.update(humid_low=mark(min(hs, key=lambda r: r[2]), 2), humid_high=mark(max(hs, key=lambda r: r[2]), 2))
+    return out
+
+
+def aircon_events(since, events_path=None):
+    sys.path.insert(0, str(HERE))
+    import aircon
+    return aircon.events(since, path=events_path)
+
+
+def env_payload(cfg, now=None, data=DATA, state_path=STATE, events_path=None):
     now = now or dt.datetime.now(JST)
     rows = readings(cfg["cage"], now, data=data)
     try:
@@ -96,14 +137,26 @@ def env_payload(cfg, now=None, data=DATA, state_path=STATE):
            "aircon": aircon_line(state, cfg["setpoint"]), "latest": None, "series": [],
            "setpoint": state.get("setpoint") or cfg["setpoint"],
            "setpoint_range": [math.ceil(lo), math.floor(hi)]}   # aircon.setpoint_range と同じ幅
+    # 送った命令の記録（直近7日、新しい順）と、記録がある日。series は昔のアプリのため [時刻, 温度] のまま
+    evs = aircon_events(now.timestamp() - 7 * 86400, events_path)
+    out.update(events=evs[::-1][:40], days=days(data), humid_series=[])
     if rows:
         t, c, h = rows[-1]
-        lo, hi = min(rows, key=lambda r: r[1]), max(rows, key=lambda r: r[1])
         out.update(latest={"temp": c, "humid": h, "age_min": round((now - t).total_seconds() / 60)},
-                   low={"temp": lo[1], "at": lo[0].strftime("%H:%M")},
-                   high={"temp": hi[1], "at": hi[0].strftime("%H:%M")},
-                   series=[[int(t.timestamp()), c] for t, c in thin(rows)])
+                   series=[[int(t.timestamp()), c] for t, c in thin(rows)],
+                   humid_series=[[int(t.timestamp()), h] for t, h in thin(rows, col=2)], **extremes(rows))
     return out
+
+
+def day_payload(cfg, day, data=DATA, events_path=None):
+    """過去の1日（/day/2026-12-11.json）。温度・湿度の線と、その日に送った命令"""
+    rows = day_rows(cfg["cage"], day, data)
+    start = dt.datetime.combine(day, dt.time(), JST).timestamp()
+    evs = [e for e in aircon_events(start, events_path) if e["t"] < start + 86400]
+    return {"date": day.isoformat(), "comfort": cfg["comfort"],
+            "series": [[int(t.timestamp()), c] for t, c in thin(rows)],
+            "humid_series": [[int(t.timestamp()), h] for t, h in thin(rows, col=2)],
+            "events": evs, **extremes(rows)}
 
 
 # ── 子たち ──────────────────────────────────────────
@@ -234,6 +287,81 @@ class Camera:
             yield f
 
 
+class StackchanCamera:
+    """スタックチャンのカメラ（2026-12-12 本人「stackchanのカメラから見えるようにして」）。
+
+    見ている人がいる間だけ take_photo を回す（実測 0.7〜1.5 秒に1枚）。首は動かさない。
+    写真は gateway のメモリに数秒だけ置かれ、ここで1回だけ受け取って捨てる。ディスクには書かない。
+    gateway が「ファイルに保存した」と返してきたら（mem:// でなければ）受け取らずに止める。
+    """
+
+    CAPTURE = "http://127.0.0.1:8776/capture/"
+
+    def __init__(self, interval=0.5, idle=5.0):
+        self.name, self.interval, self.idle = "stackchan", interval, idle
+        self.cond = threading.Condition()
+        self.frame, self.seq, self.viewers, self.error, self.left = None, 0, 0, "", 0.0
+        self.worker = None
+
+    def running(self):
+        return self.worker is not None and self.worker.is_alive()
+
+    def join(self):
+        with self.cond:
+            self.viewers += 1
+            if not self.running():
+                self.error, self.frame = "", None
+                self.worker = threading.Thread(target=self._run, daemon=True)
+                self.worker.start()
+
+    def leave(self):
+        with self.cond:
+            self.viewers -= 1
+            if self.viewers == 0:
+                self.left = time.time()
+
+    def _wanted(self):
+        with self.cond:
+            return self.viewers > 0 or time.time() - self.left < self.idle
+
+    def _run(self):
+        try:
+            asyncio.run(self._loop())
+        except Exception as e:   # gateway が落ちている・スタックチャンがつながっていない
+            with self.cond:
+                self.error = f"スタックチャンから届かない（{str(e)[:120] or type(e).__name__}）"
+        finally:
+            with self.cond:
+                self.frame = None
+                self.cond.notify_all()
+
+    async def _loop(self):
+        import urllib.request
+        sys.path.insert(0, str(HERE))
+        from stackchan_link import Link
+        fetch = lambda cid: urllib.request.urlopen(self.CAPTURE + cid, timeout=5).read()
+        async with Link() as s:
+            while self._wanted():
+                t0 = time.monotonic()
+                r = await s.call("take_photo", question="")
+                path = r.get("image_path", "")
+                if not path.startswith("mem://"):
+                    raise RuntimeError(r.get("error") or "写真が保存される設定になっている")
+                jpeg = await asyncio.to_thread(fetch, path[len("mem://"):])
+                with self.cond:
+                    self.frame, self.seq = jpeg, self.seq + 1
+                    self.cond.notify_all()
+                await asyncio.sleep(max(0.0, self.interval - (time.monotonic() - t0)))
+
+    frames = Camera.frames
+
+
+def make_camera(c, cfg):
+    if c["kind"] == "stackchan":
+        return StackchanCamera()
+    return Camera(c["name"], cfg["fps"], cfg["width"])
+
+
 # ── 待ち受け ────────────────────────────────────────
 
 def tailnet_ip():
@@ -256,7 +384,7 @@ AIRCON_LOCK = threading.Lock()
 def aircon_run(cmd, setpoint=None):
     sys.path.insert(0, str(HERE))
     import aircon
-    return aircon.run(cmd, setpoint=setpoint)
+    return aircon.run(cmd, setpoint=setpoint, by="app")
 
 
 def make_handler(cfg, cameras):
@@ -285,6 +413,14 @@ def make_handler(cfg, cameras):
                 return self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
             if path == "/animals.json":
                 return self.send(200, json.dumps(animals(), ensure_ascii=False).encode(), "application/json")
+            m = re.fullmatch(r"/day/(\d{4}-\d{2}-\d{2})\.json", path)
+            if m:
+                try:
+                    day = dt.date.fromisoformat(m.group(1))
+                except ValueError:
+                    return self.send(404, b"not found", "text/plain")
+                return self.send(200, json.dumps(day_payload(cfg, day), ensure_ascii=False).encode(),
+                                 "application/json")
             m = re.fullmatch(r"/cam(?:/(\d+))?\.mjpg", path)   # /cam/0.mjpg（/cam.mjpg は 0 番）
             if m and int(m.group(1) or 0) < len(cameras):
                 return self.stream(cameras[int(m.group(1) or 0)])
@@ -335,7 +471,7 @@ def serve():
     ip = tailnet_ip()
     if not ip:
         sys.exit("tailnet の住所が見つかりません（Tailscale が切れている）")
-    cameras = [Camera(c["name"], cfg["fps"], cfg["width"]) for c in cfg["cameras"]]
+    cameras = [make_camera(c, cfg) for c in cfg["cameras"]]
     srv = ThreadingHTTPServer((ip, cfg["port"]), make_handler(cfg, cameras))
     srv.daemon_threads = True
     print(f"http://{ip}:{cfg['port']}/", flush=True)

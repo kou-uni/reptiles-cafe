@@ -13,6 +13,11 @@ struct EnvPayload: Codable, Equatable {
     var cameras: [CameraInfo]?
     var setpoint: Int?            // 暖房の設定温度（本人が選んだもの。無ければ cages.toml）
     var setpointRange: [Int]?     // 選べる幅（つける温度〜止める温度）
+    var humidSeries: [[Double]]?  // [時刻, 湿度]（series は昔のアプリのため [時刻, 温度] のまま）
+    var humidLow: Mark?
+    var humidHigh: Mark?
+    var days: [String]?           // 記録がある日（古い順）
+    var events: [AirconEvent]?    // 送った命令（直近7日、新しい順）
 
     var setpointBounds: ClosedRange<Int> {
         let r = setpointRange ?? [20, 26]
@@ -34,15 +39,66 @@ struct EnvPayload: Codable, Equatable {
     var comfortHigh: Double { comfort.last ?? 26 }
 
     /// グラフの点（時刻・温度）
-    var points: [TempPoint] {
-        series.compactMap { $0.count == 2 ? TempPoint(at: Date(timeIntervalSince1970: $0[0]), temp: $0[1]) : nil }
+    var points: [TempPoint] { TempPoint.from(series) }
+    var humidPoints: [TempPoint] { TempPoint.from(humidSeries ?? []) }
+}
+
+/// 過去の1日（/day/2026-12-11.json）
+struct DayPayload: Codable, Equatable {
+    var date: String
+    var comfort: [Double]
+    var series: [[Double]]
+    var humidSeries: [[Double]]
+    var low: EnvPayload.Mark?
+    var high: EnvPayload.Mark?
+    var humidLow: EnvPayload.Mark?
+    var humidHigh: EnvPayload.Mark?
+    var events: [AirconEvent]
+}
+
+/// 母艦が送ったエアコンの命令。リモコンで直接いじった分は、ここには無い（赤外線は一方通行）
+struct AirconEvent: Codable, Equatable, Identifiable, Hashable {
+    var t: Double
+    var cmd: String               // heat / off
+    var by: String                // auto（母艦の自動）/ app（このアプリ）/ hand（Slack・端末）
+    var temp: Double?
+    var setpoint: Int?
+    var resend: Bool?
+    var dryRun: Bool?
+
+    var id: String { "\(Int(t))-\(cmd)" }
+    var at: Date { Date(timeIntervalSince1970: t) }
+    var isHeat: Bool { cmd == "heat" }
+    var isAuto: Bool { by == "auto" }
+
+    var what: String {
+        if isHeat { return resend == true ? "暖房を送り直した" : "暖房 \(setpoint.map { "\($0)℃" } ?? "") をつけた" }
+        return "暖房を止めた"
+    }
+
+    /// 記録の行に入る短い形
+    var short: String {
+        if isHeat { return resend == true ? "暖房を送り直し" : "暖房 \(setpoint.map { "\($0)℃" } ?? "")" }
+        return "止めた"
+    }
+
+    var who: String {
+        switch by {
+        case "auto": "自動"
+        case "app": "アプリ"
+        default: "Slack・端末"
+        }
     }
 }
 
 struct TempPoint: Identifiable, Equatable {
     var at: Date
-    var temp: Double
+    var temp: Double              // 湿度の線のときは湿度
     var id: Date { at }
+
+    static func from(_ rows: [[Double]]) -> [TempPoint] {
+        rows.compactMap { $0.count == 2 ? TempPoint(at: Date(timeIntervalSince1970: $0[0]), temp: $0[1]) : nil }
+    }
 }
 
 struct CameraInfo: Codable, Equatable, Identifiable, Hashable {
