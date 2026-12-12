@@ -1,0 +1,22 @@
+{
+  "images": [
+    {
+      "filename": "critter-crested-unwell.png",
+      "idiom": "universal"
+    },
+    {
+      "filename": "critter-crested-unwell-dark.png",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
