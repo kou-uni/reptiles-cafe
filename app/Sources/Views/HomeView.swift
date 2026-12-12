@@ -14,7 +14,7 @@ struct HomeView: View {
     var body: some View {
         let part = DayPart()
         ZStack(alignment: .bottom) {
-            GameGround(part: part)
+            GameGround(part: part, counter: tab == .nakama && !store.away ? 252 : nil)
             Group {
                 switch tab {
                 case .nakama:
@@ -208,6 +208,7 @@ struct AwayToggle: View {
 
     var body: some View {
         Button {
+            Sfx.play(store.away ? .home : .away)
             withAnimation(.spring(duration: 0.5, bounce: 0.2)) { store.away.toggle() }
         } label: {
             HStack(spacing: 5) {
@@ -221,8 +222,8 @@ struct AwayToggle: View {
             .padding(.horizontal, 14)
             .frame(height: 44)
         }
-        .buttonStyle(ChunkyStyle(fill: store.away ? Color(hex: 0xA77BFF) : Palette.paper, radius: 22, thick: 4,
-                                 outline: store.away ? Palette.outline : Palette.line))
+        .buttonStyle(ChunkyStyle(fill: store.away ? Palette.sumi : Palette.paper, radius: 22, thick: 4,
+                                 outline: Palette.outline, sound: false))
         .sensoryFeedback(.selection, trigger: store.away)
         .accessibilityLabel(store.away ? "ただいま。ふだんの画面に戻す" : "おるすばん。家の様子を先に出す")
     }
@@ -236,13 +237,20 @@ struct AwayScene: View {
         let st = store.status
         VStack(alignment: .leading, spacing: 14) {
             ZStack(alignment: .top) {
-                RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Palette.home.opacity(0.85))
-                Aura(species: .crested, size: 260).offset(y: 40).opacity(0.6)
+                // 店じまい後のカウンター：紙の地に、下に木の台。光のにじみは使わない
+                RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Palette.cream)
+                VStack(spacing: 0) {
+                    Spacer()
+                    Palette.woodDark.frame(height: 4)
+                    Palette.wood.frame(height: 54)
+                }
                 art.padding(.top, 52).padding(.horizontal, 12)
                 Bubble(text: say(st), size: 12).padding(.top, 14)
             }
             .frame(height: 250)
             .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Palette.outline, lineWidth: 3))
+            .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Palette.outline).offset(y: 6))
 
             HStack(spacing: 10) {
                 Circle().fill(st == .ok ? Palette.go : Palette.chill).frame(width: 10, height: 10)
@@ -257,7 +265,10 @@ struct AwayScene: View {
     }
 
     @ViewBuilder private var art: some View {
-        if let img = DrawnArt.named("scene-orusuban") {
+        if Bundle.main.url(forResource: "orusuban", withExtension: "mp4") != nil {
+            LoopVideo(name: "orusuban").aspectRatio(16 / 9, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        } else if let img = DrawnArt.named("scene-orusuban") {
             img.resizable().interpolation(.high).scaledToFit()
         } else {
             HStack(spacing: -8) {

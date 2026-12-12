@@ -5,6 +5,7 @@ struct SettingsSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var draft = ""
+    @AppStorage(Sfx.defaultsKey) private var sound = true
 
     var body: some View {
         NavigationStack {
@@ -22,6 +23,11 @@ struct SettingsSheet: View {
                         .font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                Toggle(isOn: $sound) {
+                    Text("ボタンの音").font(Fonts.maru(15)).foregroundStyle(Palette.ink)
+                }
+                .tint(Palette.go)
+                .onChange(of: sound) { _, on in if on { Sfx.play(.star) } }
                 VStack(alignment: .leading, spacing: 6) {
                     Label("カメラは 見ている間だけ動きます", systemImage: "eye")
                     Label("映像は どこにも保存しません。音も取りません", systemImage: "nosign")

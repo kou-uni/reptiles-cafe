@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// 1匹の札（カード）。箔の縁、色の地にうろこ、まんなかに本人、下に今日のこと。
-/// 傾けると箔の虹と照り返しが動く。星は「ふつうのうんち」が続いた回数で増える
+/// 1匹の札（カード）。色の額縁に、その子のすみかの窓。本人は窓から身を乗り出して、頭が額の上に飛び出す。
+/// 名前は窓の下の帯（リボン）。傾けると、奥のすみかは少し、本人は大きく動く（飛び出して見える）。
+/// 虹色の箔はやめた（AI の画面の型）。額は1色＋内側の明るい縁＋四隅の鋲
 struct CritterCard: View {
     var animal: Animal
     var mood: Mood
@@ -12,85 +13,151 @@ struct CritterCard: View {
 
     var body: some View {
         let sp = animal.kind
-        let h = width * 1.4
-        let r = width * 0.075
-        ZStack {
-            RoundedRectangle(cornerRadius: r, style: .continuous).fill(Palette.outline)
-                .offset(y: 6)
-            Foil(tilt: tilt, strength: foilStrength)
-                .clipShape(RoundedRectangle(cornerRadius: r, style: .continuous))
-            VStack(spacing: 0) {
-                header(sp)
-                art(sp)
-                footer
+        let h = width * 1.34
+        let r = width * 0.08
+        let winH = h * 0.70
+        let frame = RoundedRectangle(cornerRadius: r, style: .continuous)
+        let win = RoundedRectangle(cornerRadius: r * 0.55, style: .continuous)
+        ZStack(alignment: .top) {
+            // 額縁
+            frame.fill(Palette.outline).offset(y: 7)
+            frame.fill(sp.cardColors[1])
+            frame.strokeBorder(sp.cardColors[0], lineWidth: 4).padding(5)
+            frame.strokeBorder(Palette.outline, lineWidth: 3)
+            rivets(r: r)
+            // すみかの窓
+            HabitatScene(species: sp, tilt: tilt)
+                .frame(width: width - pad * 2, height: winH)
+                .clipShape(win)
+                .overlay(Glare(tilt: tilt).clipShape(win).opacity(0.5))
+                .overlay(win.strokeBorder(Palette.outline, lineWidth: 3))
+                .padding(.top, pad)
+            // 本人：窓から飛び出す
+            // 絵の枠は札より大きく、足元を窓の下（帯の裏）に置く → 頭と手が額の上・横へはみ出す
+            // 並べ方の幅を札の幅に保つため、枠は札の幅のまま、絵は下端を軸に拡大する
+            hero(sp)
+                .frame(width: width * 0.96, height: width * 0.96)
+                .scaleEffect(1.3, anchor: .bottom)
+                .offset(x: -tilt.width * 1.8, y: pad + winH * 0.97 - width * 0.96 - width * 0.08 + tilt.height * 1.0)
+                .allowsHitTesting(false)
+            // 名前の帯と今日のこと
+            VStack(spacing: width * 0.03) {
+                ribbon(sp)
+                HStack(spacing: 6) {
+                    StatChip(system: "leaf.fill", color: Palette.go, text: feedText)
+                    StatChip(system: "sparkles", color: Palette.lamp, text: poopText)
+                }
+                .padding(.horizontal, pad)
+                footer(sp)
             }
-            .padding(width * 0.035)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: r * 0.7, style: .continuous))
-            .padding(width * 0.04)
-            Glare(tilt: tilt)
-                .clipShape(RoundedRectangle(cornerRadius: r, style: .continuous))
-            RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(Palette.outline, lineWidth: 2.5)
+            .padding(.top, pad + winH - width * 0.075)
+            ElementBadge(species: sp, size: width * 0.17)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .offset(x: -width * 0.04, y: -width * 0.045)
         }
-        .frame(width: width, height: h)
+        .frame(width: width, height: h, alignment: .top)
         .rotation3DEffect(.degrees(Double(tilt.width)), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
         .rotation3DEffect(.degrees(Double(-tilt.height)), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(animal.name)の札。\(feedText)。\(poopText)")
     }
 
-    private func header(_ sp: Species) -> some View {
-        HStack(spacing: 6) {
-            Text(animal.name).font(Fonts.name(width * 0.1)).foregroundStyle(Palette.ink)
-                .padding(Fonts.trim(width * 0.1))
-            Text(sp.kind).font(Fonts.label(width * 0.045)).foregroundStyle(Palette.inkSoft)
-                .padding(.top, 4)
-            Spacer(minLength: 0)
-            ElementBadge(species: sp, size: width * 0.11)
-        }
-        .padding(.horizontal, 6)
-        .padding(.top, 2).padding(.bottom, 6)
-    }
-
-    private func art(_ sp: Species) -> some View {
-        let shape = RoundedRectangle(cornerRadius: width * 0.04, style: .continuous)
-        return ZStack {
-            LinearGradient(colors: sp.cardColors, startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [.white.opacity(0.55), .white.opacity(0)], center: .init(x: 0.5, y: 0.62),
-                           startRadius: 0, endRadius: width * 0.42)
-            ScalePattern(opacity: 0.16, cell: width * 0.09)
-            Ellipse().fill(Color.black.opacity(0.16))
-                .frame(width: width * 0.5, height: width * 0.07)
-                .offset(y: width * 0.34)
-            Critter(species: sp, mood: mood, size: width * 0.72, reaction: reaction)
-                .keyframeAnimator(initialValue: CGFloat(0), trigger: hop) { v, y in v.offset(y: y) } keyframes: { _ in
-                    KeyframeTrack {
-                        SpringKeyframe(-26, duration: 0.18)
-                        SpringKeyframe(0, duration: 0.42, spring: .bouncy(extraBounce: 0.25))
-                    }
+    /// 本人。ふだんの顔は Grok の飛び出す絵（hero-<種>）があればそれ。記録の反応・温度の顔は気分の絵。
+    /// 焦げ茶の縁を4方向の影で付ける（ゲームの立ち絵の縁取り）。記録すると、しゃがんで→手前に跳ねる
+    private func hero(_ sp: Species) -> some View {
+        ZStack {
+            Ellipse().fill(Palette.outline.opacity(0.28))
+                .frame(width: width * 0.46, height: width * 0.06)
+                .offset(y: width * 0.4)
+            Group {
+                if reaction == nil, mood == .comfy, let ui = UIImage(named: "hero-\(sp.rawValue)") {
+                    Image(uiImage: ui).resizable().scaledToFit()
+                } else {
+                    Critter(species: sp, mood: mood, size: width * 0.86, reaction: reaction)
                 }
-                .offset(y: width * 0.06)
-            VStack {
-                HStack {
-                    Text(String(format: "No.%03d", sp.number))
-                        .font(Fonts.label(width * 0.04)).foregroundStyle(.white.opacity(0.9))
-                    Spacer()
-                }
-                Spacer()
             }
-            .padding(8)
+            .compositingGroup()
+            .shadow(color: Palette.outline, radius: 0, x: 1.8, y: 0)
+            .shadow(color: Palette.outline, radius: 0, x: -1.8, y: 0)
+            .shadow(color: Palette.outline, radius: 0, x: 0, y: 1.8)
+            .shadow(color: Palette.outline, radius: 0, x: 0, y: -1.8)
+            .keyframeAnimator(initialValue: CardHop(), trigger: hop) { v, k in
+                v.scaleEffect(x: k.sx, y: k.sy, anchor: .bottom)
+                    .rotationEffect(.degrees(k.r), anchor: .bottom)
+                    .offset(y: k.y)
+            } keyframes: { _ in
+                KeyframeTrack(\.y) {
+                    LinearKeyframe(0, duration: 0.09)
+                    SpringKeyframe(-width * 0.26, duration: 0.22, spring: .snappy)
+                    SpringKeyframe(0, duration: 0.55, spring: .bouncy(extraBounce: 0.3))
+                }
+                KeyframeTrack(\.sy) {
+                    CubicKeyframe(0.84, duration: 0.09)
+                    SpringKeyframe(1.18, duration: 0.22)
+                    SpringKeyframe(1, duration: 0.55, spring: .bouncy(extraBounce: 0.25))
+                }
+                KeyframeTrack(\.sx) {
+                    CubicKeyframe(1.12, duration: 0.09)
+                    SpringKeyframe(1.1, duration: 0.22)
+                    SpringKeyframe(1, duration: 0.55, spring: .bouncy(extraBounce: 0.25))
+                }
+                KeyframeTrack(\.r) {
+                    LinearKeyframe(0, duration: 0.09)
+                    SpringKeyframe(-7, duration: 0.22)
+                    SpringKeyframe(0, duration: 0.55, spring: .bouncy)
+                }
+            }
+            Pop(kind: reaction, trigger: hop, size: width * 0.9)
         }
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(Palette.ink.opacity(0.85), lineWidth: 2))
-        .frame(height: width * 0.86)
     }
 
-    private var footer: some View {
-        HStack(spacing: 6) {
-            StatChip(system: "leaf.fill", color: Palette.go, text: feedText)
-            StatChip(system: "sparkles", color: Palette.lamp, text: poopText)
+    private func ribbon(_ sp: Species) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(animal.name).font(Fonts.name(width * 0.098)).foregroundStyle(Color(hex: 0x2B1A12))
+                .padding(Fonts.trim(width * 0.098))
+            Text(sp.kind).font(Fonts.label(width * 0.044)).foregroundStyle(Color(hex: 0x8A6A52))
         }
-        .padding(.top, 8)
-        .padding(.horizontal, 2)
+        .frame(width: width * 0.84, height: width * 0.16)
+        .background {
+            ZStack {
+                Ribbon().fill(Palette.outline).offset(y: 4)
+                Ribbon().fill(Palette.cream)
+                Ribbon().stroke(Palette.outline, style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+            }
+            .frame(width: width * 0.96)
+        }
+    }
+
+    /// 札の下端：図鑑番号と、すみかの名前（カードゲームの下段の小さな文字）
+    private func footer(_ sp: Species) -> some View {
+        HStack {
+            Text(String(format: "No.%03d", sp.number))
+            Spacer(minLength: 0)
+            Text(sp.habitatName)
+        }
+        .font(Fonts.label(width * 0.036))
+        .foregroundStyle(Palette.cream.opacity(0.9))
+        .padding(.horizontal, pad * 1.4)
+    }
+
+    private var pad: CGFloat { width * 0.06 }
+
+    private func rivets(r: CGFloat) -> some View {
+        let d = width * 0.032
+        let inset = width * 0.022
+        return ZStack {
+            ForEach(0..<4, id: \.self) { i in
+                Circle().fill(Color(hex: 0xF4C152))
+                    .overlay(Circle().strokeBorder(Palette.outline, lineWidth: 1.5))
+                    .overlay(Circle().fill(.white.opacity(0.8)).frame(width: d * 0.3, height: d * 0.3).offset(x: -d * 0.15, y: -d * 0.15))
+                    .frame(width: d, height: d)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity,
+                           alignment: [Alignment.topLeading, .topTrailing, .bottomLeading, .bottomTrailing][i])
+                    .padding(inset)
+            }
+        }
+        .frame(width: width, height: width * 1.34)
+        .opacity(1)
     }
 
     private var feedText: String {
@@ -102,8 +169,24 @@ struct CritterCard: View {
         let n = animal.streak ?? 0
         return n > 0 ? "ふつう \(n)回" : "うんち ー"
     }
+}
 
-    private var foilStrength: Double { min(1, Double(RarityStars.tier(animal.streak ?? 0)) / 3 + 0.5) }
+struct CardHop { var y: CGFloat = 0; var sx: CGFloat = 1; var sy: CGFloat = 1; var r: Double = 0 }
+
+/// 名前の帯。両端が切り込みのリボン
+struct Ribbon: Shape {
+    func path(in r: CGRect) -> Path {
+        let n = r.height * 0.32
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX - n, y: r.midY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX + n, y: r.midY))
+        p.closeSubpath()
+        return p
+    }
 }
 
 extension RarityStars {
@@ -118,9 +201,9 @@ struct ElementBadge: View {
     var body: some View {
         ZStack {
             Circle().fill(Palette.outline).offset(y: size * 0.06)
-            Circle().fill(LinearGradient(colors: species.cardColors, startPoint: .top, endPoint: .bottom))
+            Circle().fill(species.cardColors[0])
             Circle().strokeBorder(Palette.outline, lineWidth: 2)
-            Circle().strokeBorder(.white.opacity(0.7), lineWidth: 1.5).padding(3)
+            Circle().strokeBorder(Palette.cream.opacity(0.85), lineWidth: 2).padding(4)
             GameText(species.seal, size: size * 0.5, width: size * 0.06, drop: size * 0.04)
         }
         .frame(width: size, height: size)
@@ -138,12 +221,24 @@ struct StatChip: View {
             Image(systemName: system).font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
                 .frame(width: 22, height: 22)
                 .background(color, in: Circle())
-                .overlay(Circle().strokeBorder(Palette.ink, lineWidth: 1.5))
-            Text(text).font(Fonts.label(12)).foregroundStyle(Palette.ink)
+                .overlay(Circle().strokeBorder(Palette.outline, lineWidth: 1.5))
+            Text(text).font(Fonts.label(12)).foregroundStyle(Color(hex: 0x2B1A12))
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
         .padding(.leading, 3).padding(.trailing, 9).padding(.vertical, 3)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.sky, in: Capsule())
+        .background(Palette.cream, in: Capsule())
+        .overlay(Capsule().strokeBorder(Palette.outline, lineWidth: 2))
+    }
+}
+
+extension Species {
+    /// 札の下端に出す、すみかの名前
+    var habitatName: String {
+        switch self {
+        case .bearded: "ひなたの岩場"
+        case .leopard: "夜の砂岩"
+        case .crested: "森の枝"
+        }
     }
 }

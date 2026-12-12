@@ -5,7 +5,7 @@ import CoreText
 struct ReptilesCafeApp: App {
     @State private var store = Store()
 
-    init() { FontBook.registerBundled() }
+    init() { FontBook.registerBundled(); Sfx.preload() }
 
     var body: some Scene {
         WindowGroup {

@@ -45,8 +45,10 @@ struct Celebration: View {
         .onTapGesture(perform: close)
         .onAppear {
             start = .now
+            Sfx.play(.celebrate)
             Task {
                 for s in 1...4 {
+                    if s == 3 { Sfx.play(.fanfare) }
                     withAnimation(.spring(duration: 0.55, bounce: 0.45)) { stage = s }
                     try? await Task.sleep(for: .milliseconds(s == 1 ? 200 : 380))
                 }
@@ -66,7 +68,7 @@ struct Celebration: View {
     /// その子の色で満ちる＋回る光の筋
     private var flood: some View {
         ZStack {
-            LinearGradient(colors: species.cardColors, startPoint: .top, endPoint: .bottom)
+            species.cardColors[1]
             TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
                 let t = ctx.date.timeIntervalSince(start)
                 Canvas { g, size in
@@ -79,12 +81,10 @@ struct Celebration: View {
                         p.addLine(to: CGPoint(x: c.x + cos(a - 0.09) * r, y: c.y + sin(a - 0.09) * r))
                         p.addLine(to: CGPoint(x: c.x + cos(a + 0.09) * r, y: c.y + sin(a + 0.09) * r))
                         p.closeSubpath()
-                        g.fill(p, with: .color(.white.opacity(0.16)))
+                        g.fill(p, with: .color(species.cardColors[0]))
                     }
                 }
             }
-            RadialGradient(colors: [.white.opacity(0.55), .white.opacity(0)], center: .init(x: 0.5, y: 0.52), startRadius: 0, endRadius: 260)
-            ScalePattern(opacity: 0.08, cell: 30)
         }
         .ignoresSafeArea()
         .opacity(stage >= 1 ? 1 : 0)
@@ -95,11 +95,11 @@ struct Celebration: View {
         let w: CGFloat = 220
         return ZStack {
             RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.outline).offset(y: 6)
-            Foil(tilt: CGSize(width: Double(stage) * 4, height: 0), strength: 1)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            RoundedRectangle(cornerRadius: 18, style: .continuous).fill(species.cardColors[1])
+            RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(species.cardColors[0], lineWidth: 4).padding(4)
             VStack(spacing: 6) {
                 HStack {
-                    Text(name).font(Fonts.name(22)).foregroundStyle(Color(hex: 0x22314F))
+                    Text(name).font(Fonts.name(22)).foregroundStyle(Color(hex: 0x2B1A12))
                     Spacer()
                     ElementBadge(species: species, size: 26)
                 }
@@ -112,13 +112,14 @@ struct Celebration: View {
                 }
                 .frame(height: 190)
                 .frame(maxWidth: .infinity)
-                .background(.white)
+                .background(HabitatScene(species: species, tilt: .zero))
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.outline, lineWidth: 2))
                 RarityStars(count: RarityStars.tier(streak), size: 15)
             }
             .padding(9)
-            .background(.white, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .background(Palette.cream, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Palette.outline, lineWidth: 2).padding(8))
             .padding(8)
             RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.outline, lineWidth: 2.5)
         }

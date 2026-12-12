@@ -1,37 +1,39 @@
 import SwiftUI
 
-/// 色。ゲームの画面に倣う（2026-12-12 本人「どれも AI ぽい」「ポケモンのカード集めの App が参考」→ docs/design/game-ui.md）。
-/// 地は静かな青白、その上に彩度の高いもの（3匹の札・押すボタン・数字）を2〜3個だけ置く。
-/// 和紙色＋墨＋くすんだ差し色は、AI が作る画面の型そのものだったので捨てた。
+/// 色。小さな爬虫類カフェ（2026-12-12 本人「色なども非常に AI くさい」→ docs/design/art-direction.md）。
+/// 木の壁・焦げ茶の線・クリームの板。差し色は 赤茶・からし・葉・青緑・すもも。
+/// 捨てたもの：紺の縁、青白の地、虹色の箔、パステル（AI の画面の型）。夜は紺ではなく、灯りの残る焦げ茶。
 /// 名前は前のまま（どの画面も同じ名前で色を引くため）、中身を入れ替えた
 enum Palette {
-    static let paper = Color(light: 0xFFFFFF, dark: 0x1F2A44)      // 板（パネル）の地
-    static let ink = Color(light: 0x22314F, dark: 0xF1F5FF)        // 字と縁：紺
-    static let inkSoft = Color(light: 0x6A7A96, dark: 0xA3B1CC)
-    /// 縁取りの紺。昼夜で変えない（夜に白くすると、白い字の縁が消える）
-    static let outline = Color(hex: 0x1B2540)
-    static let line = Color(light: 0xD5E1F0, dark: 0x30406A)       // 板の縁
-    static let edge = Color(light: 0xBFD0E6, dark: 0x141C30)       // 板の下の厚み
-    static let sky = Color(light: 0xE6EEF9, dark: 0x121A2C)        // 昼の地
-    static let dawn = Color(light: 0xE5F3F1, dark: 0x121A2C)       // 朝の地
-    static let dusk = Color(light: 0xFF8A4C, dark: 0xFF9A62)       // 線の「高い」
-    static let home = Color(light: 0xF6E8F0, dark: 0x2A2440)       // 夕方の地（夜は札の地）
-    static let lamp = Color(light: 0xFFC93C, dark: 0xFFD45C)       // 照明・星
-    static let night = Color(light: 0x121A2C, dark: 0x121A2C)
-    static let go = Color(light: 0x2FBF63, dark: 0x45D27A)
-    static let stop = Color(light: 0xFF5A5F, dark: 0xFF6E72)
-    static let mark = Color(light: 0x3D9BFF, dark: 0x6BB4FF)       // 湿度の線
-    static let wood = Color(light: 0xC58B5A, dark: 0x8A6446)
-    static let woodDark = Color(light: 0x9A6A42, dark: 0xB08560)
+    static let paper = Color(light: 0xFFF8EA, dark: 0x3B2A22)      // 板（パネル）の地：クリーム
+    static let ink = Color(light: 0x2B1A12, dark: 0xFBEFD8)        // 字：焦げ茶
+    static let inkSoft = Color(light: 0x8A6A52, dark: 0xCDB396)
+    /// 縁取りの焦げ茶。昼夜で変えない（夜に白くすると、白い字の縁が消える）
+    static let outline = Color(hex: 0x2B1A12)
+    static let line = Color(light: 0xE8D2AE, dark: 0x5C4434)       // 板の縁
+    static let edge = Color(light: 0xC99E6C, dark: 0x1A100B)       // 板の下の厚み
+    static let sky = Color(light: 0xF6EEDC, dark: 0x24170F)        // 昼の地（シート）
+    static let dawn = Color(light: 0xF3EBD6, dark: 0x24170F)       // 朝の地
+    static let dusk = Color(light: 0xF08A3C, dark: 0xFF9F5A)       // 線の「高い」
+    static let home = Color(light: 0xF4DDC0, dark: 0x2E1E18)       // 夕方の地
+    static let lamp = Color(light: 0xFFC233, dark: 0xFFCF4D)       // 照明・星：からし
+    static let night = Color(light: 0x24170F, dark: 0x24170F)
+    static let go = Color(light: 0x5DBB3F, dark: 0x6FCB4F)         // 葉
+    static let stop = Color(light: 0xF2553C, dark: 0xFF6A50)       // トマト
+    static let mark = Color(light: 0x3FA9E0, dark: 0x62BCEB)       // 湿度の線：空
+    static let wood = Color(light: 0xC9844A, dark: 0x8A5A36)
+    static let woodDark = Color(light: 0x8F5228, dark: 0xB07A50)
     static let blush = Color(hex: 0xFF9DB0)
-    static let chill = Color(light: 0x3D9BFF, dark: 0x6BB4FF)
+    static let chill = Color(light: 0x3FA9E0, dark: 0x62BCEB)
 
     // 3匹の色（昼夜で変えない）。札の地・判子・気配に使う
-    static let ember = Color(hex: 0xFF6B3D)      // とろび：火
-    static let flame = Color(hex: 0x3D9BFF)      // とろび：炎の根元の青
-    static let sumi = Color(hex: 0x6C4DF0)       // かすれ：墨（夜の紫）
-    static let haze = Color(hex: 0x21C7B5)       // おぼろ：朧（月夜の碧）
-    static let moon = Color(hex: 0xC9F5EE)       // おぼろ：朧月
+    static let ember = Color(hex: 0xE0603A)      // とろび：赤茶（砂漠の夕日）
+    static let flame = Color(hex: 0x3FA9E0)      // とろび：炎の根元の青
+    static let sumi = Color(hex: 0x7B4BC9)       // かすれ：すもも（夕暮れの岩場）
+    static let haze = Color(hex: 0x1FA59A)       // おぼろ：青緑（夜のジャングル）
+    static let moon = Color(hex: 0xFFE9A8)       // 月・ほたる
+    /// カードの上の地と字（昼夜で変えない。カードは「もの」なので、夜でも同じ色）
+    static let cream = Color(hex: 0xFFF3D6)
 }
 
 extension Color {
@@ -108,7 +110,7 @@ enum DayPart {
     /// 画面の確認用：-night / -dusk / -dawn で時間帯を決め打ち
     static var forced: DayPart? {
         let a = ProcessInfo.processInfo.arguments
-        return a.contains("-night") ? .night : a.contains("-dusk") ? .dusk : a.contains("-dawn") ? .dawn : nil
+        return a.contains("-night") ? .night : a.contains("-dusk") ? .dusk : a.contains("-dawn") ? .dawn : a.contains("-day") ? .day : nil
     }
     #endif
 

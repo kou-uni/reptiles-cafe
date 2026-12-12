@@ -64,13 +64,21 @@ struct AnimalSheet: View {
         let line = said ?? Speech.line(sp, mood: mood, status: store.status, fedToday: me.lastFeed?.dayLabel == "きょう",
                                        streak: me.streak ?? 0, seed: Calendar.current.component(.hour, from: .now))
         return ZStack {
-            Circle().fill(LinearGradient(colors: sp.cardColors, startPoint: .top, endPoint: .bottom))
-                .overlay(ScalePattern(opacity: 0.18, cell: 24).clipShape(Circle()))
-                .overlay(Circle().strokeBorder(Palette.outline, lineWidth: 3))
-                .background(Circle().fill(Palette.outline).offset(y: 6))
-                .frame(width: 230, height: 230)
-                .offset(y: 12)
-            Critter(species: sp, mood: mood, size: 190, reaction: reaction)
+            // すみかの窓。その子は窓の下端に立ち、頭が窓の上へはみ出す
+            let win = RoundedRectangle(cornerRadius: 20, style: .continuous)
+            HabitatScene(species: sp, tilt: .zero)
+                .frame(width: 300, height: 170)
+                .clipShape(win)
+                .overlay(win.strokeBorder(sp.cardColors[0], lineWidth: 4).padding(3))
+                .overlay(win.strokeBorder(Palette.outline, lineWidth: 3))
+                .background(win.fill(Palette.outline).offset(y: 6))
+                .offset(y: 40)
+            Critter(species: sp, mood: mood, size: 210, reaction: reaction)
+                .compositingGroup()
+                .shadow(color: Palette.outline, radius: 0, x: 1.6, y: 0)
+                .shadow(color: Palette.outline, radius: 0, x: -1.6, y: 0)
+                .shadow(color: Palette.outline, radius: 0, x: 0, y: 1.6)
+                .shadow(color: Palette.outline, radius: 0, x: 0, y: -1.6)
                 .id(reaction?.rawValue ?? "mood")
                 .transition(.scale(scale: 0.86).combined(with: .opacity))
                 .keyframeAnimator(initialValue: Hop(), trigger: hop) { v, k in
@@ -259,16 +267,22 @@ private struct Hop {
     var squashY: CGFloat = 1
 }
 
-/// ページの地：青白の地に、上からその子の色がさす
+/// ページの地：店の紙。上端だけ、その子の札の色の帯（ぼかさない。境目は焦げ茶の線）
 private struct SheetFill: View {
     var species: Species
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        ZStack {
-            Palette.sky
-            LinearGradient(colors: [species.cardColors[0].opacity(scheme == .dark ? 0.35 : 0.45), .clear], startPoint: .top, endPoint: .center)
-            ScalePattern(color: scheme == .dark ? .white : Palette.ink, opacity: 0.045, cell: 26)
+        ZStack(alignment: .top) {
+            Palette.paper
+            Canvas { g, size in
+                var x: CGFloat = 38
+                while x < size.width {
+                    g.fill(Path(CGRect(x: x, y: 0, width: 1.5, height: size.height)), with: .color(Palette.line.opacity(0.7)))
+                    x += 38
+                }
+            }
+            species.cardColors[1].frame(height: 150)
+                .overlay(alignment: .bottom) { Palette.outline.frame(height: 3) }
         }
     }
 }

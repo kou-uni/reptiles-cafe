@@ -52,6 +52,7 @@ struct ChunkyStyle: ButtonStyle {
     var radius: CGFloat = 18
     var thick: CGFloat = 5
     var outline: Color? = nil
+    var sound = true
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
@@ -72,6 +73,7 @@ struct ChunkyStyle: ButtonStyle {
             }
             .padding(.bottom, thick)
             .animation(pressed ? .spring(duration: 0.08) : .spring(duration: 0.35, bounce: 0.5), value: pressed)
+            .onChange(of: pressed) { _, down in if down && sound { Sfx.play(.tap) } }
     }
 }
 
@@ -242,5 +244,84 @@ struct ScalePattern: View {
         mm.stopDeviceMotionUpdates()
         ref = nil
         #endif
+    }
+}
+
+/// 記録したときに本人のまわりへ飛び散る小物。ごはん＝葉、すっきり＝星、ゆるい・たべない＝しずく、お祝い＝紙吹雪。
+/// 線は焦げ茶、塗りはベタ（光のにじみは使わない）
+struct Pop: View {
+    var kind: Reaction?
+    var trigger: Int
+    var size: CGFloat
+    @State private var start: Date?
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        TimelineView(.animation(paused: start == nil)) { tl in
+            Canvas { ctx, sz in
+                guard let s = start else { return }
+                let e = tl.date.timeIntervalSince(s)
+                guard e < 1.0 else { return }
+                let c = CGPoint(x: sz.width / 2, y: sz.height * 0.5)
+                for i in 0..<16 {
+                    let a = Double(i) / 16 * 2 * .pi + Double(i % 3) * 0.25
+                    let v = Double(size) * (0.5 + 0.35 * Double((i * 37) % 10) / 10)
+                    let sz = Double(size)
+                    let dx: Double = cos(a) * v * e
+                    let lift: Double = sin(a) * v * e * 0.85
+                    let fall: Double = sz * 0.9 * e * e - sz * 0.25 * e
+                    let p = CGPoint(x: c.x + CGFloat(dx), y: c.y + CGFloat(lift + fall))
+                    ctx.opacity = max(0, 1 - pow(e, 2))
+                    var k = ctx
+                    k.translateBy(x: p.x, y: p.y)
+                    k.rotate(by: .radians(a + e * 7))
+                    let r = size * (0.035 + 0.012 * CGFloat(i % 3))
+                    piece(&k, i: i, r: r)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .onChange(of: trigger) {
+            guard !still else { return }
+            let now = Date.now
+            start = now
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.05) { if start == now { start = nil } }
+        }
+    }
+
+    private func piece(_ k: inout GraphicsContext, i: Int, r: CGFloat) {
+        let line = Color(hex: 0x2B1A12)
+        let path: Path
+        let fill: Color
+        switch kind {
+        case .eat:
+            var p = Path()
+            p.move(to: CGPoint(x: -r * 1.4, y: 0))
+            p.addQuadCurve(to: CGPoint(x: r * 1.4, y: 0), control: CGPoint(x: 0, y: -r * 1.2))
+            p.addQuadCurve(to: CGPoint(x: -r * 1.4, y: 0), control: CGPoint(x: 0, y: r * 1.2))
+            path = p; fill = i.isMultiple(of: 2) ? Color(hex: 0x6CC24A) : Color(hex: 0x9BDB6E)
+        case .relief:
+            var p = Path()
+            for j in 0..<8 {
+                let a = Double(j) * .pi / 4
+                let rr = j.isMultiple(of: 2) ? r * 1.5 : r * 0.55
+                let q = CGPoint(x: CGFloat(cos(a)) * rr, y: CGFloat(sin(a)) * rr)
+                j == 0 ? p.move(to: q) : p.addLine(to: q)
+            }
+            p.closeSubpath()
+            path = p; fill = i.isMultiple(of: 3) ? .white : Color(hex: 0xFFC233)
+        case .unwell:
+            var p = Path()
+            p.move(to: CGPoint(x: 0, y: -r * 1.5))
+            p.addQuadCurve(to: CGPoint(x: r, y: r * 0.3), control: CGPoint(x: r, y: -r * 0.3))
+            p.addArc(center: CGPoint(x: 0, y: r * 0.3), radius: r, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
+            p.addQuadCurve(to: CGPoint(x: 0, y: -r * 1.5), control: CGPoint(x: -r, y: -r * 0.3))
+            path = p; fill = Color(hex: 0x62BCEB)
+        default:
+            path = Path(roundedRect: CGRect(x: -r, y: -r * 0.6, width: r * 2, height: r * 1.2), cornerRadius: 2)
+            fill = [Color(hex: 0xE0603A), Color(hex: 0xFFC233), Color(hex: 0x5DBB3F), Color(hex: 0x3FA9E0), Color(hex: 0x7B4BC9)][i % 5]
+        }
+        k.fill(path, with: .color(fill))
+        k.stroke(path, with: .color(line), style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
     }
 }

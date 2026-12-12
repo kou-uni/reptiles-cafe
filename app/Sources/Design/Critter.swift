@@ -89,9 +89,9 @@ enum Species: String, CaseIterable, Identifiable {
     /// 札の地（上→下）。3匹それぞれ彩度の高い1色
     var cardColors: [Color] {
         switch self {
-        case .bearded: [Color(hex: 0xFF9A66), Color(hex: 0xFF5A3D)]
-        case .leopard: [Color(hex: 0x9277FF), Color(hex: 0x5636D9)]
-        case .crested: [Color(hex: 0x4BE0CC), Color(hex: 0x12A493)]
+        case .bearded: [Color(hex: 0xF7A35C), Color(hex: 0xC9502E)]
+        case .leopard: [Color(hex: 0x9E74D9), Color(hex: 0x5E3A9E)]
+        case .crested: [Color(hex: 0x3CC0A0), Color(hex: 0x137F6E)]
         }
     }
 

@@ -138,7 +138,7 @@ struct NakamaPage: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 4) {
                 ForEach(members) { a in
-                    Button { open(a) } label: {
+                    Button { Sfx.play(.open); open(a) } label: {
                         CritterCard(animal: a, mood: store.status.mood(for: a.kind), reaction: reaction[a.id],
                                     tilt: focus == a.id ? tilt.angle : .zero, width: cardW, hop: hop[a.id] ?? 0)
                             .environment(\.colorScheme, .light)
@@ -160,8 +160,10 @@ struct NakamaPage: View {
         .scrollPosition(id: $focus)
         .contentMargins(.horizontal, (UIScreen.main.bounds.width - cardW) / 2, for: .scrollContent)
         .scrollClipDisabled()
-        .overlay(alignment: .top) { bubble.offset(y: -6) }
+        // 吹き出しは、飛び出した頭の右上から
+        .overlay(alignment: .topTrailing) { bubble.padding(.trailing, 20).offset(y: -2) }
         .sensoryFeedback(.selection, trigger: focus)
+        .onChange(of: focus) { Sfx.play(.swipe) }
     }
 
     private var bubble: some View {
@@ -225,6 +227,7 @@ struct NakamaPage: View {
         busy = true
         defer { busy = false }
         if loose || kind == "refuse" { soft += 1 } else { tick += 1 }
+        Sfx.play(kind == "feed" ? .feed : kind == "refuse" ? .refuse : loose ? .loose : .poop)
         reaction[a.id] = r
         hop[a.id, default: 0] += 1
         said[a.id] = Speech.reacted(a.kind, r, refused: kind == "refuse")
@@ -253,6 +256,7 @@ struct NakamaPage: View {
             Image(systemName: "checkmark.circle.fill").font(.system(size: 20, weight: .bold)).foregroundStyle(Palette.go)
             Text("きろくした！").font(Fonts.button(15)).foregroundStyle(Palette.ink)
             Button("とりけす") {
+                Sfx.play(.undo)
                 undo = nil
                 reaction[id] = nil
                 said[id] = nil
@@ -317,7 +321,7 @@ struct CareButton: View {
             .frame(maxWidth: .infinity)
             .frame(height: 74)
         }
-        .buttonStyle(ChunkyStyle(fill: color, radius: 20, thick: 6, outline: Palette.outline))
+        .buttonStyle(ChunkyStyle(fill: color, radius: 20, thick: 6, outline: Palette.outline, sound: false))
         .accessibilityLabel(title)
     }
 }
@@ -343,7 +347,7 @@ struct SmallCareButton: View {
             .frame(maxWidth: .infinity)
             .frame(height: 30)
         }
-        .buttonStyle(ChunkyStyle(fill: color, radius: 14, thick: 4, outline: Palette.outline))
+        .buttonStyle(ChunkyStyle(fill: color, radius: 14, thick: 4, outline: Palette.outline, sound: false))
         .accessibilityLabel(title)
     }
 }
