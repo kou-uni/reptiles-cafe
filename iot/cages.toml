@@ -59,5 +59,5 @@ check_after_minutes = 30   # つけてからこの時間で上がらなければ
 min_rise = 0.5             # 「上がった」とみなす幅
 resend_minutes = 60        # 冷えたままなら、この間隔で黙って送り直す
 stale_minutes = 15         # 温度がこの時間届かなければ「見張れていない」
-dry_run = true             # 試運転。Hub 2 にエアコンを登録して実機で確かめるまで送らない
+dry_run = false            # 2026-12-12 本番。Hub 2 にエアコンを登録し、鍵を入れ、リモコン一覧が取れた（本人の端末で確認）
 device_id_file = "~/.config/reptiles/aircon-id"   # 登録したエアコンの ID（1行）。switchbot.py --remotes で探す
