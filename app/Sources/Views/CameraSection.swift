@@ -76,6 +76,20 @@ struct CameraSection: View {
 
     /// 見えている1台だけ流す。アプリが裏に回ったら全部切る（母艦はカメラを数秒で止める）
     private func sync() {
+        #if DEBUG
+        // 見た目の確認用：実際の映像を使わず、縦横比だけ同じ無地の絵を入れる（-frames / -frames43）
+        let args = ProcessInfo.processInfo.arguments
+        if store.demo, args.contains("-frames") || args.contains("-frames43") {
+            for (i, c) in store.cameras.enumerated() where streams[c.id] == nil {
+                let s = MJPEGStream()
+                let wide = i == 0 && !args.contains("-frames43")   // -frames43 は全部 4:3（スタックチャンと同じ）
+                s.image = Self.testCard(wide ? CGSize(width: 960, height: 540) : CGSize(width: 320, height: 240))
+                s.phase = .live
+                streams[c.id] = s
+            }
+            return
+        }
+        #endif
         guard !store.demo else { return }
         for c in store.cameras where streams[c.id] == nil { streams[c.id] = MJPEGStream() }
         for (id, s) in streams {
@@ -88,6 +102,22 @@ struct CameraSection: View {
     }
 
     private func stopAll() { streams.values.forEach { $0.stop() } }
+
+    #if DEBUG
+    /// 縦横比を見るための無地＋枠線の絵
+    static func testCard(_ size: CGSize) -> UIImage {
+        UIGraphicsImageRenderer(size: size).image { ctx in
+            UIColor(red: 0.55, green: 0.62, blue: 0.5, alpha: 1).setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            UIColor.white.setStroke()
+            ctx.cgContext.setLineWidth(max(2, size.width / 80))
+            ctx.cgContext.stroke(CGRect(origin: .zero, size: size).insetBy(dx: 2, dy: 2))
+            ctx.cgContext.move(to: .zero); ctx.cgContext.addLine(to: CGPoint(x: size.width, y: size.height))
+            ctx.cgContext.move(to: CGPoint(x: size.width, y: 0)); ctx.cgContext.addLine(to: CGPoint(x: 0, y: size.height))
+            ctx.cgContext.strokePath()
+        }
+    }
+    #endif
 }
 
 struct SectionTitle: View {
@@ -106,14 +136,20 @@ struct CameraWindow: View {
     var corner: CGFloat = 24
 
     var body: some View {
-        ZStack {
-            if let img = stream?.image {
-                Image(uiImage: img).resizable().scaledToFill()
-            } else {
-                CagePlaceholder(species: deco, line: line, busy: busy)
+        // 枠は 16:9 で固定し、映像は中に収める。カメラごとに縦横比が違う
+        // （Mac は 16:9、スタックチャンは 4:3）ので、枠を映像に合わせると切り替えで高さが跳ねる
+        Color.clear
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .overlay {
+                if let img = stream?.image {
+                    ZStack {
+                        Image(uiImage: img).resizable().scaledToFill().blur(radius: 22).opacity(0.55)
+                        Image(uiImage: img).resizable().scaledToFit()
+                    }
+                } else {
+                    CagePlaceholder(species: deco, line: line, busy: busy)
+                }
             }
-        }
-        .aspectRatio(16 / 9, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .overlay(alignment: .topLeading) {
             HStack(spacing: 6) {
