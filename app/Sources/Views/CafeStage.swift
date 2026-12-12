@@ -11,7 +11,8 @@ enum Stage {
 
     static func spot(_ sp: Species) -> Spot {
         switch sp {
-        case .bearded: Spot(x: 0.235, foot: 0.535, height: 0.13)  // 左：ヒートランプの下の平たい岩（天板 0.525〜0.535）
+        case .bearded: Spot(x: 0.235, foot: 0.55, height: 0.13)   // 左：ヒートランプの下の平たい岩（天板は奥の縁 0.518〜手前の縁 0.548）。
+                                                                  // 0.535 だと腹と後ろ足が岩の奥の縁に乗り、浮いて見えた（2026-12-13 本人「ちょっと浮いている」）。0.56 は前足が縁からはみ出す
         case .leopard: Spot(x: 0.60, foot: 0.585, height: 0.10)   // 中ほど：カウンターの上、切り株の手前
         case .crested: Spot(x: 0.76, foot: 0.343, height: 0.11)   // 右上：丸太の棚（奥の縁 0.326、手前の縁 0.36。丸太の上に乗って見える高さ）
         }

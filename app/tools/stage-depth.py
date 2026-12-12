@@ -25,7 +25,7 @@ ASSETS = HERE / "Resources/Assets.xcassets"
 OUT = HERE / "Resources/Depth"
 SWIFT = HERE / "Sources/Design/StageDepth.swift"
 SIZE = (252, 448)
-SPOTS = {"bearded": (0.235, 0.535), "leopard": (0.60, 0.585), "crested": (0.76, 0.343)}   # CafeStage.swift の Stage.spot
+SPOTS = {"bearded": (0.235, 0.55), "leopard": (0.60, 0.585), "crested": (0.76, 0.343)}   # CafeStage.swift の Stage.spot
 
 
 def near(model, path):
