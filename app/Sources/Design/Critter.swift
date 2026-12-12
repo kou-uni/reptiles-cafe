@@ -24,34 +24,34 @@ enum Species: String, CaseIterable, Identifiable {
 
     var body: Color {
         switch self {
-        case .bearded: Color(hex: 0xF2B266)
-        case .leopard: Color(hex: 0xF6D86A)
-        case .crested: Color(hex: 0xF0A598)
+        case .bearded: Color(hex: 0xEC8B5E)   // 赤みのあるオレンジ（実物の写真から）
+        case .leopard: Color(hex: 0xF4EFF4)   // うすいラベンダーがかった白
+        case .crested: Color(hex: 0xF5E7C3)   // クリーム
         }
     }
 
     var shade: Color {
         switch self {
-        case .bearded: Color(hex: 0xD98F45)
-        case .leopard: Color(hex: 0xD9B743)
-        case .crested: Color(hex: 0xD9806F)
+        case .bearded: Color(hex: 0xC9653F)
+        case .leopard: Color(hex: 0xD8CFDC)
+        case .crested: Color(hex: 0xC2A47C)   // 脇腹の茶色
         }
     }
 
     var belly: Color {
         switch self {
-        case .bearded: Color(hex: 0xFAD9A1)
-        case .leopard: Color(hex: 0xFCF0C8)
-        case .crested: Color(hex: 0xF9D3C9)
+        case .bearded: Color(hex: 0xF7D2B5)
+        case .leopard: Color(hex: 0xFFFFFF)
+        case .crested: Color(hex: 0xFCF5E2)
         }
     }
 
     /// 背景に敷く薄い色（詳しい画面の地）
     var tint: Color {
         switch self {
-        case .bearded: Color(hex: 0xFBE7CC)
-        case .leopard: Color(hex: 0xFBF1CF)
-        case .crested: Color(hex: 0xFBE0DA)
+        case .bearded: Color(hex: 0xFBE3D6)
+        case .leopard: Color(hex: 0xF1EEF5)
+        case .crested: Color(hex: 0xF8F0DA)
         }
     }
 
@@ -133,6 +133,8 @@ struct CritterArt: View {
             Mochi().fill(species.body).frame(width: s * 0.86, height: s * 0.70).offset(at(0.5, 0.58))
             Ellipse().fill(species.belly).frame(width: s * 0.50, height: s * 0.28).offset(at(0.5, 0.77))
             if species == .leopard { spots }
+            if species == .bearded { bands }
+            if species == .crested { flanks }
             feet
             face
             moodMarks
@@ -161,7 +163,7 @@ struct CritterArt: View {
         case .crested:   // 頭のふちのとさか（やわらかい丸の列）
             ForEach(0..<7, id: \.self) { i in
                 let a = Double(i) / 6 * .pi
-                Circle().fill(species.shade).frame(width: s * 0.075)
+                Circle().fill(Color(hex: 0xEAD7A2)).frame(width: s * 0.075)
                     .offset(CGSize(width: -cos(a) * s * 0.36, height: -sin(a) * s * 0.20 + s * 0.02))
             }
         case .leopard:
@@ -169,13 +171,39 @@ struct CritterArt: View {
         }
     }
 
+    /// かすれは白地に、こげ茶の細かい斑点がびっしり（実物の写真から）
     private var spots: some View {
-        let dots: [(CGFloat, CGFloat, CGFloat)] = [(0.30, 0.33, 0.05), (0.45, 0.28, 0.04), (0.62, 0.30, 0.055),
-                                                   (0.74, 0.40, 0.04), (0.22, 0.45, 0.035), (0.80, 0.55, 0.035),
-                                                   (0.18, 0.62, 0.03)]
-        return ForEach(0..<dots.count, id: \.self) { i in
-            Ellipse().fill(Color(hex: 0x8A6A4F).opacity(0.85))
-                .frame(width: s * dots[i].2 * 1.2, height: s * dots[i].2).offset(at(dots[i].0, dots[i].1))
+        let dots: [(CGFloat, CGFloat, CGFloat)] = [(0.30, 0.31, 0.05), (0.42, 0.26, 0.04), (0.55, 0.27, 0.045),
+                                                   (0.67, 0.31, 0.05), (0.78, 0.40, 0.04), (0.22, 0.42, 0.04),
+                                                   (0.36, 0.38, 0.03), (0.62, 0.38, 0.03), (0.84, 0.53, 0.035),
+                                                   (0.16, 0.57, 0.035), (0.86, 0.66, 0.03), (0.15, 0.70, 0.03),
+                                                   (0.49, 0.35, 0.025), (0.26, 0.33, 0.025)]
+        return ZStack {
+            ForEach(0..<dots.count, id: \.self) { i in
+                Ellipse().fill(Color(hex: 0x4E3B36).opacity(0.82))
+                    .frame(width: s * dots[i].2 * 1.2, height: s * dots[i].2).offset(at(dots[i].0, dots[i].1))
+            }
+            ForEach(0..<3, id: \.self) { i in   // しっぽの斑点
+                Circle().fill(Color(hex: 0x4E3B36).opacity(0.75))
+                    .frame(width: s * 0.03).offset(at(0.82 + CGFloat(i) * 0.06, 0.80 - CGFloat(i) * 0.04))
+            }
+        }
+    }
+
+    /// とろびは赤いオレンジに、背中を横切る濃い帯（実物の写真から）
+    private var bands: some View {
+        ForEach(0..<3, id: \.self) { i in
+            Capsule().fill(Color(hex: 0x6E4434).opacity(0.38))
+                .frame(width: s * (0.20 - CGFloat(abs(i - 1)) * 0.03), height: s * 0.035)
+                .offset(at(0.30 + CGFloat(i) * 0.20, 0.30 + CGFloat(abs(i - 1)) * 0.025))
+        }
+    }
+
+    /// おぼろはクリームの背中と、茶色い脇腹（実物の写真から）
+    private var flanks: some View {
+        ForEach([0.17, 0.83], id: \.self) { x in
+            Ellipse().fill(species.shade.opacity(0.55))
+                .frame(width: s * 0.16, height: s * 0.30).offset(at(x, 0.64))
         }
     }
 
@@ -196,7 +224,7 @@ struct CritterArt: View {
             ForEach([0.5 - ex, 0.5 + ex], id: \.self) { x in
                 let side: CGFloat = x < 0.5 ? -1 : 1
                 ForEach(0..<3, id: \.self) { k in
-                    Spike(down: false).fill(Color(hex: 0xC96B5B))
+                    Spike(down: false).fill(Color(hex: 0xE2C98E))
                         .frame(width: s * 0.035, height: s * 0.06)
                         .rotationEffect(.degrees(Double(side) * (10 + Double(k) * 22)))
                         .offset(at(x + side * (CGFloat(k) * 0.03 - 0.01), eyeY - species.eye * 0.75 - 0.02))
@@ -213,7 +241,7 @@ struct CritterArt: View {
         if species == .bearded {   // あごひげ
             HStack(spacing: s * 0.004) {
                 ForEach(0..<6, id: \.self) { _ in
-                    Spike().fill(Color(hex: 0xE0893B)).frame(width: s * 0.05, height: s * 0.055)
+                    Spike().fill(Color(hex: 0xC9653F)).frame(width: s * 0.05, height: s * 0.055)
                 }
             }
             .offset(at(0.5, eyeY + 0.185))

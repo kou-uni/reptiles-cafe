@@ -23,7 +23,14 @@
 - 1匹につき「気分の一覧」を1枚で作る（同じ絵柄のまま5つ並ぶので、ぶれにくい）
 - 置き場: `Resources/Assets.xcassets` に `critter-<種>-<気分>`、背景は `scene-<時間帯>`
 
-プロンプトは返答で出したもの。キャラの色は今のアプリに合わせた（本物の色とは未確認）。
+キャラの色は 2026-12-12 の写真に合わせた（[animals/](../../animals/) の「見た目」）。
+
+- とろび: `a baby bearded dragon, reddish-orange body with dark brown bands across the back, beige head, small spikes on the sides of the head and a spiky beard`
+- かすれ: `a leopard gecko, pale lavender-white body densely covered with small dark brown spots including the tail, white belly, pink toes`
+- おぼろ: `a crested gecko, wide cream-colored back, brown patterned flanks and legs, pale yellow eyelash-like crests above the eyes`
+
+写真から絵を起こす（Grok に写真を渡す）なら、**位置情報を外してから渡す**。2026-12-12 の写真は16枚とも位置情報つき。
+iPhone の共有シートの「オプション」で位置情報を切るか、スクリーンショットを渡す
 
 ## 守ること
 
