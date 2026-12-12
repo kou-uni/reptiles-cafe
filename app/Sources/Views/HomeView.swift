@@ -18,7 +18,8 @@ struct HomeView: View {
             Group {
                 switch tab {
                 case .nakama:
-                    NakamaPage(open: { picked = $0 }, settings: { settings = true })
+                    NakamaPage(open: { picked = $0 }, settings: { settings = true },
+                               room: { withAnimation(.snappy) { tab = .heya } })
                 case .nozoku:
                     page("のぞく") {
                         CameraSection()

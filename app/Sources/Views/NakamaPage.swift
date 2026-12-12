@@ -6,6 +6,7 @@ struct NakamaPage: View {
     @Environment(Store.self) private var store
     var open: (Animal) -> Void
     var settings: () -> Void
+    var room: () -> Void = {}
 
     @State private var tilt = Tilt()
     @State private var focus: String? = Species.bearded.rawValue
@@ -92,16 +93,43 @@ struct NakamaPage: View {
                 CounterPill(system: "drop.fill", color: Palette.mark, value: "\(Int(h.rounded()))", unit: "%")
             }
             Spacer(minLength: 0)
+            statusChip
+        }
+        .padding(.horizontal, 20)
+    }
+
+    /// 様子のひとこと。さむい・あついときは、直す場所（へや）へそのまま行ける板になる
+    @ViewBuilder private var statusChip: some View {
+        let go = statusAction
+        let label = HStack(spacing: 4) {
             Text(store.status.headline)
                 .font(Fonts.label(12))
-                .foregroundStyle(.white)
                 .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.horizontal, 12).frame(height: 30)
+            if go != nil {
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .heavy))
+                    .symbolEffect(.bounce, options: .repeating.speed(0.5), value: go != nil)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12).frame(height: 30)
+        if let go {
+            Button(action: go) { label }
+                .buttonStyle(ChunkyStyle(fill: statusColor, radius: 15, thick: 4, outline: Palette.outline))
+                .accessibilityHint("へやを開きます")
+        } else {
+            label
                 .background(statusColor, in: Capsule())
                 .overlay(Capsule().strokeBorder(Palette.outline, lineWidth: 2))
                 .padding(.bottom, 4)
         }
-        .padding(.horizontal, 20)
+    }
+
+    private var statusAction: (() -> Void)? {
+        switch store.status {
+        case .cold, .hot: room
+        case .noServer: settings
+        default: nil
+        }
     }
 
     // MARK: 札
@@ -166,13 +194,28 @@ struct NakamaPage: View {
 
     // MARK: 記録
 
+    /// 毎日押すのは ごはん・うんち。ゆるい・たべない は、まれなので小さく積む。
+    /// 押す先の子の名前を、押す指のすぐ上に出す（カードを送った直後でも取り違えない）
     private var dock: some View {
         let a = current
-        return HStack(spacing: 10) {
-            CareButton(title: "ごはん", system: "leaf.fill", color: Palette.go) { await record(a, "feed", false, .eat) }
-            CareButton(title: "うんち", system: "sparkles", color: Palette.lamp) { await record(a, "poop", false, .relief) }
-            CareButton(title: "ゆるい", system: "drop.fill", color: Palette.chill) { await record(a, "poop", true, .unwell) }
-            CareButton(title: "たべない", system: "hand.raised.fill", color: Color(hex: 0xA77BFF)) { await record(a, "refuse", false, .unwell) }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 2) {
+                GameText(a.name, size: 15, fill: a.kind.cardColors.last ?? a.kind.accent, width: 1.5, drop: 1.5)
+                    .id(a.id)
+                    .transition(.push(from: .bottom).combined(with: .opacity))
+                Text("に きろく").font(Fonts.label(13)).foregroundStyle(Palette.inkSoft)
+            }
+            .padding(.leading, 4)
+            .animation(.snappy, value: a.id)
+            .accessibilityElement(children: .combine)
+            HStack(spacing: 10) {
+                CareButton(title: "ごはん", system: "leaf.fill", color: Palette.go) { await record(a, "feed", false, .eat) }
+                CareButton(title: "うんち", system: "sparkles", color: Palette.lamp) { await record(a, "poop", false, .relief) }
+                VStack(spacing: 6) {
+                    SmallCareButton(title: "ゆるい", system: "drop.fill", color: Palette.chill) { await record(a, "poop", true, .unwell) }
+                    SmallCareButton(title: "たべない", system: "hand.raised.fill", color: Color(hex: 0xA77BFF)) { await record(a, "refuse", false, .unwell) }
+                }
+            }
         }
         .disabled(busy)
         .padding(.horizontal, 16)
@@ -275,6 +318,32 @@ struct CareButton: View {
             .frame(height: 74)
         }
         .buttonStyle(ChunkyStyle(fill: color, radius: 20, thick: 6, outline: Palette.outline))
+        .accessibilityLabel(title)
+    }
+}
+
+/// まれな記録の小さなボタン。2つ積んで、大きなボタン1つ分の高さ
+struct SmallCareButton: View {
+    var title: String
+    var system: String
+    var color: Color
+    var action: () async -> Void
+    @State private var running = false
+
+    var body: some View {
+        Button {
+            Task { running = true; await action(); running = false }
+        } label: {
+            HStack(spacing: 5) {
+                if running { ProgressView().tint(.white).controlSize(.small) } else {
+                    Image(systemName: system).font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
+                }
+                GameText(title, size: 13, width: 1.5, drop: 1)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 30)
+        }
+        .buttonStyle(ChunkyStyle(fill: color, radius: 14, thick: 4, outline: Palette.outline))
         .accessibilityLabel(title)
     }
 }
