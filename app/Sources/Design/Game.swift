@@ -1,0 +1,246 @@
+import SwiftUI
+#if canImport(CoreMotion)
+import CoreMotion
+#endif
+
+// ゲームの部品。調べたこと（docs/design/game-ui.md）から、AI っぽさを裏返す4つだけを持つ：
+// ①数えるもの・名前は縁取りの極太字 ②押すものは下に厚みのある板 ③アイコンは色の板に白い縁のシール
+// ④3匹は「札（カード）」という物にして、傾けると箔が光る
+
+/// 縁取り＋下にずらした影の字。影もぼかさない（ぼかすと「ウェブ」に戻る）
+struct GameText: View {
+    var text: String
+    var size: CGFloat
+    var fill: Color = .white
+    var stroke: Color = Palette.outline
+    var width: CGFloat
+    var drop: CGFloat
+    var font: Font?
+
+    init(_ text: String, size: CGFloat, fill: Color = .white, stroke: Color = Palette.outline,
+         width: CGFloat? = nil, drop: CGFloat? = nil, font: Font? = nil) {
+        self.text = text
+        self.size = size
+        self.fill = fill
+        self.stroke = stroke
+        self.width = width ?? max(2, size * 0.12)
+        self.drop = drop ?? max(2, size * 0.1)
+        self.font = font
+    }
+
+    var body: some View {
+        let f = font ?? Fonts.name(size)
+        let base = Text(text).font(f)
+        ZStack {
+            ForEach(0..<12, id: \.self) { i in
+                let a = Double(i) / 12 * 2 * .pi
+                base.foregroundStyle(stroke).offset(x: cos(a) * width, y: sin(a) * width)
+            }
+            base.foregroundStyle(fill)
+        }
+        .padding(width)
+        .compositingGroup()
+        .shadow(color: stroke, radius: 0, x: 0, y: drop)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+    }
+}
+
+/// 押すボタン。色の面の下に、同じ色を暗くした厚み。押すと厚みのぶん沈む
+struct ChunkyStyle: ButtonStyle {
+    var fill: Color
+    var radius: CGFloat = 18
+    var thick: CGFloat = 5
+    var outline: Color? = nil
+
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        configuration.label
+            .background {
+                ZStack {
+                    shape.fill(fill)
+                    shape.fill(LinearGradient(colors: [.white.opacity(0.28), .clear], startPoint: .top, endPoint: .center))
+                        .padding(3)
+                        .mask(shape.padding(3))
+                    if let o = outline { shape.strokeBorder(o, lineWidth: 2) }
+                }
+            }
+            .offset(y: pressed ? thick : 0)
+            .background {
+                shape.fill(fill).brightness(-0.22).offset(y: thick)
+            }
+            .padding(.bottom, thick)
+            .animation(pressed ? .spring(duration: 0.08) : .spring(duration: 0.35, bounce: 0.5), value: pressed)
+    }
+}
+
+/// シールのアイコン。色の角丸の板＋白い縁＋紺の細い外縁（3匹の絵の白い縁と同じ手）
+struct Sticker: View {
+    var system: String
+    var color: Color
+    var size: CGFloat = 40
+    var asset: String? = nil
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
+        ZStack {
+            shape.fill(Palette.outline.opacity(0.9)).padding(-1.5).offset(y: size * 0.06)
+            shape.fill(.white).padding(-1.5)
+            shape.fill(color).padding(size * 0.07)
+            shape.fill(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center))
+                .padding(size * 0.07)
+            if let a = asset, let img = DrawnArt.named(a) {
+                img.resizable().scaledToFit().padding(size * 0.2)
+            } else {
+                Image(systemName: system)
+                    .font(.system(size: size * 0.42, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .shadow(color: Palette.ink.opacity(0.35), radius: 0, x: 0, y: 1.5)
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// 数を出す札：色のついたアイコンの区画＋太い数字
+struct CounterPill: View {
+    var system: String
+    var color: Color
+    var value: String
+    var unit: String? = nil
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Sticker(system: system, color: color, size: 30)
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                Text(value).font(Fonts.number(19)).foregroundStyle(Palette.ink)
+                    .contentTransition(.numericText())
+                if let u = unit { Text(u).font(Fonts.label(11)).foregroundStyle(Palette.inkSoft) }
+            }
+            .padding(.trailing, 10)
+        }
+        .padding(4)
+        .glass(radius: 22)
+    }
+}
+
+/// 星（札の格）。黄色に紺の縁
+struct RarityStars: View {
+    var count: Int
+    var of: Int = 4
+    var size: CGFloat = 18
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0..<of, id: \.self) { i in
+                ZStack {
+                    Image(systemName: "star.fill").font(.system(size: size + 4, weight: .black))
+                        .foregroundStyle(Palette.outline)
+                    Image(systemName: "star.fill").font(.system(size: size, weight: .black))
+                        .foregroundStyle(i < count ? Palette.lamp : Palette.line)
+                }
+            }
+        }
+        .accessibilityLabel("星 \(count)")
+    }
+}
+
+/// 虹の箔。傾きで色の帯がずれる
+struct Foil: View {
+    var tilt: CGSize
+    var strength: Double = 1
+
+    var body: some View {
+        let shift = Angle.degrees(Double(tilt.width) * 6 + Double(tilt.height) * 4)
+        AngularGradient(colors: [
+            Color(hex: 0xFF9AD5), Color(hex: 0xFFE38A), Color(hex: 0x8AF0FF), Color(hex: 0xB9A6FF),
+            Color(hex: 0x9CFFD9), Color(hex: 0xFF9AD5),
+        ], center: .center, angle: shift)
+        .opacity(0.7 + 0.3 * strength)
+        .overlay {   // 銀の地の上に虹（common は銀が勝つ）
+            LinearGradient(colors: [Color(hex: 0xEEF2F8), Color(hex: 0xBFC8D6), Color(hex: 0xF7F9FC)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                .opacity(1 - strength)
+        }
+    }
+}
+
+/// 照り返し。傾けた方向へ白い光が流れる
+struct Glare: View {
+    var tilt: CGSize
+    var body: some View {
+        RadialGradient(colors: [.white.opacity(0.55), .white.opacity(0)], center: UnitPoint(x: 0.5 - tilt.width / 30, y: 0.3 - tilt.height / 30),
+                       startRadius: 0, endRadius: 220)
+            .blendMode(.overlay)
+            .allowsHitTesting(false)
+    }
+}
+
+/// うろこの地紋（爬虫類の札なので、地の模様はうろこ）。明るさの差は 6% 程度に抑える
+struct ScalePattern: View {
+    var color: Color = .white
+    var opacity: Double = 0.12
+    var cell: CGFloat = 22
+
+    var body: some View {
+        Canvas { ctx, size in
+            let r = cell / 2
+            var row = 0
+            var y: CGFloat = -r
+            while y < size.height + r {
+                var x: CGFloat = row % 2 == 0 ? 0 : r
+                while x < size.width + r {
+                    var p = Path()
+                    p.addArc(center: CGPoint(x: x, y: y), radius: r, startAngle: .degrees(20), endAngle: .degrees(160), clockwise: false)
+                    ctx.stroke(p, with: .color(color.opacity(opacity)), lineWidth: 2)
+                    x += cell
+                }
+                y += r * 0.9
+                row += 1
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// 端末の傾き（度）。実機は CoreMotion、シミュレータはゆっくり揺らす
+@Observable final class Tilt {
+    var angle: CGSize = .zero
+    #if canImport(CoreMotion)
+    private let mm = CMMotionManager()
+    #endif
+    private var ref: (Double, Double)?
+
+    func start() {
+        #if targetEnvironment(simulator)
+        Task { @MainActor in
+            var t = 0.0
+            while true {
+                t += 0.05
+                angle = CGSize(width: sin(t) * 7, height: cos(t * 0.8) * 4)
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+        #elseif canImport(CoreMotion)
+        guard mm.isDeviceMotionAvailable, !mm.isDeviceMotionActive else { return }
+        mm.deviceMotionUpdateInterval = 1 / 30
+        mm.startDeviceMotionUpdates(to: .main) { [weak self] m, _ in
+            guard let self, let a = m?.attitude else { return }
+            if self.ref == nil { self.ref = (a.roll, a.pitch) }
+            let r = (a.roll - self.ref!.0) * 180 / .pi, p = (a.pitch - self.ref!.1) * 180 / .pi
+            let clamp = { (v: Double) in max(-14, min(14, v)) }
+            self.angle = CGSize(width: clamp(r) * 0.8, height: clamp(p) * 0.8)
+            // 持ち方が変わったら基準をゆっくり追う
+            self.ref = (self.ref!.0 * 0.985 + a.roll * 0.015, self.ref!.1 * 0.985 + a.pitch * 0.015)
+        }
+        #endif
+    }
+
+    func stop() {
+        #if canImport(CoreMotion) && !targetEnvironment(simulator)
+        mm.stopDeviceMotionUpdates()
+        ref = nil
+        #endif
+    }
+}

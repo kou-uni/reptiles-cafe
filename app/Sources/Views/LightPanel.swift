@@ -98,13 +98,12 @@ struct LightPanel: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: icon).font(.system(size: 14, weight: .bold))
-                Text(title).font(Fonts.maru(15))
+                Text(title).font(Fonts.button(15))
             }
             .foregroundStyle(ink)   // 灯りの色は昼夜とも明るいので、字は墨で
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(fill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        .buttonStyle(SquishStyle())
+        .buttonStyle(ChunkyStyle(fill: fill, outline: fill == Palette.paper ? Palette.line : nil))
     }
 }
 

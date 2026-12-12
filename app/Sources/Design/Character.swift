@@ -83,17 +83,27 @@ struct Bubble: View {
 
     var body: some View {
         Text(text)
-            .font(Fonts.maru(size))
-            .foregroundStyle(Palette.ink)
+            .font(Fonts.button(size))
+            .foregroundStyle(Color(hex: 0x22314F))
             .multilineTextAlignment(.center)
             .lineLimit(2)
             .minimumScaleFactor(0.8)
-            .padding(.horizontal, size * 0.8).padding(.vertical, size * 0.45)
-            .background(Palette.paper, in: RoundedRectangle(cornerRadius: size, style: .continuous))
-            .overlay(alignment: .bottom) {
-                Triangle().fill(Palette.paper).frame(width: size, height: size * 0.6).offset(y: size * 0.55)
+            .padding(.horizontal, size * 0.9).padding(.vertical, size * 0.5)
+            .background {   // 白い吹き出し＋紺の縁＋下に厚み（ゲームの台詞の札）
+                let shape = RoundedRectangle(cornerRadius: size * 1.1, style: .continuous)
+                ZStack {
+                    shape.fill(Palette.outline).offset(y: 3)
+                    shape.fill(.white)
+                    shape.strokeBorder(Palette.outline, lineWidth: 2)
+                }
             }
-            .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
+            .overlay(alignment: .bottom) {
+                ZStack {
+                    Triangle().fill(Palette.outline).frame(width: size * 1.1, height: size * 0.75)
+                    Triangle().fill(.white).frame(width: size * 0.7, height: size * 0.48).offset(y: -size * 0.16)
+                }
+                .offset(y: size * 0.7)
+            }
             .contentTransition(.opacity)
             .id(text)
             .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))

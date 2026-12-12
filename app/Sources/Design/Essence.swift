@@ -12,7 +12,7 @@ struct Seal: View {
 
     var body: some View {
         Text(species.seal)
-            .font(Fonts.mincho(size * 0.62))
+            .font(Fonts.name(size * 0.62))
             .foregroundStyle(species == .crested ? Palette.sumi.opacity(0.75) : Color(hex: 0xF7F3EA))
             .frame(width: size, height: size)
             .background(species.accent, in: RoundedRectangle(cornerRadius: size * 0.2, style: .continuous))
@@ -162,12 +162,12 @@ struct Opening: View {
                             Seal(species: sp, size: 54)
                                 .scaleEffect(stamped > i ? 1 : 1.9)
                                 .opacity(stamped > i ? 1 : 0)
-                            Text(sp.essence).font(Fonts.mincho(12)).foregroundStyle(Palette.inkSoft)
+                            Text(sp.essence).font(Fonts.name(12)).foregroundStyle(Palette.inkSoft)
                                 .opacity(stamped > i ? 1 : 0)
                         }
                     }
                 }
-                Text("REPTILES CAFE").font(Fonts.label(12, .heavy)).tracking(5).foregroundStyle(Palette.inkSoft)
+                AppMark(size: 12)
                     .opacity(stamped >= 3 ? 1 : 0)
             }
             .scaleEffect(leaving ? 0.96 : 1)

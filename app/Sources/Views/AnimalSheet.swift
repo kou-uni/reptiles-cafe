@@ -64,7 +64,12 @@ struct AnimalSheet: View {
         let line = said ?? Speech.line(sp, mood: mood, status: store.status, fedToday: me.lastFeed?.dayLabel == "きょう",
                                        streak: me.streak ?? 0, seed: Calendar.current.component(.hour, from: .now))
         return ZStack {
-            Aura(species: sp, size: 250).offset(y: 18)
+            Circle().fill(LinearGradient(colors: sp.cardColors, startPoint: .top, endPoint: .bottom))
+                .overlay(ScalePattern(opacity: 0.18, cell: 24).clipShape(Circle()))
+                .overlay(Circle().strokeBorder(Palette.outline, lineWidth: 3))
+                .background(Circle().fill(Palette.outline).offset(y: 6))
+                .frame(width: 230, height: 230)
+                .offset(y: 12)
             Critter(species: sp, mood: mood, size: 190, reaction: reaction)
                 .id(reaction?.rawValue ?? "mood")
                 .transition(.scale(scale: 0.86).combined(with: .opacity))
@@ -107,29 +112,22 @@ struct AnimalSheet: View {
     private func nameplate(_ sp: Species) -> some View {
         VStack(spacing: 4) {
             HStack(spacing: 10) {
-                Text(me.name).font(Fonts.mincho(30)).foregroundStyle(Palette.ink)
-                Seal(species: sp, size: 24)
+                GameText(me.name, size: 34)
+                ElementBadge(species: sp, size: 34)
             }
-            Text("\(sp.essence) ・ \(me.species)").font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft)
+            Text("No.\(String(format: "%03d", sp.number)) ・ \(sp.essence) ・ \(me.species)").font(Fonts.label(12)).foregroundStyle(Palette.inkSoft)
+            RarityStars(count: RarityStars.tier(me.streak ?? 0), size: 18).padding(.top, 4)
         }
     }
 
     // MARK: ワンタップ記録
 
     private func buttons(_ sp: Species) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            LogButton(title: "ごはん", asset: "feed", system: "leaf.fill", tint: Palette.go) {
-                await record(sp, "feed", false, .eat)
-            }
-            LogButton(title: "うんち ふつう", asset: "poop", system: "sparkles", tint: sp.accent) {
-                await record(sp, "poop", false, .relief)
-            }
-            LogButton(title: "うんち ゆるい", asset: "loose", system: "drop.fill", tint: Palette.chill) {
-                await record(sp, "poop", true, .unwell)
-            }
-            LogButton(title: "食べなかった", asset: "refuse", system: "hand.raised.fill", tint: Palette.inkSoft) {
-                await record(sp, "refuse", false, .unwell)
-            }
+        HStack(spacing: 10) {
+            CareButton(title: "ごはん", system: "leaf.fill", color: Palette.go) { await record(sp, "feed", false, .eat) }
+            CareButton(title: "うんち", system: "sparkles", color: Palette.lamp) { await record(sp, "poop", false, .relief) }
+            CareButton(title: "ゆるい", system: "drop.fill", color: Palette.chill) { await record(sp, "poop", true, .unwell) }
+            CareButton(title: "たべない", system: "hand.raised.fill", color: Color(hex: 0xA77BFF)) { await record(sp, "refuse", false, .unwell) }
         }
         .disabled(busy || (store.baseURL == nil && !store.demo))
     }
@@ -172,7 +170,7 @@ struct AnimalSheet: View {
                 said = nil
                 Task { await store.undo(me, line: line) }
             }
-            .font(Fonts.maru(14))
+            .font(Fonts.button(14))
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, 14).padding(.vertical, 8)
             .background(Palette.ink.opacity(0.08), in: Capsule())
@@ -190,7 +188,7 @@ struct AnimalSheet: View {
         return HStack(spacing: 8) {
             Image(systemName: n > 0 ? "flame.fill" : "leaf").foregroundStyle(n > 0 ? sp.accent : Palette.inkSoft)
             if n > 0 {
-                Text("ふつうのうんちが ").font(Fonts.maru(14)) + Text("\(n)").font(Fonts.display(20)) + Text(" 回 つづいてる").font(Fonts.maru(14))
+                Text("ふつうのうんちが ").font(Fonts.button(14)) + Text("\(n)").font(Fonts.number(22)) + Text(" 回 つづいてる").font(Fonts.button(14))
             } else if lastPoop != nil {
                 Text("また きょうから。あたたかさと お水を 見てね").font(Fonts.maru(13))
             } else {
@@ -199,6 +197,8 @@ struct AnimalSheet: View {
             Spacer()
         }
         .foregroundStyle(Palette.ink)
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .glass(radius: 20)
         .contentTransition(.numericText(value: Double(n)))
         .animation(.snappy, value: n)
     }
@@ -207,17 +207,17 @@ struct AnimalSheet: View {
 
     private var history: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("さいきんの記録").font(Fonts.mincho(17)).foregroundStyle(Palette.ink).padding(.top, 6)
+            GameText("さいきんの記録", size: 18).padding(.top, 6)
             if me.entries.isEmpty {
                 Text("まだ記録がありません").font(Fonts.maru(13)).foregroundStyle(Palette.inkSoft)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .background(Palette.paper.opacity(0.7), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .glass(radius: 18)
             }
             ForEach(Array(me.entries.enumerated()), id: \.offset) { _, e in
                 HStack(alignment: .top, spacing: 12) {
                     VStack(spacing: 6) {
-                        Text(e.label).font(Fonts.maru(12)).foregroundStyle(Palette.ink)
+                        Text(e.label).font(Fonts.button(12)).foregroundStyle(Palette.ink)
                             .padding(.horizontal, 10).padding(.vertical, 5)
                             .background(chip(e), in: Capsule())
                         Text(e.dayLabel).font(Fonts.label(11, .semibold)).foregroundStyle(Palette.inkSoft)
@@ -228,7 +228,7 @@ struct AnimalSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(14)
-                .background(Palette.paper.opacity(0.7), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .glass(radius: 18)
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
@@ -259,50 +259,16 @@ private struct Hop {
     var squashY: CGFloat = 1
 }
 
-/// 押したら沈んで、返事を待つあいだ くるくる
-private struct LogButton: View {
-    var title: String
-    var asset: String
-    var system: String
-    var tint: Color
-    var action: () async -> Void
-    @State private var running = false
-
-    var body: some View {
-        Button {
-            Task {
-                running = true
-                await action()
-                running = false
-            }
-        } label: {
-            HStack(spacing: 10) {
-                ZStack {
-                    Circle().fill(tint.opacity(0.22))
-                    if running { ProgressView().controlSize(.small) } else { Icon(asset: asset, system: system, size: 16) }
-                }
-                .frame(width: 40, height: 40)
-                .foregroundStyle(tint == Palette.inkSoft ? Palette.ink : tint)
-                Text(title).font(Fonts.maru(15)).foregroundStyle(Palette.ink)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 64)
-            .background(Palette.paper.opacity(0.85), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Palette.ink.opacity(0.06)))
-        }
-        .buttonStyle(SquishStyle())
-        .accessibilityLabel("\(title)を記録")
-    }
-}
-
-/// ページの地：昼はその子の色の和紙、夜は墨の夜
+/// ページの地：青白の地に、上からその子の色がさす
 private struct SheetFill: View {
     var species: Species
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        if scheme == .dark { Palette.night } else { species.tint }
+        ZStack {
+            Palette.sky
+            LinearGradient(colors: [species.cardColors[0].opacity(scheme == .dark ? 0.35 : 0.45), .clear], startPoint: .top, endPoint: .center)
+            ScalePattern(color: scheme == .dark ? .white : Palette.ink, opacity: 0.045, cell: 26)
+        }
     }
 }

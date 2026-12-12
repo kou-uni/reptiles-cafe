@@ -511,11 +511,10 @@ struct AirconPanel: View {
             }
             .foregroundStyle(pending ? Color.white : Palette.ember)
             .frame(maxWidth: .infinity, minHeight: 58)
-            .background(pending ? Palette.ember : Palette.ember.opacity(0.15),
-                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .animation(.snappy, value: pending)
         }
-        .buttonStyle(SquishStyle())
+        .buttonStyle(ChunkyStyle(fill: pending ? Palette.ember : Palette.paper, radius: 20,
+                                 outline: pending ? nil : Palette.line))
         .accessibilityLabel("\(value)℃ で暖房")
     }
 
@@ -531,9 +530,8 @@ struct AirconPanel: View {
             }
             .foregroundStyle(Palette.ink)
             .frame(width: 96, height: 58)
-            .background(Palette.inkSoft.opacity(0.12), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
-        .buttonStyle(SquishStyle())
+        .buttonStyle(ChunkyStyle(fill: Palette.paper, radius: 20, outline: Palette.line))
         .accessibilityLabel("止める")
     }
 

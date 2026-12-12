@@ -1,32 +1,37 @@
 import SwiftUI
 
-/// 色。和紙と墨を地にして、3匹の「とろ火・墨のかすれ・朧」を差し色にする（2026-12-12 本人の名づけから）。
-/// 面は平らな色で組む。ぼかしと光は、3匹のまわりの気配（Essence.swift）にだけ使う。
-/// 夜は墨の夜（暗い地）に入れ替わる。文字と面の色は昼夜で自動で入れ替わる
+/// 色。ゲームの画面に倣う（2026-12-12 本人「どれも AI ぽい」「ポケモンのカード集めの App が参考」→ docs/design/game-ui.md）。
+/// 地は静かな青白、その上に彩度の高いもの（3匹の札・押すボタン・数字）を2〜3個だけ置く。
+/// 和紙色＋墨＋くすんだ差し色は、AI が作る画面の型そのものだったので捨てた。
+/// 名前は前のまま（どの画面も同じ名前で色を引くため）、中身を入れ替えた
 enum Palette {
-    static let paper = Color(light: 0xF4F1EA, dark: 0x15171C)      // 和紙 ／ 墨の夜
-    static let ink = Color(light: 0x1E1F24, dark: 0xECE7DC)        // 墨 ／ 月明かり
-    static let inkSoft = Color(light: 0x6B6962, dark: 0x9C978C)
-    static let sky = Color(light: 0xF1EEE7, dark: 0x111318)        // 昼の壁
-    static let dawn = Color(light: 0xEDEFEA, dark: 0x111318)       // 朝もや
-    static let dusk = Color(light: 0xE9A487, dark: 0x8E4B39)       // 夕方の火（線の「高い」にも使う）
-    static let home = Color(light: 0xF3E9DF, dark: 0x3B3329)       // 夕方の壁（夜は札の地）
-    static let lamp = Color(light: 0xF1DDA8, dark: 0xE8C98A)       // 照明の灯り
-    static let night = Color(light: 0x111318, dark: 0x111318)
-    static let go = Color(light: 0x4F9E6C, dark: 0x6FBF8A)
-    static let stop = Color(light: 0xC8553D, dark: 0xE0735A)       // 朱
-    static let mark = Color(light: 0x4E6E8E, dark: 0x8FB0CF)       // 湿度の線（藍鼠）
-    static let wood = Color(light: 0xB89574, dark: 0x6E5A48)
-    static let woodDark = Color(light: 0x8F6F52, dark: 0x9A7E62)
-    static let blush = Color(hex: 0xEFA3A0)
-    static let chill = Color(light: 0x8FB3D9, dark: 0x9DBFE3)
+    static let paper = Color(light: 0xFFFFFF, dark: 0x1F2A44)      // 板（パネル）の地
+    static let ink = Color(light: 0x22314F, dark: 0xF1F5FF)        // 字と縁：紺
+    static let inkSoft = Color(light: 0x6A7A96, dark: 0xA3B1CC)
+    /// 縁取りの紺。昼夜で変えない（夜に白くすると、白い字の縁が消える）
+    static let outline = Color(hex: 0x1B2540)
+    static let line = Color(light: 0xD5E1F0, dark: 0x30406A)       // 板の縁
+    static let edge = Color(light: 0xBFD0E6, dark: 0x141C30)       // 板の下の厚み
+    static let sky = Color(light: 0xE6EEF9, dark: 0x121A2C)        // 昼の地
+    static let dawn = Color(light: 0xE5F3F1, dark: 0x121A2C)       // 朝の地
+    static let dusk = Color(light: 0xFF8A4C, dark: 0xFF9A62)       // 線の「高い」
+    static let home = Color(light: 0xF6E8F0, dark: 0x2A2440)       // 夕方の地（夜は札の地）
+    static let lamp = Color(light: 0xFFC93C, dark: 0xFFD45C)       // 照明・星
+    static let night = Color(light: 0x121A2C, dark: 0x121A2C)
+    static let go = Color(light: 0x2FBF63, dark: 0x45D27A)
+    static let stop = Color(light: 0xFF5A5F, dark: 0xFF6E72)
+    static let mark = Color(light: 0x3D9BFF, dark: 0x6BB4FF)       // 湿度の線
+    static let wood = Color(light: 0xC58B5A, dark: 0x8A6446)
+    static let woodDark = Color(light: 0x9A6A42, dark: 0xB08560)
+    static let blush = Color(hex: 0xFF9DB0)
+    static let chill = Color(light: 0x3D9BFF, dark: 0x6BB4FF)
 
-    // 3匹の差し色（昼夜で変えない）
-    static let sumi = Color(hex: 0x1E1D22)       // かすれ：墨
-    static let ember = Color(hex: 0xC9705A)      // とろび：とろ火
-    static let flame = Color(hex: 0x7E9BB8)      // とろび：炎の根元の青
-    static let haze = Color(hex: 0xE6E1D6)       // おぼろ：朧
-    static let moon = Color(hex: 0xF3EFD9)       // おぼろ：朧月
+    // 3匹の色（昼夜で変えない）。札の地・判子・気配に使う
+    static let ember = Color(hex: 0xFF6B3D)      // とろび：火
+    static let flame = Color(hex: 0x3D9BFF)      // とろび：炎の根元の青
+    static let sumi = Color(hex: 0x6C4DF0)       // かすれ：墨（夜の紫）
+    static let haze = Color(hex: 0x21C7B5)       // おぼろ：朧（月夜の碧）
+    static let moon = Color(hex: 0xC9F5EE)       // おぼろ：朧月
 }
 
 extension Color {
@@ -45,14 +50,31 @@ extension Color {
     }
 }
 
-/// 字。和文は丸ゴシック（ヒラギノ丸ゴ）、名前と見出しの一部は明朝（墨の手ざわり）、数字は SF の丸い字。
+/// 字。1系統だけ：M PLUS Rounded 1c（OFL、Resources/Fonts）。ゲームの UI に多い太い丸ゴシック。
+/// 名前・数字・ボタンは極太（Black / ExtraBold）、本文は Medium。数字は縁取り（GameText）で出す
 enum Fonts {
-    static func mincho(_ size: CGFloat) -> Font { .custom("HiraMinProN-W6", size: size) }
-    /// 大きな数字は細めに（クールに見せる）
-    static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .light, design: .rounded).monospacedDigit() }
-    static func maru(_ size: CGFloat) -> Font { .custom("HiraMaruProN-W4", size: size) }
-    static func number(_ size: CGFloat) -> Font { .system(size: size, weight: .heavy, design: .rounded).monospacedDigit() }
-    static func label(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font { .system(size: size, weight: weight, design: .rounded) }
+    static func name(_ size: CGFloat) -> Font { .custom("RoundedMplus1c-Black", size: size) }
+    static func mincho(_ size: CGFloat) -> Font { .custom("RoundedMplus1c-ExtraBold", size: size) }   // 見出し（名前は昔の名残）
+    static func maru(_ size: CGFloat) -> Font { .custom("RoundedMplus1c-Medium", size: size) }        // 本文・吹き出し
+    static func button(_ size: CGFloat) -> Font { .custom("RoundedMplus1c-ExtraBold", size: size) }
+    static func display(_ size: CGFloat) -> Font { .custom("RoundedMplus1c-Black", size: size).monospacedDigit() }
+    static func number(_ size: CGFloat) -> Font { .custom("RoundedMplus1c-Black", size: size).monospacedDigit() }
+    static func label(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
+        .custom(weight == .regular || weight == .medium || weight == .light ? "RoundedMplus1c-Medium" : "RoundedMplus1c-ExtraBold", size: size)
+    }
+
+    /// 行の箱（hhea 1075/-320）を字の箱（typo 860/-140）まで詰める。縁取りの数字を重ねるときに使う
+    static func trim(_ size: CGFloat) -> EdgeInsets {
+        EdgeInsets(top: -0.2 * size, leading: 0, bottom: -0.17 * size, trailing: 0)
+    }
+}
+
+/// アプリの名前。縁取りの太い字
+struct AppMark: View {
+    var size: CGFloat = 13
+    var body: some View {
+        GameText("爬虫類カフェ", size: size, fill: .white, stroke: Palette.outline, width: size * 0.16, drop: size * 0.14)
+    }
 }
 
 /// 時間帯で壁の色が変わる。夜は墨の夜（暗い地）。夜に照明をつけて様子を見るとき、画面がまぶしくない
@@ -101,21 +123,31 @@ enum DayPart {
 }
 
 extension View {
-    /// 透けるガラス。iOS 26 以降は Liquid Glass、それより前はすりガラス。
-    @ViewBuilder func glass(radius: CGFloat = 26) -> some View {
-        if #available(iOS 26.0, macOS 26.0, *) {
-            self.glassEffect(.regular, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-        } else {
-            self.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-        }
+    /// 板。白い面＋薄い縁＋下に厚み（ぼかしの影は使わない。ぼかしは「ウェブのカード」に見える）。
+    /// 以前はすりガラス（Liquid Glass）だった。名前はそのまま、中身をゲームの板に替えた
+    func glass(radius: CGFloat = 26) -> some View {
+        modifier(PlateStyle(shape: RoundedRectangle(cornerRadius: radius, style: .continuous)))
     }
 
-    @ViewBuilder func glassCircle() -> some View {
-        if #available(iOS 26.0, macOS 26.0, *) {
-            self.glassEffect(.regular, in: Circle())
-        } else {
-            self.background(.ultraThinMaterial, in: Circle())
-        }
+    func glassCircle() -> some View {
+        modifier(PlateStyle(shape: Circle()))
+    }
+}
+
+struct PlateStyle<S: InsettableShape>: ViewModifier {
+    var shape: S
+    var fill: Color = Palette.paper
+    var thick: CGFloat = 4
+    func body(content: Content) -> some View {
+        content
+            .background {
+                ZStack {
+                    shape.fill(Palette.edge).offset(y: thick)
+                    shape.fill(fill)
+                    shape.strokeBorder(Palette.line, lineWidth: 2)
+                }
+            }
+            .padding(.bottom, thick)
     }
 }
 

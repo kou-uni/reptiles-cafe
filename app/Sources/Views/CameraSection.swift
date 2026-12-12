@@ -12,8 +12,7 @@ struct CameraSection: View {
         let cams = store.cameras
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                SectionTitle(text: "のぞく")
-                Spacer()
+                Spacer()   // 見出しはページの「のぞく」が言う
                 if cams.count > 1 {
                     HStack(spacing: 6) {
                         ForEach(cams) { c in

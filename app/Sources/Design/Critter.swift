@@ -82,9 +82,21 @@ enum Species: String, CaseIterable, Identifiable {
         switch self {
         case .bearded: Palette.ember
         case .leopard: Palette.sumi
-        case .crested: Color(hex: 0xB9AE95)
+        case .crested: Palette.haze
         }
     }
+
+    /// 札の地（上→下）。3匹それぞれ彩度の高い1色
+    var cardColors: [Color] {
+        switch self {
+        case .bearded: [Color(hex: 0xFF9A66), Color(hex: 0xFF5A3D)]
+        case .leopard: [Color(hex: 0x9277FF), Color(hex: 0x5636D9)]
+        case .crested: [Color(hex: 0x4BE0CC), Color(hex: 0x12A493)]
+        }
+    }
+
+    /// 図鑑の番号
+    var number: Int { switch self { case .bearded: 1; case .leopard: 2; case .crested: 3 } }
 
     var eye: CGFloat {
         switch self {
