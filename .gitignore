@@ -7,3 +7,6 @@
 env-raw/
 __pycache__/
 *.pyc
+
+# Grok に渡す写真（位置情報を消したコピー。家の中が写るので公開しない）
+docs/design/grok-pack/

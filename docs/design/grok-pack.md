@@ -3,21 +3,40 @@
 上から順に、そのままコピーして投げる。選ばなくていい。
 
 - **1匹ずつ新しいチャット**で「キャラ → 気分シート」の順に投げる（同じチャットの中だと絵柄が揃う）
-- 📎 は添付するもの。写真は位置情報を消したコピー（Mac の `~/Downloads/reptile/grok-pack/`。写真はリポジトリに置かない）
+- 📎 は添付するもの。写真は位置情報を消したコピーで、[grok-pack/](grok-pack/) にある（手元だけ。家の中が写るのでリポジトリには入れない）
 - できたら Grok の共有リンクを貼る → アプリに取り込む
+- 元にした見た目の記録: [とろび](../../animals/bearded.md)・[かすれ](../../animals/leopard.md)・[おぼろ](../../animals/crested.md)。名前の気配: [ui-next.md](ui-next.md#名前の気配2026-12-12-本人の名づけ)
 
-| 写真 | 元 | 写っているもの |
+## 順番
+
+| 順 | 投げるもの | 📎 添付 |
 |---|---|---|
-| `1-torobi-a.jpg` | IMG_0383 | とろび：背中の赤と、青みのある斑、頭 |
-| `1-torobi-b.jpg` | IMG_0379 | とろび：しっぽまで全身 |
-| `2-kasure-a.jpg` | IMG_0373 | かすれ：全身の斑 |
-| `2-kasure-b.jpg` | IMG_0371 | かすれ：顔と真っ黒の目 |
-| `3-oboro-a.jpg` | IMG_0378 | おぼろ：白い背中とまつげ |
-| `3-oboro-b.jpg` | IMG_0374 | おぼろ：全身と、ぼやけた模様 |
+| [1](#1-とろび-キャラ) | とろび キャラ | [1-torobi-a.jpg](grok-pack/1-torobi-a.jpg)・[1-torobi-b.jpg](grok-pack/1-torobi-b.jpg) |
+| [2](#2-とろび-気分シート) | とろび 気分シート | [1](#1-とろび-キャラ) の絵 |
+| [3](#3-かすれ-キャラ) | かすれ キャラ | [2-kasure-a.jpg](grok-pack/2-kasure-a.jpg)・[2-kasure-b.jpg](grok-pack/2-kasure-b.jpg) |
+| [4](#4-かすれ-気分シート) | かすれ 気分シート | [3](#3-かすれ-キャラ) の絵 |
+| [5](#5-おぼろ-キャラ) | おぼろ キャラ | [3-oboro-a.jpg](grok-pack/3-oboro-a.jpg)・[3-oboro-b.jpg](grok-pack/3-oboro-b.jpg) |
+| [6](#6-おぼろ-気分シート) | おぼろ 気分シート | [5](#5-おぼろ-キャラ) の絵 |
+| [7](#7-3匹のキービジュアル) | 3匹のキービジュアル | [1](#1-とろび-キャラ)・[3](#3-かすれ-キャラ)・[5](#5-おぼろ-キャラ) の絵 |
+| [8](#8-お祝いの絵) | お祝いの絵 | [1](#1-とろび-キャラ)・[3](#3-かすれ-キャラ)・[5](#5-おぼろ-キャラ) の絵 |
+| [9](#9-アプリのアイコン) | アプリのアイコン | [1](#1-とろび-キャラ)・[3](#3-かすれ-キャラ)・[5](#5-おぼろ-キャラ) の絵 |
+
+## 写真
+
+| 写真 | 写っているもの |
+|---|---|
+| [1-torobi-a.jpg](grok-pack/1-torobi-a.jpg) | とろび：背中の赤と、青みのある斑、頭 |
+| [1-torobi-b.jpg](grok-pack/1-torobi-b.jpg) | とろび：しっぽまで全身 |
+| [2-kasure-a.jpg](grok-pack/2-kasure-a.jpg) | かすれ：全身の斑 |
+| [2-kasure-b.jpg](grok-pack/2-kasure-b.jpg) | かすれ：顔と真っ黒の目 |
+| [3-oboro-a.jpg](grok-pack/3-oboro-a.jpg) | おぼろ：白い背中とまつげ |
+| [3-oboro-b.jpg](grok-pack/3-oboro-b.jpg) | おぼろ：全身と、ぼやけた模様 |
 
 ---
 
-## 1. とろび キャラ　📎 `1-torobi-a.jpg` `1-torobi-b.jpg`
+## 1. とろび キャラ
+
+📎 [1-torobi-a.jpg](grok-pack/1-torobi-a.jpg)・[1-torobi-b.jpg](grok-pack/1-torobi-b.jpg)
 
 ```
 Use the attached photos only as a reference for this exact animal's real colors and markings. Redraw it as an original character. Do not copy the hands, the background or the photo's realism.
@@ -27,7 +46,9 @@ Character: "Torobi", a juvenile bearded dragon. The name means a low, simmering 
 Style: cool yet cute, sumi-e ink painting meets kawaii mascot, soft rounded chibi body, big round glossy dark eyes, soft pink blush, subtle dry-brush texture, muted restrained palette. Full body, sitting, front three-quarter view, centered, plain pure white background, no shadow, no text, no logo, no watermark.
 ```
 
-## 2. とろび 気分シート　📎 1 でできた絵（同じチャットなら不要）
+## 2. とろび 気分シート
+
+📎 [1. とろび キャラ](#1-とろび-キャラ) でできた絵（同じチャットで続けるなら添付不要）
 
 ```
 Keep exactly the same character as the attached image: Torobi, the muted ember-red juvenile bearded dragon with dusty slate-blue flecks on the back. Same design, same colors, same style.
@@ -42,7 +63,9 @@ Make a character sheet: 5 poses in one row, evenly spaced, all the same size:
 Style: cool yet cute, sumi-e ink painting meets kawaii mascot, subtle dry-brush texture, muted restrained palette. Plain pure white background, no shadow, no text labels, no logo, no watermark.
 ```
 
-## 3. かすれ キャラ　📎 `2-kasure-a.jpg` `2-kasure-b.jpg`
+## 3. かすれ キャラ
+
+📎 [2-kasure-a.jpg](grok-pack/2-kasure-a.jpg)・[2-kasure-b.jpg](grok-pack/2-kasure-b.jpg)
 
 ```
 Use the attached photos only as a reference for this exact animal's real colors and markings. Redraw it as an original character. Do not copy the hands, the background or the photo's realism.
@@ -52,7 +75,9 @@ Character: "Kasure", a leopard gecko. The name means the faded, scratchy trail o
 Style: cool yet cute, sumi-e ink painting meets kawaii mascot, soft rounded chibi body, soft pink blush, subtle dry-brush texture, muted restrained palette. Full body, sitting, front three-quarter view, centered, plain pure white background, no shadow, no text, no logo, no watermark.
 ```
 
-## 4. かすれ 気分シート　📎 3 でできた絵（同じチャットなら不要）
+## 4. かすれ 気分シート
+
+📎 [3. かすれ キャラ](#3-かすれ-キャラ) でできた絵（同じチャットで続けるなら添付不要）
 
 ```
 Keep exactly the same character as the attached image: Kasure, the snow-white leopard gecko with dry-brush sumi ink spots and large jet-black eyes. Same design, same colors, same style.
@@ -67,7 +92,9 @@ Make a character sheet: 5 poses in one row, evenly spaced, all the same size:
 Style: cool yet cute, sumi-e ink painting meets kawaii mascot, subtle dry-brush texture, muted restrained palette. Plain pure white background, no shadow, no text labels, no logo, no watermark.
 ```
 
-## 5. おぼろ キャラ　📎 `3-oboro-a.jpg` `3-oboro-b.jpg`
+## 5. おぼろ キャラ
+
+📎 [3-oboro-a.jpg](grok-pack/3-oboro-a.jpg)・[3-oboro-b.jpg](grok-pack/3-oboro-b.jpg)
 
 ```
 Use the attached photos only as a reference for this exact animal's real colors and markings. Redraw it as an original character. Do not copy the hands, the background or the photo's realism.
@@ -77,7 +104,9 @@ Character: "Oboro", a Lilly White crested gecko. The name means a hazy moon behi
 Style: cool yet cute, sumi-e ink painting meets kawaii mascot, soft rounded chibi body, soft pink blush, subtle dry-brush texture, muted restrained palette. Full body, sitting, front three-quarter view, centered, plain pure white background, no shadow, no text, no logo, no watermark.
 ```
 
-## 6. おぼろ 気分シート　📎 5 でできた絵（同じチャットなら不要）
+## 6. おぼろ 気分シート
+
+📎 [5. おぼろ キャラ](#5-おぼろ-キャラ) でできた絵（同じチャットで続けるなら添付不要）
 
 ```
 Keep exactly the same character as the attached image: Oboro, the lily-white crested gecko with faint hazy cream-taupe markings and pale lemon eyelash crests. Same design, same colors, same style.
@@ -92,7 +121,9 @@ Make a character sheet: 5 poses in one row, evenly spaced, all the same size:
 Style: cool yet cute, sumi-e ink painting meets kawaii mascot, subtle dry-brush texture, muted restrained palette. Plain pure white background, no shadow, no text labels, no logo, no watermark.
 ```
 
-## 7. 3匹のキービジュアル（新しいチャット）　📎 1・3・5 でできた絵
+## 7. 3匹のキービジュアル
+
+新しいチャットで。📎 [1](#1-とろび-キャラ)・[3](#3-かすれ-キャラ)・[5](#5-おぼろ-キャラ) でできた絵
 
 ```
 Keep exactly the same three characters as the attached images, same designs and colors.
@@ -102,7 +133,9 @@ A calm night scene on a washi paper wall: on the left, Torobi the muted ember-re
 Style: cool yet cute, sumi-e ink painting meets kawaii mascot, muted restrained palette, lots of quiet empty space, wide composition. No text, no logo, no watermark.
 ```
 
-## 8. お祝いの絵（7 と同じチャット）　📎 1・3・5 でできた絵
+## 8. お祝いの絵
+
+[7](#7-3匹のキービジュアル) と同じチャットで。📎 [1](#1-とろび-キャラ)・[3](#3-かすれ-キャラ)・[5](#5-おぼろ-キャラ) でできた絵
 
 ```
 Keep exactly the same three characters as the attached images, same designs and colors.
@@ -112,7 +145,9 @@ Torobi, Kasure and Oboro cheering together with tiny paws raised, happy faces, a
 Style: cool yet cute, sumi-e ink painting meets kawaii mascot, muted restrained palette. Plain pure white background, no shadow, no text, no logo, no watermark.
 ```
 
-## 9. アプリのアイコン（7 と同じチャット）　📎 1・3・5 でできた絵
+## 9. アプリのアイコン
+
+[7](#7-3匹のキービジュアル) と同じチャットで。📎 [1](#1-とろび-キャラ)・[3](#3-かすれ-キャラ)・[5](#5-おぼろ-キャラ) でできた絵
 
 ```
 Keep exactly the same three characters as the attached images, same designs and colors.
