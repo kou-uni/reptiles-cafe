@@ -37,7 +37,7 @@ struct CritterCard: View {
             // 並べ方の幅を札の幅に保つため、枠は札の幅のまま、絵は下端を軸に拡大する
             hero(sp)
                 .frame(width: width * 0.96, height: width * 0.96)
-                .scaleEffect(1.3, anchor: .bottom)
+                .scaleEffect(heroArt(sp) != nil ? 1.08 : 1.3, anchor: .bottom)
                 .offset(x: -tilt.width * 1.8, y: pad + winH * 0.97 - width * 0.96 - width * 0.08 + tilt.height * 1.0)
                 .allowsHitTesting(false)
             // 名前の帯と今日のこと
@@ -70,7 +70,7 @@ struct CritterCard: View {
                 .frame(width: width * 0.46, height: width * 0.06)
                 .offset(y: width * 0.4)
             Group {
-                if reaction == nil, mood == .comfy, let ui = UIImage(named: "hero-\(sp.rawValue)") {
+                if let ui = heroArt(sp) {
                     Image(uiImage: ui).resizable().scaledToFit()
                 } else {
                     Critter(species: sp, mood: mood, size: width * 0.86, reaction: reaction)
@@ -109,6 +109,13 @@ struct CritterCard: View {
             }
             Pop(kind: reaction, trigger: hop, size: width * 0.9)
         }
+    }
+
+    /// Grok の決めポーズ（余白を詰めた切り抜き）。記録の反応でも同じ絵のまま跳ねさせる（古い絵柄と混ぜない）。
+    /// 寒い・暑いの顔は、新しい絵柄の気分の表が届くまで気分の絵
+    private func heroArt(_ sp: Species) -> UIImage? {
+        guard mood == .comfy || reaction != nil else { return nil }
+        return UIImage(named: "hero-\(sp.rawValue)")
     }
 
     private func ribbon(_ sp: Species) -> some View {

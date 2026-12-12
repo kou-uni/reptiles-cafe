@@ -1,0 +1,306 @@
+import SwiftUI
+
+/// 舞台の板。キャラのいない 9:16 の背景（stage-day / stage-night）を、画面いっぱいに aspectFill で敷く。
+/// 3匹の居場所は「板の上の 0〜1」で持ち、画面の座標へ写す。板を描き直したら、ここの数だけ測り直す
+enum Stage {
+    static let aspect: CGFloat = 9.0 / 16.0
+
+    /// 居場所。x は足もとの中心、foot は足の着く高さ、height は体の高さ（どれも板の比）
+    struct Spot { var x: CGFloat; var foot: CGFloat; var height: CGFloat }
+
+    static func spot(_ sp: Species) -> Spot {
+        switch sp {
+        case .bearded: Spot(x: 0.30, foot: 0.595, height: 0.20)  // 左：ヒートランプの下の平たい岩
+        case .leopard: Spot(x: 0.72, foot: 0.625, height: 0.15)  // 右：コルクの隠れ家の前
+        case .crested: Spot(x: 0.72, foot: 0.385, height: 0.15)  // 右上：壁の枝
+        }
+    }
+
+    /// 板が画面に敷かれたときの矩形（画面の座標）。縦長の画面では左右が少し切れる
+    static func plate(in screen: CGSize) -> CGRect {
+        let h = max(screen.height, screen.width / aspect)
+        let w = h * aspect
+        return CGRect(x: (screen.width - w) / 2, y: (screen.height - h) / 2, width: w, height: h)
+    }
+
+    static func image(_ part: DayPart) -> UIImage? {
+        UIImage(named: part == .night ? "stage-night" : "stage-day")
+    }
+
+    static var hasPlate: Bool { image(.day) != nil }
+
+    /// 台の天板の高さ（画面の下からの距離）。板が無いときに描くカフェの台を、足もとに合わせる
+    static func counter(in screen: CGSize) -> CGFloat {
+        let r = plate(in: screen)
+        return screen.height - (r.minY + r.height * 0.62)
+    }
+}
+
+/// なかまの舞台。背景の板の上で、3匹がそれぞれの居場所にいる。
+/// 選んでいない子をタップ → その子を選ぶ（跳ねる）。選んでいる子をタップ → 記録帳を開く
+struct CafeStage: View {
+    var members: [Animal]
+    var mood: (Animal) -> Mood
+    var reaction: [String: Reaction]
+    var hop: [String: Int]
+    @Binding var focus: String?
+    var line: String
+    var tilt: CGSize
+    var open: (Animal) -> Void
+    var poke: (Animal) -> Void
+
+    var body: some View {
+        GeometryReader { geo in
+            let g = geo.frame(in: .global)
+            let screen = UIScreen.main.bounds.size
+            let plate = Stage.plate(in: screen).offsetBy(dx: -g.minX, dy: -g.minY)
+            ZStack(alignment: .topLeading) {
+                if !Stage.hasPlate { StageProps(plate: plate) }
+                // 奥（枝の上）から手前へ
+                ForEach(members.sorted { Stage.spot($0.kind).foot < Stage.spot($1.kind).foot }) { a in
+                    actor(a, plate: plate, bounds: geo.size)
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+        }
+    }
+
+    private func actor(_ a: Animal, plate: CGRect, bounds: CGSize) -> some View {
+        let s = Stage.spot(a.kind)
+        let h = plate.height * s.height
+        let w = h * 1.25
+        let foot = CGPoint(x: plate.minX + plate.width * s.x, y: plate.minY + plate.height * s.foot)
+        let on = focus == a.id
+        let depth: CGFloat = s.foot < 0.5 ? 0.6 : 1.0   // 枝の子は奥なので、傾きで動く量を小さく
+        return ZStack(alignment: .bottom) {
+            // 足もとの影と、選んでいる印の輪
+            Ellipse().fill(Palette.outline.opacity(0.25))
+                .frame(width: w * 0.62, height: h * 0.09)
+                .offset(y: h * 0.03)
+            if on { SelectRing(color: a.kind.accent).frame(width: w * 0.78, height: h * 0.16).offset(y: h * 0.07) }
+            ActorView(species: a.kind, loop: Act.loop(for: mood(a)), action: Act.once(for: reaction[a.id]) ?? .tap,
+                      trigger: hop[a.id] ?? 0) {
+                StillActor(species: a.kind, mood: mood(a), reaction: reaction[a.id], height: h)
+                    .hop(hop[a.id] ?? 0, height: h)
+            }
+            .frame(width: w, height: h)
+            Pop(kind: reaction[a.id], trigger: hop[a.id] ?? 0, size: h * 0.9)
+                .frame(width: w, height: h)
+        }
+        .frame(width: w, height: h)
+        .overlay(alignment: .bottom) {
+            if on { NameTag(animal: a).offset(y: h * 0.24).transition(.scale(0.6).combined(with: .opacity)) }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if on { Sfx.play(.open); open(a) } else { poke(a) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(a.name)
+        .accessibilityHint(on ? "記録帳を開きます" : "この子を選びます")
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .offset(x: -tilt.width * 1.8 * depth, y: tilt.height * depth)
+        .position(x: foot.x, y: foot.y - h / 2)
+        .overlay {
+            if on { bubble(foot: foot, h: h, bounds: bounds, branch: s.foot < 0.5) }
+        }
+        .animation(.spring(duration: 0.35, bounce: 0.4), value: on)
+    }
+
+    /// 吹き出し。地面の子は頭の上、枝の子は上が詰まるので頭の左
+    private func bubble(foot: CGPoint, h: CGFloat, bounds: CGSize, branch: Bool) -> some View {
+        let maxW: CGFloat = min(220, bounds.width - 40)
+        let x = branch ? max(maxW / 2 + 12, foot.x - h * 1.05) : min(max(foot.x, maxW / 2 + 12), bounds.width - maxW / 2 - 12)
+        let y = branch ? foot.y - h * 1.15 : foot.y - h * 1.18
+        return Bubble(text: line, size: 13)
+            .frame(maxWidth: maxW)
+            .fixedSize(horizontal: false, vertical: true)
+            .position(x: x, y: max(y, 30))
+            .id(line)
+            .transition(.scale(0.6, anchor: .bottom).combined(with: .opacity))
+            .animation(.spring(duration: 0.4, bounce: 0.45), value: line)
+            .allowsHitTesting(false)
+    }
+}
+
+/// 動画がまだ無い子の止め絵。Grok の決めポーズ（hero-<種>）があればそれ、無ければ図形のキャラ
+private struct StillActor: View {
+    var species: Species
+    var mood: Mood
+    var reaction: Reaction?
+    var height: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var breathe = false
+
+    var body: some View {
+        Group {
+            if mood == .comfy || reaction != nil, let ui = UIImage(named: "hero-\(species.rawValue)") {
+                Image(uiImage: ui).resizable().scaledToFit()
+                    .compositingGroup()
+                    .shadow(color: Palette.outline, radius: 0, x: 1.5, y: 0)
+                    .shadow(color: Palette.outline, radius: 0, x: -1.5, y: 0)
+                    .shadow(color: Palette.outline, radius: 0, x: 0, y: 1.5)
+            } else {
+                Critter(species: species, mood: mood, size: height * 0.95, reaction: reaction)
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .bottom)
+        // 止め絵は息だけ（理由の見えない首振りはしない）
+        .scaleEffect(x: 1, y: breathe ? 1.018 : 1, anchor: .bottom)
+        .onAppear {
+            guard !still else { return }
+            withAnimation(.easeInOut(duration: mood == .sleepy ? 2.4 : 1.6).repeatForever()) { breathe = true }
+        }
+    }
+}
+
+/// 選んでいる子の足もとの輪。ゲームの「いまこの子」の印
+private struct SelectRing: View {
+    var color: Color
+    @State private var pulse = false
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        ZStack {
+            Ellipse().strokeBorder(Palette.outline, lineWidth: 5)
+            Ellipse().strokeBorder(color, lineWidth: 3)
+        }
+        .scaleEffect(pulse ? 1.06 : 0.96)
+        .onAppear {
+            guard !still else { return }
+            withAnimation(.easeInOut(duration: 0.7).repeatForever()) { pulse = true }
+        }
+    }
+}
+
+/// 選んでいる子の名札。種の色の帯に縁取りの名前
+private struct NameTag: View {
+    var animal: Animal
+
+    var body: some View {
+        let c = animal.kind.cardColors
+        GameText(animal.name, size: 14, fill: .white, width: 2, drop: 1.5)
+            .padding(.horizontal, 18).frame(height: 28)
+            .background {
+                ZStack {
+                    Ribbon().fill(Palette.outline).offset(y: 3)
+                    Ribbon().fill(c.first ?? animal.kind.accent)
+                    Ribbon().stroke(Palette.outline, lineWidth: 2)
+                }
+            }
+            .fixedSize()
+            .allowsHitTesting(false)
+    }
+}
+
+/// 板がまだ無いときの小道具：左の岩とヒートランプ、右の隠れ家、右上の枝。
+/// 板と同じ居場所に置くので、板が届いたら外すだけで済む
+private struct StageProps: View {
+    var plate: CGRect
+
+    var body: some View {
+        Canvas { ctx, _ in
+            let P = { (x: CGFloat, y: CGFloat) in CGPoint(x: plate.minX + plate.width * x, y: plate.minY + plate.height * y) }
+            let u = plate.height
+            let ink = GraphicsContext.Shading.color(Palette.outline)
+            func blob(_ p: Path, _ fill: Color, shadow: Path? = nil, shade: Color? = nil, light: Path? = nil, lightColor: Color = .white) {
+                ctx.fill(p.offsetBy(dx: 0, dy: u * 0.006), with: ink)          // 下の厚み
+                ctx.fill(p, with: .color(fill))
+                if let shadow, let shade { ctx.drawLayer { l in l.clip(to: p); l.fill(shadow, with: .color(shade)) } }
+                if let light { ctx.drawLayer { l in l.clip(to: p); l.fill(light, with: .color(lightColor.opacity(0.55))) } }
+                ctx.stroke(p, with: ink, style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+            }
+
+            // 右上の枝（壁に2つの金具で留める）
+            let b0 = P(0.52, 0.385), b1 = P(0.95, 0.375)
+            var branch = Path()
+            branch.move(to: CGPoint(x: b0.x, y: b0.y - u * 0.012))
+            branch.addQuadCurve(to: CGPoint(x: b1.x, y: b1.y - u * 0.012), control: CGPoint(x: (b0.x + b1.x) / 2, y: b0.y - u * 0.022))
+            branch.addLine(to: CGPoint(x: b1.x, y: b1.y + u * 0.016))
+            branch.addQuadCurve(to: CGPoint(x: b0.x, y: b0.y + u * 0.018), control: CGPoint(x: (b0.x + b1.x) / 2, y: b0.y + u * 0.008))
+            branch.closeSubpath()
+            for bx in [0.6, 0.86] {
+                let m = P(bx, 0.392)
+                blob(Path(CGRect(x: m.x - u * 0.008, y: m.y, width: u * 0.016, height: u * 0.03)), Color(hex: 0x6B6F78))
+            }
+            blob(branch, Color(hex: 0x9A6438),
+                 shadow: Path(CGRect(x: b0.x, y: b0.y + u * 0.004, width: b1.x - b0.x, height: u * 0.02)), shade: Color(hex: 0x6E4325))
+            for (lx, ly, r) in [(0.53, 0.40, -0.5), (0.55, 0.405, 0.3), (0.93, 0.39, 0.4), (0.95, 0.40, -0.2)] {
+                let c = P(lx, ly)
+                var leaf = Path(ellipseIn: CGRect(x: -u * 0.012, y: 0, width: u * 0.024, height: u * 0.042))
+                leaf = leaf.applying(CGAffineTransform(rotationAngle: r).concatenating(.init(translationX: c.x, y: c.y)))
+                blob(leaf, Color(hex: 0x5FA04A))
+            }
+
+            // 左：ヒートランプ（腕と笠）と、平たい岩
+            let arm0 = P(0.04, 0.33), arm1 = P(0.30, 0.355)
+            var arm = Path(); arm.move(to: arm0); arm.addLine(to: CGPoint(x: arm1.x, y: arm0.y)); arm.addLine(to: arm1)
+            ctx.stroke(arm, with: ink, style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+            ctx.stroke(arm, with: .color(Color(hex: 0x8A8F99)), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+            let lc = P(0.30, 0.365)
+            var shade = Path()
+            shade.move(to: CGPoint(x: lc.x - u * 0.018, y: lc.y - u * 0.012))
+            shade.addLine(to: CGPoint(x: lc.x + u * 0.018, y: lc.y - u * 0.012))
+            shade.addLine(to: CGPoint(x: lc.x + u * 0.04, y: lc.y + u * 0.018))
+            shade.addLine(to: CGPoint(x: lc.x - u * 0.04, y: lc.y + u * 0.018))
+            shade.closeSubpath()
+            blob(shade, Color(hex: 0xD9483B), shadow: Path(CGRect(x: lc.x, y: lc.y - u * 0.02, width: u * 0.05, height: u * 0.05)), shade: Color(hex: 0xA83126))
+
+            let r0 = P(0.30, 0.61)
+            let rock = Path(roundedRect: CGRect(x: r0.x - u * 0.105, y: r0.y - u * 0.02, width: u * 0.21, height: u * 0.034), cornerRadius: u * 0.016)
+            blob(rock, Color(hex: 0xB9A58C),
+                 shadow: Path(CGRect(x: r0.x - u * 0.11, y: r0.y + u * 0.002, width: u * 0.22, height: u * 0.02)), shade: Color(hex: 0x8E7B66),
+                 light: Path(roundedRect: CGRect(x: r0.x - u * 0.07, y: r0.y - u * 0.016, width: u * 0.06, height: u * 0.006), cornerRadius: u * 0.003))
+
+            // 右：コルクの半分の丸太の隠れ家（かすれの背中側）
+            let h0 = P(0.80, 0.62)
+            var log = Path()
+            log.move(to: CGPoint(x: h0.x - u * 0.075, y: h0.y))
+            log.addCurve(to: CGPoint(x: h0.x + u * 0.075, y: h0.y),
+                         control1: CGPoint(x: h0.x - u * 0.075, y: h0.y - u * 0.085), control2: CGPoint(x: h0.x + u * 0.075, y: h0.y - u * 0.085))
+            log.closeSubpath()
+            var mouth = Path()
+            mouth.move(to: CGPoint(x: h0.x - u * 0.04, y: h0.y))
+            mouth.addCurve(to: CGPoint(x: h0.x + u * 0.04, y: h0.y),
+                           control1: CGPoint(x: h0.x - u * 0.04, y: h0.y - u * 0.05), control2: CGPoint(x: h0.x + u * 0.04, y: h0.y - u * 0.05))
+            mouth.closeSubpath()
+            blob(log, Color(hex: 0x8B5A33),
+                 shadow: Path(CGRect(x: h0.x + u * 0.02, y: h0.y - u * 0.1, width: u * 0.08, height: u * 0.1)), shade: Color(hex: 0x6A4024))
+            ctx.fill(mouth, with: .color(Color(hex: 0x3A2417)))
+            ctx.stroke(mouth, with: ink, style: StrokeStyle(lineWidth: 2.5))
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    /// 記録の反応で跳ねる：沈む → 伸びて跳ぶ → 弾んで戻る
+    func hop(_ trigger: Int, height: CGFloat) -> some View {
+        keyframeAnimator(initialValue: CardHop(), trigger: trigger) { v, k in
+            v.scaleEffect(x: k.sx, y: k.sy, anchor: .bottom)
+                .rotationEffect(.degrees(k.r), anchor: .bottom)
+                .offset(y: k.y)
+        } keyframes: { _ in
+            KeyframeTrack(\.y) {
+                LinearKeyframe(0, duration: 0.09)
+                SpringKeyframe(-height * 0.3, duration: 0.22, spring: .snappy)
+                SpringKeyframe(0, duration: 0.55, spring: .bouncy(extraBounce: 0.3))
+            }
+            KeyframeTrack(\.sy) {
+                CubicKeyframe(0.84, duration: 0.09)
+                SpringKeyframe(1.18, duration: 0.22)
+                SpringKeyframe(1, duration: 0.55, spring: .bouncy(extraBounce: 0.25))
+            }
+            KeyframeTrack(\.sx) {
+                CubicKeyframe(1.12, duration: 0.09)
+                SpringKeyframe(1.1, duration: 0.22)
+                SpringKeyframe(1, duration: 0.55, spring: .bouncy(extraBounce: 0.25))
+            }
+            KeyframeTrack(\.r) {
+                LinearKeyframe(0, duration: 0.09)
+                SpringKeyframe(-7, duration: 0.22)
+                SpringKeyframe(0, duration: 0.55, spring: .bouncy)
+            }
+        }
+    }
+}

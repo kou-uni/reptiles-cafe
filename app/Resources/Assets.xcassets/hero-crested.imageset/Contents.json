@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "hero-crested.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

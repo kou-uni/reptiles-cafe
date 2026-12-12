@@ -9,7 +9,7 @@ struct NakamaPage: View {
     var room: () -> Void = {}
 
     @State private var tilt = Tilt()
-    @State private var focus: String? = Species.bearded.rawValue
+    @State private var focus: String? = NakamaPage.firstFocus
     @State private var reaction: [String: Reaction] = [:]
     @State private var said: [String: String] = [:]
     @State private var hop: [String: Int] = [:]
@@ -22,6 +22,17 @@ struct NakamaPage: View {
 
     private let cardW: CGFloat = 262
 
+    /// 札を横に送る前のホーム（-deck で比べる）。既定はカフェの舞台
+    static var useDeck: Bool { ProcessInfo.processInfo.arguments.contains("-deck") }
+
+    /// 最初に選んでいる子。DEBUG では -focus crested のように起動の引数で変えられる（試し撮り用）
+    static var firstFocus: String {
+        #if DEBUG
+        if let f = UserDefaults.standard.string(forKey: "focus"), Species(rawValue: f) != nil { return f }
+        #endif
+        return Species.bearded.rawValue
+    }
+
     var body: some View {
         VStack(spacing: 10) {
             top
@@ -30,10 +41,13 @@ struct NakamaPage: View {
                 AwayScene().padding(.horizontal, 20)
                     .transition(.scale(0.9).combined(with: .opacity))
                 Spacer(minLength: 0)
-            } else {
+            } else if Self.useDeck {
                 deck
                 belowCard
                 Spacer(minLength: 0)
+                dock
+            } else {
+                stage
                 dock
             }
         }
@@ -166,10 +180,29 @@ struct NakamaPage: View {
         .onChange(of: focus) { Sfx.play(.swipe) }
     }
 
+    // MARK: 舞台
+
+    /// 3匹がカフェのそれぞれの居場所にいる。選んでいない子をタップで選び、選んでいる子をタップで記録帳
+    private var stage: some View {
+        CafeStage(members: members, mood: { store.status.mood(for: $0.kind) }, reaction: reaction, hop: hop,
+                  focus: $focus, line: line(current), tilt: tilt.angle, open: open) { m in
+            Sfx.play(.swipe)
+            soft += 1
+            hop[m.id, default: 0] += 1
+            focus = m.id
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.colorScheme, .light)
+    }
+
+    private func line(_ a: Animal) -> String {
+        said[a.id] ?? Speech.line(a.kind, mood: store.status.mood(for: a.kind), status: store.status,
+                                  fedToday: a.lastFeed?.dayLabel == "きょう", streak: a.streak ?? 0, seed: seed)
+    }
+
     private var bubble: some View {
         let a = current
-        let line = said[a.id] ?? Speech.line(a.kind, mood: store.status.mood(for: a.kind), status: store.status,
-                                             fedToday: a.lastFeed?.dayLabel == "きょう", streak: a.streak ?? 0, seed: seed)
+        let line = line(a)
         return Bubble(text: line, size: 13)
             .id(a.id + line)
             .transition(.scale(0.6, anchor: .bottom).combined(with: .opacity))

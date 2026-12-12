@@ -90,11 +90,15 @@ struct GameTabBar: View {
 struct GameGround: View {
     var part: DayPart
     var counter: CGFloat? = nil
+    /// なかまの舞台：キャラのいない背景の板（stage-day/night）を先に使う
+    var stage = false
 
     var body: some View {
         let night = part == .night
         ZStack {
-            if let ui = UIImage(named: night ? "cafe-night" : "cafe-day") {
+            if stage, let ui = Stage.image(part) {
+                Image(uiImage: ui).resizable().scaledToFill()
+            } else if !stage, let ui = UIImage(named: night ? "cafe-night" : "cafe-day") {
                 Image(uiImage: ui).resizable().scaledToFill()
             } else {
                 TimelineView(.animation(minimumInterval: 1 / 20)) { tl in

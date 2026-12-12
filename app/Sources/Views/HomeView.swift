@@ -14,7 +14,9 @@ struct HomeView: View {
     var body: some View {
         let part = DayPart()
         ZStack(alignment: .bottom) {
-            GameGround(part: part, counter: tab == .nakama && !store.away ? 252 : nil)
+            let home = tab == .nakama && !store.away
+            let stage = home && !NakamaPage.useDeck
+            GameGround(part: part, counter: home ? (stage ? Stage.counter(in: UIScreen.main.bounds.size) : 252) : nil, stage: stage)
             Group {
                 switch tab {
                 case .nakama:
