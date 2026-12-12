@@ -10,6 +10,9 @@ struct HomeView: View {
     @State private var opening = HomeView.opensWithRitual
     @State private var leftAt: Date?
     @State private var tab: GameTab = HomeView.firstTab
+    @State private var tilt = Tilt()
+    @State private var watch = Watch()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let part = DayPart()
@@ -40,6 +43,9 @@ struct HomeView: View {
             .transition(.asymmetric(insertion: .scale(scale: 0.96).combined(with: .opacity), removal: .opacity))
 
             GameTabBar(tab: $tab)
+                .opacity(watch.on ? 0 : 1)
+                .allowsHitTesting(!watch.on)
+                .animation(.easeInOut(duration: watch.on ? 0.6 : 0.4), value: watch.on)
 
             if let t = store.toast {
                 Text(t)
@@ -52,7 +58,13 @@ struct HomeView: View {
             }
         }
         .ignoresSafeArea(.container, edges: .bottom)
+        .overlay { watchLayer }
         .overlay { if opening { Opening { opening = false }.transition(.identity) } }
+        .background { TouchSpy { watch.lastTouch = .now }.allowsHitTesting(false) }
+        .environment(tilt)
+        .environment(watch)
+        .environment(\.watchCam, WatchCam(who: watch.who, t: watch.progress))   // 寄り具合を見張るのはここだけ（WatchCam の注）
+        .task(id: scenePhase == .active) { await watchLoop() }
         .preferredColorScheme(part.scheme)
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: store.toast)
         .animation(.spring(duration: 0.35, bounce: 0.2), value: tab)
@@ -78,6 +90,86 @@ struct HomeView: View {
         #endif
         .sheet(item: $picked) { a in AnimalSheet(animal: a) }
         .sheet(isPresented: $settings) { SettingsSheet() }
+    }
+
+    // MARK: みまもり
+
+    /// 寄った先の観察動画と、暗転の幕と、起こすためのタップ受け
+    @ViewBuilder private var watchLayer: some View {
+        ZStack {
+            if let f = watch.film {
+                let a = store.animals.first(where: { $0.id == watch.who.rawValue }) ?? fallback(watch.who)
+                WatchFilm(name: f, animal: a, sleeping: sleeping(a))
+                    .transition(.opacity)
+            }
+            Color.black.opacity(watch.dark ? 1 : 0).ignoresSafeArea().allowsHitTesting(false)
+            if watch.on {
+                Color.clear.contentShape(Rectangle()).ignoresSafeArea()
+                    .onTapGesture {
+                        Haptics.brr()
+                        Task { await watch.wake() }
+                    }
+                    .accessibilityLabel("みまもりを やめる")
+                    .accessibilityAddTraits(.isButton)
+            }
+        }
+    }
+
+    private func fallback(_ sp: Species) -> Animal {
+        Animal(id: sp.rawValue, name: sp.fallbackName, species: sp.kind, recent: [])
+    }
+
+    private func sleeping(_ a: Animal) -> Bool { store.status.mood(for: a.kind) == .sleepy }
+
+    /// 観察動画は、いつもの様子（ぬくぬく・おやすみ）のときだけ。寒い・暑いときは、舞台のその子に寄る（様子を隠さない）
+    private func film(_ sp: Species) -> String? {
+        let m = store.status.mood(for: sp)
+        guard m == .comfy || m == .sleepy else { return nil }
+        return Watch.filmName(sp, sleeping: m == .sleepy)
+    }
+
+    /// なかまの舞台で しばらく触られなかったら、寄っていく。寄っている間は 40 秒ごとに次の子へ。
+    /// 充電中だけは画面を消さない（置いて眺める額縁になる。電池で使っているときは iPhone の自動ロックに任せる）
+    private func watchLoop() async {
+        guard scenePhase == .active, !CommandLine.arguments.contains("-nowatch") else { return }   // UI テストは寄らせない
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        #if DEBUG
+        if let w = UserDefaults.standard.string(forKey: "watch") {   // 試し撮り：-watch crested
+            watch.lastTouch = .distantPast
+            if let sp = Species(rawValue: w) { watch.who = sp }
+            let wake = UserDefaults.standard.double(forKey: "watchwake")   // 試し撮り：-watchwake 5（5秒後にタップしたことにする）
+            if wake > 0 { Task { try? await Task.sleep(for: .seconds(wake)); await watch.wake() } }
+        }
+        #endif
+        var since = Date.now
+        defer { UIApplication.shared.isIdleTimerDisabled = false }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(1))
+            let ok = tab == .nakama && !store.away && !NakamaPage.useDeck && picked == nil && !settings && !opening
+            let charging = [.charging, .full].contains(UIDevice.current.batteryState)
+            UIApplication.shared.isIdleTimerDisabled = watch.on && charging
+            if !ok {
+                if watch.on { await watch.wake() }
+                continue
+            }
+            let night = DayPart() == .night
+            if !watch.on {
+                guard Date.now.timeIntervalSince(watch.lastTouch) > Watch.idle else { continue }
+                #if DEBUG
+                let pick = UserDefaults.standard.string(forKey: "watch").flatMap(Species.init(rawValue:))
+                #else
+                let pick: Species? = nil
+                #endif
+                let sp = pick ?? Species.allCases.filter { $0 != watch.who || watch.cycle == 0 }.randomElement() ?? .bearded
+                watch.cycle += 1
+                since = .now
+                await watch.begin(sp, film: reduceMotion ? nil : film(sp), night: night)
+            } else if Date.now.timeIntervalSince(since) > Watch.stay {
+                let sp = Species.allCases.filter { $0 != watch.who }.randomElement() ?? .bearded
+                since = .now
+                await watch.next(sp, film: reduceMotion ? nil : film(sp), night: night)
+            }
+        }
     }
 
     private func page<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
@@ -220,12 +312,11 @@ struct AwayToggle: View {
                 Text(store.away ? "ただいま" : "おるすばん").font(Fonts.button(13))
                     .contentTransition(.interpolate)
             }
-            .foregroundStyle(store.away ? .white : Palette.ink)
+            .foregroundStyle(store.away ? Palette.cream : Palette.ink)
             .padding(.horizontal, 14)
             .frame(height: 44)
         }
-        .buttonStyle(ChunkyStyle(fill: store.away ? Palette.sumi : Palette.paper, radius: 22, thick: 4,
-                                 outline: Palette.outline, sound: false))
+        .buttonStyle(ChunkyStyle(fill: store.away ? Palette.walnut : Palette.paper, radius: 22, thick: 2, sound: false))
         .sensoryFeedback(.selection, trigger: store.away)
         .accessibilityLabel(store.away ? "ただいま。ふだんの画面に戻す" : "おるすばん。家の様子を先に出す")
     }

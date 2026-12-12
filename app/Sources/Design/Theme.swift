@@ -34,6 +34,16 @@ enum Palette {
     static let moon = Color(hex: 0xFFE9A8)       // 月・ほたる
     /// カードの上の地と字（昼夜で変えない。カードは「もの」なので、夜でも同じ色）
     static let cream = Color(hex: 0xFFF3D6)
+
+    // 仕上げ（2026-12-12 本人「色がそれぞれ意味なく違うのが安っぽい」）。
+    // ふだんの道具は 紙・胡桃・真鍮 の3つで組む。色は「意味があるとき」だけ：よい／さむい／気になる
+    static let walnut = Color(hex: 0x3A2418)     // 選んでいるもの（タブ・おるすばん中）
+    static let brass = Color(hex: 0xA97C3C)      // 印の金（光らせない）
+    static let keyTop = Color(hex: 0xFFFCF4)     // 押せる板の上
+    static let keyBottom = Color(hex: 0xF4E6CB)  // 押せる板の下（紙の陰）
+    static let sage = Color(hex: 0x6E9460)       // よい
+    static let frost = Color(hex: 0x5F87A3)      // さむい
+    static let rust = Color(hex: 0xB0553A)       // 気になる（ゆるい・たべない・あつい）
 }
 
 extension Color {
@@ -71,11 +81,12 @@ enum Fonts {
     }
 }
 
-/// アプリの名前。縁取りの太い字
+/// アプリの名前。看板の字：細い縁と、字間を少し空けた白
 struct AppMark: View {
     var size: CGFloat = 13
     var body: some View {
-        GameText("爬虫類カフェ", size: size, fill: .white, stroke: Palette.outline, width: size * 0.16, drop: size * 0.14)
+        GameText("爬虫類カフェ", size: size, fill: .white, stroke: Palette.outline, width: size * 0.09, drop: 0)
+            .tracking(size * 0.06)
     }
 }
 

@@ -8,10 +8,29 @@ final class Walkthrough: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(_ args: [String]) {
+    private func launch(_ args: [String], watch: Bool = false) {
         app = XCUIApplication()
-        app.launchArguments = ["-demo", "-noopen"] + args
+        app.launchArguments = ["-demo", "-noopen"] + (watch ? [] : ["-nowatch"]) + args
         app.launch()
+    }
+
+    /// みまもり：しばらく触らないと1匹に寄る。タップで引いて、いつもの なかま に戻る
+    func testWatchAndBack() {
+        launch(["-watch", "crested"], watch: true)
+        let stop = app.buttons["みまもりを やめる"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 8), "寄らない")
+        sleep(3); shot("watch-zoomed")
+        stop.tap()
+        sleep(2); shot("watch-back")
+        XCTAssertFalse(app.buttons["みまもりを やめる"].exists, "タップで戻らない")
+        XCTAssertTrue(app.buttons["なかま"].isHittable, "なかま に戻らない")
+        // 3匹も引いて戻ること。2026-12-12、板だけ戻って3匹が寄ったまま止まっても、上の2つは通っていた
+        let screen = app.frame
+        for name in ["とろび", "かすれ", "おぼろ"] {
+            let a = app.buttons[name]
+            XCTAssertTrue(a.isHittable, "\(name) が画面に戻らない")
+            XCTAssertLessThan(a.frame.width, screen.width * 0.45, "\(name) が寄ったまま")
+        }
     }
 
     private func shot(_ name: String) {

@@ -57,22 +57,24 @@ struct ChunkyStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let t = min(thick, 3)   // 厚みは控えめに（2026-12-12 仕上げ：おもちゃに見せない）
         configuration.label
             .background {
                 ZStack {
                     shape.fill(fill)
-                    shape.fill(LinearGradient(colors: [.white.opacity(0.28), .clear], startPoint: .top, endPoint: .center))
-                        .padding(3)
-                        .mask(shape.padding(3))
-                    if let o = outline { shape.strokeBorder(o, lineWidth: 2) }
+                    shape.fill(LinearGradient(colors: [.white.opacity(0.2), .white.opacity(0)], startPoint: .top, endPoint: .bottom))
+                    shape.strokeBorder((outline ?? Palette.walnut).opacity(0.22), lineWidth: 1)
+                    shape.inset(by: 1).stroke(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0)],
+                                                              startPoint: .top, endPoint: .center), lineWidth: 1)
                 }
             }
-            .offset(y: pressed ? thick : 0)
+            .offset(y: pressed ? t : 0)
             .background {
-                shape.fill(fill).brightness(-0.22).offset(y: thick)
+                shape.fill(fill).brightness(-0.14).offset(y: t)
+                    .shadow(color: Palette.walnut.opacity(pressed ? 0.1 : 0.24), radius: pressed ? 1.5 : 5, x: 0, y: pressed ? 1 : 3)
             }
-            .padding(.bottom, thick)
-            .animation(pressed ? .spring(duration: 0.08) : .spring(duration: 0.35, bounce: 0.5), value: pressed)
+            .padding(.bottom, t)
+            .animation(pressed ? .spring(duration: 0.08) : .spring(duration: 0.32, bounce: 0.3), value: pressed)
             .onChange(of: pressed) { _, down in if down && sound { Sfx.play(.tap) } }
     }
 }
@@ -114,7 +116,12 @@ struct CounterPill: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Sticker(system: system, color: color, size: 30)
+            Image(systemName: system)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(color)
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(Palette.keyTop))
+                .overlay(Circle().strokeBorder(Palette.walnut.opacity(0.14), lineWidth: 1))
             HStack(alignment: .firstTextBaseline, spacing: 1) {
                 Text(value).font(Fonts.number(19)).foregroundStyle(Palette.ink)
                     .contentTransition(.numericText())
@@ -206,41 +213,50 @@ struct ScalePattern: View {
     }
 }
 
-/// 端末の傾き（度）。実機は CoreMotion、シミュレータはゆっくり揺らす
+/// 端末の傾き（度）。実機は CoreMotion、シミュレータはゆっくり揺らす。
+/// 舞台の板（PlateView）と3匹（ParallaxBox）が同じ値を読むので、なめらかにするのはここ1か所だけ
 @Observable final class Tilt {
     var angle: CGSize = .zero
     #if canImport(CoreMotion)
-    private let mm = CMMotionManager()
+    @ObservationIgnored private let mm = CMMotionManager()
     #endif
-    private var ref: (Double, Double)?
+    @ObservationIgnored private var ref: (Double, Double)?
+    @ObservationIgnored private var sim: Task<Void, Never>?
 
     func start() {
         #if targetEnvironment(simulator)
-        Task { @MainActor in
+        guard sim == nil else { return }
+        sim = Task { @MainActor in
             var t = 0.0
-            while true {
-                t += 0.05
+            while !Task.isCancelled {
+                t += 0.03
                 angle = CGSize(width: sin(t) * 7, height: cos(t * 0.8) * 4)
-                try? await Task.sleep(for: .milliseconds(50))
+                try? await Task.sleep(for: .milliseconds(33))
             }
         }
         #elseif canImport(CoreMotion)
         guard mm.isDeviceMotionAvailable, !mm.isDeviceMotionActive else { return }
-        mm.deviceMotionUpdateInterval = 1 / 30
+        mm.deviceMotionUpdateInterval = 1 / 60
         mm.startDeviceMotionUpdates(to: .main) { [weak self] m, _ in
             guard let self, let a = m?.attitude else { return }
             if self.ref == nil { self.ref = (a.roll, a.pitch) }
             let r = (a.roll - self.ref!.0) * 180 / .pi, p = (a.pitch - self.ref!.1) * 180 / .pi
             let clamp = { (v: Double) in max(-14, min(14, v)) }
-            self.angle = CGSize(width: clamp(r) * 0.8, height: clamp(p) * 0.8)
+            let target = CGSize(width: clamp(r) * 0.8, height: clamp(p) * 0.8)
+            // 手の震えで板が細かく揺れないように、少しだけ遅らせて追う
+            self.angle = CGSize(width: self.angle.width + (target.width - self.angle.width) * 0.3,
+                                height: self.angle.height + (target.height - self.angle.height) * 0.3)
             // 持ち方が変わったら基準をゆっくり追う
-            self.ref = (self.ref!.0 * 0.985 + a.roll * 0.015, self.ref!.1 * 0.985 + a.pitch * 0.015)
+            self.ref = (self.ref!.0 * 0.992 + a.roll * 0.008, self.ref!.1 * 0.992 + a.pitch * 0.008)
         }
         #endif
     }
 
     func stop() {
-        #if canImport(CoreMotion) && !targetEnvironment(simulator)
+        #if targetEnvironment(simulator)
+        sim?.cancel()
+        sim = nil
+        #elseif canImport(CoreMotion)
         mm.stopDeviceMotionUpdates()
         ref = nil
         #endif

@@ -8,7 +8,8 @@ struct NakamaPage: View {
     var settings: () -> Void
     var room: () -> Void = {}
 
-    @State private var tilt = Tilt()
+    @Environment(Tilt.self) private var tilt
+    @Environment(Watch.self) private var watch
     @State private var focus: String? = NakamaPage.firstFocus
     @State private var reaction: [String: Reaction] = [:]
     @State private var said: [String: String] = [:]
@@ -35,8 +36,12 @@ struct NakamaPage: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            top
-            meters
+            Group {
+                top
+                meters
+            }
+            .opacity(watch.on ? 0 : 1)
+            .animation(.easeInOut(duration: watch.on ? 0.6 : 0.4), value: watch.on)
             if store.away {
                 AwayScene().padding(.horizontal, 20)
                     .transition(.scale(0.9).combined(with: .opacity))
@@ -49,6 +54,9 @@ struct NakamaPage: View {
             } else {
                 stage
                 dock
+                    .opacity(watch.on ? 0 : 1)
+                    .allowsHitTesting(!watch.on)
+                    .animation(.easeInOut(duration: watch.on ? 0.6 : 0.4), value: watch.on)
             }
         }
         .padding(.bottom, 118)   // 下のタブの分
@@ -101,7 +109,7 @@ struct NakamaPage: View {
                     .foregroundStyle(Palette.ink)
                     .frame(width: 44, height: 44)
             }
-            .buttonStyle(ChunkyStyle(fill: Palette.paper, radius: 22, thick: 4, outline: Palette.line))
+            .buttonStyle(ChunkyStyle(fill: Palette.paper, radius: 22, thick: 2))
             .accessibilityLabel("設定")
         }
         .padding(.horizontal, 20)
@@ -112,7 +120,7 @@ struct NakamaPage: View {
         HStack(spacing: 8) {
             CounterPill(system: "thermometer.medium", color: statusColor, value: tempText, unit: "℃")
             if let h = store.env?.latest?.humid {
-                CounterPill(system: "drop.fill", color: Palette.mark, value: "\(Int(h.rounded()))", unit: "%")
+                CounterPill(system: "drop.fill", color: Palette.inkSoft, value: "\(Int(h.rounded()))", unit: "%")
             }
             Spacer(minLength: 0)
             statusChip
@@ -123,26 +131,27 @@ struct NakamaPage: View {
     /// 様子のひとこと。さむい・あついときは、直す場所（へや）へそのまま行ける板になる
     @ViewBuilder private var statusChip: some View {
         let go = statusAction
-        let label = HStack(spacing: 4) {
+        let label = HStack(spacing: 6) {
+            Circle().fill(statusColor).frame(width: 7, height: 7)
             Text(store.status.headline)
                 .font(Fonts.label(12))
                 .lineLimit(1).minimumScaleFactor(0.7)
             if go != nil {
-                Image(systemName: "chevron.right").font(.system(size: 10, weight: .heavy))
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(statusColor)
                     .symbolEffect(.bounce, options: .repeating.speed(0.5), value: go != nil)
             }
         }
-        .foregroundStyle(.white)
         .padding(.horizontal, 12).frame(height: 30)
         if let go {
-            Button(action: go) { label }
-                .buttonStyle(ChunkyStyle(fill: statusColor, radius: 15, thick: 4, outline: Palette.outline))
+            Button(action: go) { label.foregroundStyle(Palette.walnut) }   // 紙の板の上：昼夜とも焦げ茶
+                .buttonStyle(ChunkyStyle(fill: Palette.keyBottom, radius: 15, thick: 2))
                 .accessibilityHint("へやを開きます")
         } else {
             label
-                .background(statusColor, in: Capsule())
-                .overlay(Capsule().strokeBorder(Palette.outline, lineWidth: 2))
-                .padding(.bottom, 4)
+                .foregroundStyle(Palette.ink)
+                .glass(radius: 15)
+                .padding(.bottom, 2)
         }
     }
 
@@ -193,7 +202,7 @@ struct NakamaPage: View {
     /// 3匹がカフェのそれぞれの居場所にいる。選んでいない子をタップで選び、選んでいる子をタップで記録帳
     private var stage: some View {
         CafeStage(members: members, mood: { store.status.mood(for: $0.kind) }, reaction: reaction, hop: hop,
-                  focus: $focus, line: line(current), tilt: tilt.angle, open: open) { m in
+                  focus: $focus, line: line(current), open: open) { m in
             Sfx.play(.swipe)
             hop[m.id, default: 0] += 1
             focus = m.id
@@ -240,9 +249,9 @@ struct NakamaPage: View {
     /// 押す先の子の名前を、押す指のすぐ上に出す（カードを送った直後でも取り違えない）
     private var dock: some View {
         let a = current
-        return VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 2) {
-                GameText(a.name, size: 15, fill: a.kind.cardColors.last ?? a.kind.accent, width: 1.5, drop: 1.5)
+                Text(a.name).font(Fonts.button(15)).foregroundStyle(Palette.ink)   // 盆（すりガラス）の上：昼夜で色が入れ替わる
                     .id(a.id)
                     .transition(.push(from: .bottom).combined(with: .opacity))
                 Text("に きろく").font(Fonts.label(13)).foregroundStyle(Palette.inkSoft)
@@ -251,16 +260,18 @@ struct NakamaPage: View {
             .animation(.snappy, value: a.id)
             .accessibilityElement(children: .combine)
             HStack(spacing: 10) {
-                CareButton(title: "ごはん", system: "leaf.fill", color: Palette.go) { await record(a, "feed", false, .eat) }
-                CareButton(title: "うんち", system: "sparkles", color: Palette.lamp) { await record(a, "poop", false, .relief) }
-                VStack(spacing: 6) {
-                    SmallCareButton(title: "ゆるい", system: "drop.fill", color: Palette.chill) { await record(a, "poop", true, .unwell) }
-                    SmallCareButton(title: "たべない", system: "hand.raised.fill", color: Color(hex: 0xA77BFF)) { await record(a, "refuse", false, .unwell) }
+                CareButton(title: "ごはん", system: "leaf.fill") { await record(a, "feed", false, .eat) }
+                CareButton(title: "うんち", system: "sparkles") { await record(a, "poop", false, .relief) }
+                VStack(spacing: 7) {
+                    SmallCareButton(title: "ゆるい", system: "drop.fill") { await record(a, "poop", true, .unwell) }
+                    SmallCareButton(title: "たべない", system: "hand.raised.fill") { await record(a, "refuse", false, .unwell) }
                 }
             }
         }
         .disabled(busy)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 8)
+        .glass(radius: 26)
+        .padding(.horizontal, 12)
     }
 
     private func record(_ a: Animal, _ kind: String, _ loose: Bool, _ r: Reaction) async {
@@ -328,19 +339,21 @@ struct NakamaPage: View {
 
     private var statusColor: Color {
         switch store.status {
-        case .ok: Palette.go
-        case .cold: Palette.chill
-        case .hot: Palette.stop
+        case .ok: Palette.sage
+        case .cold: Palette.frost
+        case .hot: Palette.rust
         default: Palette.inkSoft
         }
     }
 }
 
 /// 記録の大きなボタン。色の板＋白いアイコン＋縁取りの字。押すと沈む
+/// 記録のボタン。どれも同じ紙の板で、違いは絵と字で言う（2026-12-12 本人「色がそれぞれ意味なく違うのが安っぽい」）。
+/// 気になる記録（ゆるい・たべない）だけ、印を錆色にする。色が付くのは意味があるときだけ
 struct CareButton: View {
     var title: String
     var system: String
-    var color: Color
+    var concern = false
     var action: () async -> Void
     @State private var running = false
 
@@ -348,20 +361,20 @@ struct CareButton: View {
         Button {
             Task { running = true; await action(); running = false }
         } label: {
-            VStack(spacing: 2) {
+            VStack(spacing: 6) {
                 ZStack {
-                    if running { ProgressView().tint(.white) } else {
-                        Image(systemName: system).font(.system(size: 24, weight: .heavy)).foregroundStyle(.white)
-                            .shadow(color: Palette.ink.opacity(0.4), radius: 0, x: 0, y: 2)
+                    if running { ProgressView().tint(Palette.walnut) } else {
+                        Image(systemName: system).font(.system(size: 21, weight: .semibold))
+                            .foregroundStyle(concern ? Palette.rust : Palette.brass)
                     }
                 }
-                .frame(height: 30)
-                GameText(title, size: 14, width: 2, drop: 1.5)
+                .frame(height: 24)
+                Text(title).font(Fonts.button(14)).foregroundStyle(Palette.walnut)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 74)
+            .frame(height: 72)
         }
-        .buttonStyle(ChunkyStyle(fill: color, radius: 20, thick: 6, outline: Palette.outline, sound: false))
+        .buttonStyle(ChunkyStyle(fill: Palette.keyBottom, radius: 18, thick: 3, sound: false))
         .accessibilityLabel(title)
     }
 }
@@ -370,7 +383,6 @@ struct CareButton: View {
 struct SmallCareButton: View {
     var title: String
     var system: String
-    var color: Color
     var action: () async -> Void
     @State private var running = false
 
@@ -379,15 +391,15 @@ struct SmallCareButton: View {
             Task { running = true; await action(); running = false }
         } label: {
             HStack(spacing: 5) {
-                if running { ProgressView().tint(.white).controlSize(.small) } else {
-                    Image(systemName: system).font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
+                if running { ProgressView().tint(Palette.walnut).controlSize(.small) } else {
+                    Image(systemName: system).font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.rust)
                 }
-                GameText(title, size: 13, width: 1.5, drop: 1)
+                Text(title).font(Fonts.button(13)).foregroundStyle(Palette.walnut)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 30)
+            .frame(height: 31)
         }
-        .buttonStyle(ChunkyStyle(fill: color, radius: 14, thick: 4, outline: Palette.outline, sound: false))
+        .buttonStyle(ChunkyStyle(fill: Palette.keyBottom, radius: 13, thick: 2, sound: false))
         .accessibilityLabel(title)
     }
 }

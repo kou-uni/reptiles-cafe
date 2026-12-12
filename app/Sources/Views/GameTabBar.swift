@@ -19,13 +19,6 @@ enum GameTab: String, CaseIterable {
         }
     }
 
-    var color: Color {
-        switch self {
-        case .nakama: Palette.ember
-        case .nozoku: Palette.mark
-        case .heya: Palette.go
-        }
-    }
 }
 
 /// 下のタブ。白い帯に3つ。いまの部屋は色の板が持ち上がる
@@ -37,33 +30,25 @@ struct GameTabBar: View {
         HStack(spacing: 6) {
             ForEach(GameTab.allCases, id: \.self) { t in
                 Button { if tab != t { Sfx.play(.tab) }; tab = t } label: {
-                    VStack(spacing: 2) {
+                    VStack(spacing: 3) {
                         Image(systemName: t.icon)
-                            .font(.system(size: tab == t ? 22 : 19, weight: .heavy))
-                            .foregroundStyle(tab == t ? .white : Palette.inkSoft)
-                            .shadow(color: tab == t ? Palette.ink.opacity(0.4) : .clear, radius: 0, x: 0, y: 2)
-                            .frame(height: 26)
-                        if tab == t {
-                            GameText(t.title, size: 12, width: 2, drop: 1.5)
-                        } else {
-                            Text(t.title).font(Fonts.button(12)).foregroundStyle(Palette.inkSoft)
-                                .padding(2)
-                        }
+                            .font(.system(size: 19, weight: .semibold))
+                            .foregroundStyle(tab == t ? Palette.cream : Palette.inkSoft)
+                            .frame(height: 24)
+                        Text(t.title).font(Fonts.button(12))
+                            .foregroundStyle(tab == t ? Palette.cream : Palette.inkSoft)
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 58)
+                    .frame(height: 56)
                     .background {
                         if tab == t {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(t.color).brightness(-0.22).offset(y: 4)
-                                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(t.color)
-                                RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Palette.outline, lineWidth: 2)
-                            }
-                            .matchedGeometryEffect(id: "tab", in: ns)
-                            .offset(y: -6)
+                            RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.walnut)
+                                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .strokeBorder(Palette.brass.opacity(0.55), lineWidth: 1))
+                                .shadow(color: Palette.walnut.opacity(0.25), radius: 5, x: 0, y: 3)
+                                .matchedGeometryEffect(id: "tab", in: ns)
                         }
                     }
-                    .offset(y: tab == t ? -6 : 0)
                 }
                 .buttonStyle(SquishStyle())
                 .accessibilityLabel(t.title)
@@ -97,16 +82,16 @@ struct GameGround: View {
     var body: some View {
         let night = part == .night
         ZStack {
-            // 絵は画面に合わせて敷くだけ。scaledToFill のままだと、絵の幅が画面の幅を押し広げる
-            if let ui = Stage.image(part) {
+            if stage, Stage.hasPlate {
+                // なかまの舞台：深さでずらす板（傾けると奥行きが出る）。夜は動く板も同じ板の上で流す
+                ParallaxPlate(part: part, moving: !reduceMotion)
+                    .modifier(WatchCamera(frame: CGRect(origin: .zero, size: UIScreen.main.bounds.size)))
+            } else if let ui = Stage.image(part) {
+                // 絵は画面に合わせて敷くだけ。scaledToFill のままだと、絵の幅が画面の幅を押し広げる
                 Color.clear.overlay {
                     Image(uiImage: ui).resizable().scaledToFill()
                         // なかま以外（のぞく・へや・おるすばん）は、同じ店をぼかして紙を1枚かぶせる。札の字が読めるように
                         .blur(radius: stage ? 0 : 10, opaque: true)
-                }
-                .overlay {
-                    // なかまの舞台は、動く板があれば重ねる（止め絵はその最初のコマなので、出だしで段差が出ない）
-                    if stage, !reduceMotion, let name = Stage.video(part) { LoopVideo(name: name) }
                 }
                 .clipped()
                 .overlay { if !stage { (night ? Palette.night : Palette.paper).opacity(night ? 0.55 : 0.5) } }

@@ -17,9 +17,12 @@ enum Stage {
         }
     }
 
+    /// 傾けて板をずらしても縁が見えないように、画面より少しだけ大きく敷く
+    static let overscan: CGFloat = 1.03
+
     /// 板が画面に敷かれたときの矩形（画面の座標）。縦長の画面では左右が少し切れる
     static func plate(in screen: CGSize) -> CGRect {
-        let h = max(screen.height, screen.width / aspect)
+        let h = max(screen.height, screen.width / aspect) * overscan
         let w = h * aspect
         return CGRect(x: (screen.width - w) / 2, y: (screen.height - h) / 2, width: w, height: h)
     }
@@ -52,9 +55,9 @@ struct CafeStage: View {
     var hop: [String: Int]
     @Binding var focus: String?
     var line: String
-    var tilt: CGSize
     var open: (Animal) -> Void
     var poke: (Animal) -> Void
+    @Environment(Watch.self) private var watch
 
     var body: some View {
         GeometryReader { geo in
@@ -69,6 +72,7 @@ struct CafeStage: View {
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .modifier(WatchCamera(frame: g))
         }
     }
 
@@ -78,9 +82,10 @@ struct CafeStage: View {
         let h = plate.height * s.height          // 体の高さ
         let w = h * box.width / box.height       // 体の幅
         let foot = CGPoint(x: plate.minX + plate.width * s.x, y: plate.minY + plate.height * s.foot)
-        let on = focus == a.id
-        let depth: CGFloat = s.foot < 0.5 ? 0.6 : 1.0   // 枝の子は奥なので、傾きで動く量を小さく
-        return ZStack(alignment: .bottom) {
+        let on = focus == a.id && !watch.on
+        let away = watch.on && watch.who != a.kind   // みまもりで寄っていない子は、ピントの外
+        return ParallaxBox(depth: StageDepth.foot(a.kind, night: DayPart() == .night)) {
+          ZStack(alignment: .bottom) {
             // 足もとの影と、選んでいる印の輪
             Ellipse().fill(Palette.outline.opacity(0.25))
                 .frame(width: w * 0.7, height: h * 0.1)
@@ -104,7 +109,9 @@ struct CafeStage: View {
         .accessibilityLabel(a.name)
         .accessibilityHint(on ? "記録帳を開きます" : "この子を選びます")
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-        .offset(x: -tilt.width * 1.8 * depth, y: tilt.height * depth)
+        }
+        .blur(radius: away ? 4 : 0)
+        .animation(.easeInOut(duration: 1.2), value: away)
         .position(x: foot.x, y: foot.y - h / 2)
         .overlay {
             if on { bubble(foot: foot, h: h, bounds: bounds, branch: s.foot < 0.5) }

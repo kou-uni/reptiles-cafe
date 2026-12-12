@@ -109,10 +109,10 @@ struct AnimalSheet: View {
 
     private func buttons(_ sp: Species) -> some View {
         HStack(spacing: 10) {
-            CareButton(title: "ごはん", system: "leaf.fill", color: Palette.go) { await record(sp, "feed", false, .eat) }
-            CareButton(title: "うんち", system: "sparkles", color: Palette.lamp) { await record(sp, "poop", false, .relief) }
-            CareButton(title: "ゆるい", system: "drop.fill", color: Palette.chill) { await record(sp, "poop", true, .unwell) }
-            CareButton(title: "たべない", system: "hand.raised.fill", color: Color(hex: 0xA77BFF)) { await record(sp, "refuse", false, .unwell) }
+            CareButton(title: "ごはん", system: "leaf.fill") { await record(sp, "feed", false, .eat) }
+            CareButton(title: "うんち", system: "sparkles") { await record(sp, "poop", false, .relief) }
+            CareButton(title: "ゆるい", system: "drop.fill", concern: true) { await record(sp, "poop", true, .unwell) }
+            CareButton(title: "たべない", system: "hand.raised.fill", concern: true) { await record(sp, "refuse", false, .unwell) }
         }
         .disabled(busy || (store.baseURL == nil && !store.demo))
     }
@@ -202,9 +202,10 @@ struct AnimalSheet: View {
             ForEach(Array(me.entries.enumerated()), id: \.offset) { _, e in
                 HStack(alignment: .top, spacing: 12) {
                     VStack(spacing: 6) {
-                        Text(e.label).font(Fonts.button(12)).foregroundStyle(Palette.ink)
+                        Text(e.label).font(Fonts.button(12)).foregroundStyle(concern(e) ? Palette.rust : Palette.walnut)
                             .padding(.horizontal, 10).padding(.vertical, 5)
-                            .background(chip(e), in: Capsule())
+                            .background(Palette.keyBottom, in: Capsule())
+                            .overlay(Capsule().strokeBorder(concern(e) ? Palette.rust.opacity(0.55) : Palette.walnut.opacity(0.14), lineWidth: 1))
                         Text(e.dayLabel).font(Fonts.label(11, .semibold)).foregroundStyle(Palette.inkSoft)
                     }
                     .frame(width: 72)
@@ -226,14 +227,13 @@ struct AnimalSheet: View {
         return v + (note.isEmpty ? e.label : note)
     }
 
-    private func chip(_ e: LogEntry) -> Color {
+    /// 札は1色（紙の鍵と同じ）。色を足すのは、気になる記録（ゆるい・たべない）だけ。
+    /// 前は記録の種類ごとに緑・青・茶…と塗っていて、ゆるいと脱皮が同じ青だった（2026-12-12 本人「色がそれぞれ意味なく違うのが安っぽい」）
+    private func concern(_ e: LogEntry) -> Bool {
         switch e.kind {
-        case "feed": Palette.go.opacity(0.28)
-        case "poop", "urate": e.note.contains("ゆるい") || e.note.hasPrefix("下痢。") ? Palette.chill.opacity(0.45) : Palette.wood.opacity(0.4)
-        case "refuse": Palette.inkSoft.opacity(0.2)
-        case "shed": Palette.chill.opacity(0.45)
-        case "weight": Palette.home
-        default: Palette.sky
+        case "refuse": true
+        case "poop", "urate": e.note.contains("ゆるい") || e.note.hasPrefix("下痢。")
+        default: false
         }
     }
 }
