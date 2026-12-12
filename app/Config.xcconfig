@@ -1,0 +1,4 @@
+// 母艦の見る口（iot/view.py）の住所は Local.xcconfig に置く（公開リポジトリに住所を入れない）。
+// 例：RC_SERVER_URL = http:/$()/100.x.y.z:8831   （// はコメント扱いになるので $() で切る）
+RC_SERVER_URL =
+#include? "Local.xcconfig"

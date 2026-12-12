@@ -1,0 +1,17 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reptiles Cafe</title>
+<style>body{margin:0;background:#f7f4ee;color:#17212b;font:16px/1.6 "Hiragino Maru Gothic ProN","Hiragino Sans",system-ui}
+main{max-width:520px;margin:auto;padding:24px 22px}h1{font-size:15px;margin:0 0 8px}
+.t{font:800 64px/1 ui-rounded,system-ui}.s{color:#5b6670;font-size:14px}img{width:100%;border-radius:22px;margin-top:20px;background:#dfeaf2;min-height:200px}</style>
+<main><h1>Reptiles Cafe</h1><div class="t" id="t">--</div><div class="s" id="s"></div><div id="cams"></div>
+<p class="s">見ている間だけ映します。映像は保存しません。</p></main>
+<script>
+async function tick(){const r=await fetch("/env.json");const j=await r.json();const l=j.latest;
+document.getElementById("t").textContent=l?l.temp.toFixed(1)+"℃":"--";
+document.getElementById("s").textContent=l?`湿度 ${l.humid}%・${l.age_min}分前・${j.aircon}`:"温度が届いていない"}
+let cams=[];
+async function start(){const j=await (await fetch("/env.json")).json();const box=document.getElementById("cams");
+cams=(j.cameras||[]).map(c=>{const i=document.createElement("img");i.alt=c.label;i.dataset.id=c.id;box.appendChild(i);return i});on()}
+function on(){for(const i of cams)i.src=document.hidden?"":`/cam/${i.dataset.id}.mjpg?${Date.now()}`}
+tick();setInterval(tick,60000);start();document.addEventListener("visibilitychange",on);
+</script></html>

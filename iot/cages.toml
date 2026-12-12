@@ -61,3 +61,18 @@ resend_minutes = 60        # 冷えたままなら、この間隔で黙って送
 stale_minutes = 15         # 温度がこの時間届かなければ「見張れていない」
 dry_run = false            # 2026-12-12 本番。Hub 2 にエアコンを登録し、鍵を入れ、リモコン一覧が取れた（本人の端末で確認）
 device_id_file = "~/.config/reptiles/aircon-id"   # 登録したエアコンの ID（1行）。switchbot.py --remotes で探す
+
+[view]                     # 見る口（iot/view.py）。iPhone のアプリと Safari から、tailnet の中だけで見る
+port = 8831
+fps = 5                    # 見守りには十分。軽くするため
+width = 960
+stale_minutes = 15         # これより古い温度は「届いていない」と出す
+
+# Mac につないだ Web カメラ。name は ffmpeg -f avfoundation -list_devices true -i "" の名前。label はアプリに出る名前
+[[view.camera]]
+name = "Insta360 Link 2C"
+label = "カメラ 1"
+
+[[view.camera]]
+name = "Dell Webcam WB7022"
+label = "カメラ 2"

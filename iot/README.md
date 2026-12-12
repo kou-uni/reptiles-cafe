@@ -67,3 +67,18 @@ python3 iot/sensor_hub.py            # 常駐。外れが5分続いたらスタ�
 閾値はケージごとに [cages.toml](cages.toml)。値が10分来なければ「見張れていない」と知らせる。
 
 ENV III（SHT30）はアドレスが 0x44 固定なので、同じものを2個つなぐときはもう1個を 0x45 に変えるか、別のバスに分ける。
+
+## 見る口（view.py）：iPhone から温度とカメラを見る
+
+母艦の Mac で常駐させ、iPhone のアプリ（`app/`）か Safari から、**Tailscale の中だけ**で見る。
+
+```sh
+sh iot/viewapp/make.sh          # カメラの許可を持つ専用アプリを組む（最初の1回。許可はこのアプリにだけ付く）
+python3 iot/view.py install     # 常駐（launchd）。外すのは uninstall
+```
+
+- カメラは `cages.toml` の `[[view.camera]]` に並べる（名前は `ffmpeg -f avfoundation -list_devices true -i ""`）
+- 口：`/env.json`（温度・24時間の線・エアコンの最後の命令・カメラの一覧）、`/animals.json`、`/cam/<n>.mjpg`、`POST /aircon`
+- **映すのは、見ている人がいる間だけ。** 最後の1人が閉じて5秒でカメラを止める。映像は保存しない（メモリに最新の1枚だけ）。音は取らない
+- 待ち受けは tailnet の住所だけ。相手も 100.64.0.0/10 だけ通す。Funnel には出さない
+- 開けたのに1枚も来ないカメラは `error: "映像が届いていない"` を返す（Dell WB7022 で実測。AVFoundation で直接読んでも 0 枚だった）

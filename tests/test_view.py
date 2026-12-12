@@ -1,0 +1,98 @@
+import datetime as dt
+import json
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "iot"))
+import view  # noqa: E402
+
+JST = view.JST
+CFG = {"cage": "stackchan", "stale_minutes": 15, "setpoint": 22, "comfort": [20.0, 26.0]}
+
+
+def jpeg(n):
+    return b"\xff\xd8" + bytes([n]) * 10 + b"\xff\xd9"
+
+
+def test_split_jpegs_keeps_partial_frame():
+    frames, rest = view.split_jpegs(jpeg(1) + jpeg(2) + b"\xff\xd8half")
+    assert frames == [jpeg(1), jpeg(2)]
+    assert rest == b"\xff\xd8half"
+    frames, rest = view.split_jpegs(rest + b"\xff\xd9")
+    assert frames == [b"\xff\xd8half\xff\xd9"] and rest == b""
+
+
+def test_split_jpegs_drops_noise_before_start():
+    frames, rest = view.split_jpegs(b"junk" + jpeg(3))
+    assert frames == [jpeg(3)] and rest == b""
+
+
+def test_in_tailnet_only_cgnat_range():
+    assert view.in_tailnet("100.100.1.2")
+    assert view.in_tailnet("100.64.0.1") and view.in_tailnet("100.127.255.255")
+    assert not view.in_tailnet("100.128.0.1")
+    assert not view.in_tailnet("192.168.1.10")
+    assert not view.in_tailnet("::1")
+
+
+def write_csv(d, day, rows):
+    p = d / f"{day}.csv"
+    p.write_text("time,cage,temp_c,humid_pct\n" + "".join(f"{t},{c},{v},{h}\n" for t, c, v, h in rows),
+                 encoding="utf-8")
+
+
+def test_env_payload_latest_low_high_and_series(tmp_path):
+    now = dt.datetime(2026, 12, 12, 12, 0, tzinfo=JST)
+    write_csv(tmp_path, "2026-12-11", [("2026-12-11T06:00:00+09:00", "stackchan", 21.4, 55),
+                                       ("2026-12-11T11:00:00+09:00", "stackchan", 30.0, 50)])   # 25時間前は入らない
+    write_csv(tmp_path, "2026-12-12", [("2026-12-12T06:00:00+09:00", "stackchan", 22.0, 54),
+                                       ("2026-12-12T06:01:00+09:00", "stackchan", 22.2, 54),
+                                       ("2026-12-12T06:00:30+09:00", "other", 5.0, 10),
+                                       ("2026-12-12T11:58:00+09:00", "stackchan", 25.1, 52)])
+    out = view.env_payload(CFG, now=now, data=tmp_path, state_path=tmp_path / "none.json")
+    assert out["latest"] == {"temp": 25.1, "humid": 52.0, "age_min": 2}
+    assert out["low"] == {"temp": 22.0, "at": "06:00"} and out["high"]["temp"] == 25.1
+    assert [round(c, 2) for _, c in out["series"]] == [22.1, 25.1]   # 06:00 と 06:01 は同じ10分にまとまる
+    assert out["comfort"] == [20.0, 26.0]
+    assert out["aircon"] == "こちらからは命令を送っていない"
+
+
+def test_env_payload_without_data(tmp_path):
+    out = view.env_payload(CFG, now=dt.datetime(2026, 12, 12, tzinfo=JST), data=tmp_path,
+                           state_path=tmp_path / "x.json")
+    assert out["latest"] is None and out["series"] == []
+
+
+def test_aircon_line_says_command_not_state():
+    sent = dt.datetime(2026, 12, 12, 11, 42, tzinfo=JST).timestamp()
+    assert view.aircon_line({"mode": "heat", "sent": sent}, 22) == "暖房 22℃ の命令を送った（12/12 11:42）"
+    assert view.aircon_line({"mode": "off", "sent": sent}, 22) == "止める命令を送った（12/12 11:42）"
+
+
+def test_animals_reads_front_matter_and_latest_logs(tmp_path):
+    (tmp_path / "animals").mkdir()
+    (tmp_path / "log").mkdir()
+    (tmp_path / "animals" / "_template.md").write_text("---\nid: x\n---\n", encoding="utf-8")
+    (tmp_path / "animals" / "bearded.md").write_text(
+        "---\nid: bearded\nname: とろび\nspecies: フトアゴヒゲトカゲ / Pogona vitticeps\n---\n本文", encoding="utf-8")
+    (tmp_path / "log" / "bearded.csv").write_text(
+        "date,kind,value,unit,note\n2026-12-09,poop,,,下痢\n2026-12-12,feed,,,小松菜\n2026-12-12,poop,,,いい感じ\n"
+        "2026-12-10,poop,,,ふつう\n", encoding="utf-8")
+    out = view.animals(tmp_path)
+    assert [a["id"] for a in out] == ["bearded"]
+    a = out[0]
+    assert a["name"] == "とろび" and a["species"] == "フトアゴヒゲトカゲ"
+    assert [(r["date"], r["label"]) for r in a["recent"]] == [("2026-12-12", "フン"), ("2026-12-12", "ごはん"),
+                                                               ("2026-12-10", "フン")]
+    json.dumps(out, ensure_ascii=False)
+
+
+def test_config_reads_camera_list_and_old_single_form(tmp_path, monkeypatch):
+    toml = '[view]\nport = 1\n[[view.camera]]\nname = "A"\nlabel = "ひだり"\n[[view.camera]]\nname = "B"\n'
+    (tmp_path / "cages.toml").write_text(toml, encoding="utf-8")
+    monkeypatch.setattr(view, "HERE", tmp_path)
+    assert view.config()["cameras"] == [{"name": "A", "label": "ひだり"}, {"name": "B", "label": "カメラ 2"}]
+    (tmp_path / "cages.toml").write_text('[view]\ncamera = "A"\n', encoding="utf-8")
+    assert view.config()["cameras"] == [{"name": "A", "label": "カメラ 1"}]
+    (tmp_path / "cages.toml").write_text('[view]\n', encoding="utf-8")
+    assert view.config()["cameras"] == []

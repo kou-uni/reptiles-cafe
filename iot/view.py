@@ -1,0 +1,360 @@
+#!/usr/bin/env python3
+"""見る口：部屋の温度と、Mac の Web カメラの映像を、iPhone の Safari から見る。
+
+  python3 view.py              # 立てる（この Mac の tailnet の住所 : cages.toml [view] port）
+  python3 view.py install      # 常駐させる（launchd。落ちても立ち直る）
+  python3 view.py uninstall
+
+決まり（2026-12-12 本人「macのWebカメラからやろう」／12/11「録音や、録画は絶対させないで」）
+- 映像は、見ている人がいる間だけ撮る。最後の1人が閉じたら数秒でカメラを止める（カメラのランプが消える）
+- 映像はどこにも保存しない（メモリに最新の1枚だけ）。音は取らない（入力は "<カメラ名>:none"）
+- 待ち受けはこの Mac の tailnet の住所だけ。相手も tailnet（100.64.0.0/10）だけ通す。Funnel・公開 URL には出さない
+- エアコンの欄は「最後に送った命令」。赤外線は届いたか分からないので、エアコンの実際の状態とは書かない
+"""
+import csv, datetime as dt, json, os, pathlib, plistlib, re, shutil, subprocess, sys, threading, time, tomllib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = pathlib.Path(__file__).resolve().parent
+DATA = pathlib.Path(os.environ.get("REPTILES_ENV_DIR", pathlib.Path.home() / "reptiles-env"))
+STATE = pathlib.Path.home() / ".local/state/reptiles/aircon.json"
+LABEL = "dev.uni.reptiles.view"
+PLIST = pathlib.Path.home() / f"Library/LaunchAgents/{LABEL}.plist"
+LOG = pathlib.Path.home() / "Library/Logs/reptiles-view.log"
+APP = pathlib.Path.home() / "Applications/Reptiles View.app"
+JST = dt.timezone(dt.timedelta(hours=9))
+
+
+def config():
+    doc = tomllib.loads((HERE / "cages.toml").read_text(encoding="utf-8"))
+    view = {"port": 8831, "fps": 5, "width": 960, "cage": "stackchan", "stale_minutes": 15,
+            **doc.get("view", {})}
+    # [[view.camera]] name/label の並び。昔の1台書き（camera = "名前"）も読む
+    cams = view.pop("camera", [])
+    if isinstance(cams, str):
+        cams = [{"name": cams}] if cams else []
+    view["cameras"] = [{"name": c["name"], "label": c.get("label") or f"カメラ {i + 1}"} for i, c in enumerate(cams)]
+    ac = doc.get("aircon", {})
+    view.update(setpoint=ac.get("setpoint"), comfort=[ac.get("on_below", 20.0), ac.get("off_above", 26.0)])
+    return view
+
+
+# ── 温度 ────────────────────────────────────────────
+
+def readings(cage, now, hours=24, data=DATA):
+    """直近 hours 時間の (時刻, 温度, 湿度)。今日と昨日の CSV から"""
+    rows = []
+    for day in (now - dt.timedelta(days=1), now):
+        p = data / f"{day:%Y-%m-%d}.csv"
+        if not p.exists():
+            continue
+        with p.open(encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r.get("cage") != cage or not r.get("temp_c"):
+                    continue
+                t = dt.datetime.fromisoformat(r["time"])
+                if dt.timedelta(0) <= now - t <= dt.timedelta(hours=hours):
+                    rows.append((t, float(r["temp_c"]), float(r["humid_pct"]) if r.get("humid_pct") else None))
+    return sorted(rows)
+
+
+def thin(rows, minutes=10):
+    """minutes 分ごとに平均して、グラフの点を減らす。返り値は [(時刻, 温度)]"""
+    out, bucket, key = [], [], None
+    for t, c, _ in rows:
+        k = int(t.timestamp() // (minutes * 60))
+        if bucket and k != key:
+            out.append((bucket[0][0], round(sum(x[1] for x in bucket) / len(bucket), 2)))
+            bucket = []
+        key = k
+        bucket.append((t, c))
+    if bucket:
+        out.append((bucket[0][0], round(sum(x[1] for x in bucket) / len(bucket), 2)))
+    return out
+
+
+def aircon_line(state, setpoint):
+    """エアコンの欄の1行。最後に送った命令だけを書く"""
+    mode, sent = state.get("mode"), state.get("sent")
+    at = dt.datetime.fromtimestamp(sent, JST).strftime("%-m/%-d %H:%M") if sent else ""
+    if mode == "heat":
+        return f"暖房 {setpoint}℃ の命令を送った（{at}）"
+    if mode == "off":
+        return f"止める命令を送った（{at}）"
+    return "こちらからは命令を送っていない"
+
+
+def env_payload(cfg, now=None, data=DATA, state_path=STATE):
+    now = now or dt.datetime.now(JST)
+    rows = readings(cfg["cage"], now, data=data)
+    try:
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        state = {}
+    out = {"now": now.isoformat(), "stale_minutes": cfg["stale_minutes"], "comfort": cfg["comfort"],
+           "aircon": aircon_line(state, cfg["setpoint"]), "latest": None, "series": []}
+    if rows:
+        t, c, h = rows[-1]
+        lo, hi = min(rows, key=lambda r: r[1]), max(rows, key=lambda r: r[1])
+        out.update(latest={"temp": c, "humid": h, "age_min": round((now - t).total_seconds() / 60)},
+                   low={"temp": lo[1], "at": lo[0].strftime("%H:%M")},
+                   high={"temp": hi[1], "at": hi[0].strftime("%H:%M")},
+                   series=[[int(t.timestamp()), c] for t, c in thin(rows)])
+    return out
+
+
+# ── 子たち ──────────────────────────────────────────
+
+REPO = HERE.parent
+KINDS = {"feed": "ごはん", "poop": "フン", "urate": "尿酸", "shed": "脱皮", "weight": "体重", "note": "メモ"}
+
+
+def front(path):
+    """animals/<id>.md の先頭（--- の間）を辞書に"""
+    out, lines = {}, path.read_text(encoding="utf-8").splitlines()
+    if lines[:1] == ["---"]:
+        for ln in lines[1:]:
+            if ln == "---":
+                break
+            k, _, v = ln.partition(":")
+            out[k.strip()] = v.strip()
+    return out
+
+
+def animals(repo=REPO):
+    """名前・種と、記録の新しい順に3件。記録は log/<id>.csv（本人の言葉そのまま）"""
+    out = []
+    for p in sorted((repo / "animals").glob("*.md")):
+        if p.name.startswith(("_", "README")):
+            continue
+        meta = front(p)
+        log, rows = repo / "log" / f"{meta.get('id', p.stem)}.csv", []
+        if log.exists():
+            with log.open(encoding="utf-8") as f:
+                rows = [r for r in csv.DictReader(f) if r.get("date") and r.get("kind") != "kind"]
+        recent = [{"date": r["date"], "kind": r["kind"], "label": KINDS.get(r["kind"], r["kind"]),
+                   "note": r.get("note", ""), "value": r.get("value", ""), "unit": r.get("unit", "")}
+                  for r in reversed(sorted(rows, key=lambda r: r["date"]))][:3]   # 日付順（同じ日は後に書いた行が新しい）
+        out.append({"id": meta.get("id", p.stem), "name": meta.get("name", ""),
+                    "species": meta.get("species", "").split(" / ")[0], "recent": recent})
+    return out
+
+
+# ── カメラ ──────────────────────────────────────────
+
+def split_jpegs(buf):
+    """つながった JPEG の列から、できあがった1枚ずつと、残り（途中の1枚）を返す"""
+    frames = []
+    while True:
+        s = buf.find(b"\xff\xd8")
+        if s < 0:
+            return frames, b""
+        e = buf.find(b"\xff\xd9", s + 2)
+        if e < 0:
+            return frames, buf[s:]
+        frames.append(buf[s:e + 2])
+        buf = buf[e + 2:]
+
+
+class Camera:
+    """見ている人がいる間だけ ffmpeg を動かす。最新の1枚だけをメモリに持つ"""
+
+    def __init__(self, name, fps, width, idle=5.0):
+        self.name, self.fps, self.width, self.idle = name, fps, width, idle
+        self.cond = threading.Condition()
+        self.frame, self.seq, self.viewers, self.proc, self.error, self.left = None, 0, 0, None, "", 0.0
+        self.stopped = None   # こちらで止めた ffmpeg（止めたときの終わり方はエラーにしない）
+
+    def cmd(self):
+        ffmpeg = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
+        return [ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "avfoundation", "-framerate", "30",
+                "-i", f"{self.name}:none",   # :none ＝ 音は取らない
+                "-vf", f"fps={self.fps},scale={self.width}:-2", "-f", "image2pipe", "-vcodec", "mjpeg",
+                "-q:v", "6", "-"]
+
+    def running(self):
+        return self.proc is not None and self.proc.poll() is None
+
+    def join(self):
+        with self.cond:
+            self.viewers += 1
+            if not self.running():
+                self.error, self.frame = "", None
+                self.proc = subprocess.Popen(self.cmd(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                             stderr=subprocess.PIPE)
+                threading.Thread(target=self._read, args=(self.proc,), daemon=True).start()
+
+    def leave(self):
+        with self.cond:
+            self.viewers -= 1
+            if self.viewers == 0:
+                self.left = time.time()
+                threading.Timer(self.idle, self._stop_if_idle).start()
+
+    def _stop_if_idle(self):
+        with self.cond:
+            if self.viewers == 0 and self.running() and time.time() - self.left >= self.idle - 0.1:
+                proc, self.frame, self.stopped = self.proc, None, self.proc
+                proc.terminate()
+                # カメラの許可待ちなどで固まった ffmpeg は TERM で止まらない（12/12 実測）。2秒で KILL
+                threading.Timer(2.0, lambda: proc.poll() is None and proc.kill()).start()
+
+    def _read(self, proc):
+        buf = b""
+        while True:
+            chunk = proc.stdout.read1(65536)
+            if not chunk:
+                break
+            frames, buf = split_jpegs(buf + chunk)
+            if frames:
+                with self.cond:
+                    self.frame, self.seq = frames[-1], self.seq + 1
+                    self.cond.notify_all()
+        err = proc.stderr.read().decode("utf-8", "replace").strip()
+        with self.cond:
+            if proc.wait() != 0 and proc is not self.stopped and err:
+                lines = err.splitlines()
+                self.error = next((l for l in reversed(lines) if "rror" in l), lines[-1])[:200]
+            self.cond.notify_all()
+
+    def frames(self, timeout=10.0):
+        seen = self.seq
+        while True:
+            with self.cond:
+                self.cond.wait_for(lambda: self.seq != seen or not self.running(), timeout)
+                if self.seq == seen:
+                    if self.running() and not self.error:
+                        # 開けたのに1枚も来ない（12/12 Dell WB7022 で実測。AVFoundation 直でも 0 枚）
+                        self.error = "映像が届いていない"
+                    return   # 映像が来ない／カメラが止まった
+                seen, f = self.seq, self.frame
+            yield f
+
+
+# ── 待ち受け ────────────────────────────────────────
+
+def tailnet_ip():
+    out = subprocess.run(["/sbin/ifconfig"], capture_output=True, text=True).stdout
+    for ip, second in re.findall(r"inet (100\.(\d+)\.\d+\.\d+)", out):
+        if 64 <= int(second) <= 127:
+            return ip
+    return None
+
+
+def in_tailnet(ip):
+    p = ip.split(".")
+    return len(p) == 4 and p[0] == "100" and p[1].isdigit() and 64 <= int(p[1]) <= 127
+
+
+PAGE = HERE / "view.html"
+AIRCON_LOCK = threading.Lock()
+
+
+def aircon_run(cmd):
+    sys.path.insert(0, str(HERE))
+    import aircon
+    return aircon.run(cmd)
+
+
+def make_handler(cfg, cameras):
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def send(self, code, body, ctype):
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if not in_tailnet(self.client_address[0]):
+                return self.send(403, b"tailnet only", "text/plain")
+            path = self.path.split("?")[0]
+            if path == "/":
+                return self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+            if path == "/env.json":
+                body = dict(env_payload(cfg), cameras=[
+                    {"id": i, "label": c["label"], "live": cam.running(), "error": cam.error}
+                    for i, (c, cam) in enumerate(zip(cfg["cameras"], cameras))])
+                return self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
+            if path == "/animals.json":
+                return self.send(200, json.dumps(animals(), ensure_ascii=False).encode(), "application/json")
+            m = re.fullmatch(r"/cam(?:/(\d+))?\.mjpg", path)   # /cam/0.mjpg（/cam.mjpg は 0 番）
+            if m and int(m.group(1) or 0) < len(cameras):
+                return self.stream(cameras[int(m.group(1) or 0)])
+            self.send(404, b"not found", "text/plain")
+
+        def do_POST(self):
+            """エアコンを手で：{"cmd": "heat"|"off"}。判断と送信は aircon.py（26℃超なら暖房は断る）"""
+            if not in_tailnet(self.client_address[0]):
+                return self.send(403, b"tailnet only", "text/plain")
+            if self.path.split("?")[0] != "/aircon":
+                return self.send(404, b"not found", "text/plain")
+            try:
+                n = min(int(self.headers.get("Content-Length") or 0), 1024)
+                cmd = json.loads(self.rfile.read(n) or b"{}").get("cmd")
+            except ValueError:
+                cmd = None
+            if cmd not in ("heat", "off"):
+                return self.send(400, json.dumps({"ok": False, "message": "cmd は heat か off"}).encode(),
+                                 "application/json")
+            with AIRCON_LOCK:
+                msg = aircon_run(cmd)
+            body = {"ok": not (msg or "").startswith("⚠️"), "message": msg or "", "aircon": env_payload(cfg)["aircon"]}
+            self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
+
+        def stream(self, camera):
+            camera.join()
+            try:
+                self.send_response(200)
+                self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                for f in camera.frames():
+                    self.wfile.write(b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                                     + str(len(f)).encode() + b"\r\n\r\n" + f + b"\r\n")
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            finally:
+                camera.leave()
+    return H
+
+
+def serve():
+    cfg = config()
+    ip = tailnet_ip()
+    if not ip:
+        sys.exit("tailnet の住所が見つかりません（Tailscale が切れている）")
+    cameras = [Camera(c["name"], cfg["fps"], cfg["width"]) for c in cfg["cameras"]]
+    srv = ThreadingHTTPServer((ip, cfg["port"]), make_handler(cfg, cameras))
+    srv.daemon_threads = True
+    print(f"http://{ip}:{cfg['port']}/", flush=True)
+    srv.serve_forever()
+
+
+def install():
+    PLIST.parent.mkdir(parents=True, exist_ok=True)
+    # カメラの許可は専用アプリ（viewapp/make.sh で組む）にだけ付ける。アプリが無ければ温度だけの口として動く
+    shell = APP / "Contents/MacOS/ReptilesView"
+    me = str(pathlib.Path(__file__).resolve())
+    args = [str(shell), sys.executable, me] if shell.exists() else [sys.executable, "-I", me]
+    plistlib.dump({"Label": LABEL, "ProgramArguments": args,
+                   "RunAtLoad": True, "KeepAlive": True, "ThrottleInterval": 30,
+                   "EnvironmentVariables": {"PATH": "/opt/homebrew/bin:/usr/bin:/bin"},
+                   "StandardOutPath": str(LOG), "StandardErrorPath": str(LOG)}, PLIST.open("wb"))
+    uid = os.getuid()
+    subprocess.run(["launchctl", "bootout", f"gui/{uid}/{LABEL}"], capture_output=True)
+    subprocess.run(["launchctl", "bootstrap", f"gui/{uid}", str(PLIST)], check=True)
+    print("常駐させた:", PLIST)
+
+
+def uninstall():
+    subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}/{LABEL}"], capture_output=True)
+    PLIST.unlink(missing_ok=True)
+    print("外した")
+
+
+if __name__ == "__main__":
+    {"install": install, "uninstall": uninstall}.get(sys.argv[1] if len(sys.argv) > 1 else "", serve)()
