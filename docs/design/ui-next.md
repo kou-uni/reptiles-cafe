@@ -36,33 +36,11 @@
 実装: `app/Sources/Design/Essence.swift`（気配・判子・壁・開いた瞬間の判子3つ）。
 ぼかし・光・動きはこの気配にだけ使い、画面の面は平らなまま。
 
-### Grok のプロンプト（共通の画風を先頭に付ける）
+### Grok に投げるもの
 
-```
-Style: cool yet cute character art, sumi-e ink painting meets kawaii mascot, soft rounded chibi body, washi paper off-white background, muted restrained palette, subtle dry-brush texture, no text, no logo
-```
+全部を順番どおりに [grok-pack.md](grok-pack.md) にまとめた（添付する写真の指定つき）。
 
-```
-とろび: a juvenile bearded dragon, muted smoky red body like the embers of a low simmering flame (torobi), dusty-blue flecks scattered across the back like the blue base of a flame, beige head, small soft spikes and a spiky beard, not vivid, a few gentle glowing embers drifting upward
-```
-
-```
-かすれ: a leopard gecko, snow-white body with a faint lavender tint, spots like dry-brush sumi ink strokes that fade at their edges (kasure), large pure jet-black glossy eyes, white belly, pink toes, a single faded ink brush circle (enso) behind it
-```
-
-```
-おぼろ: a Lilly White crested gecko, pure white like a white lily, faint hazy cream-taupe markings blurring into the white like a hazy moon (oboro), pale lemon eyelash crests, soft drifting mist, a pale full moon behind thin mist
-```
-
-3匹を1枚に（キービジュアル）と、アイコン:
-
-```
-Key visual: the three together on a washi paper wall at night: the red ember dragon on the left with drifting embers, the white ink-spotted gecko in the middle in front of a faded ink circle, the white lily gecko on the right under a hazy moon, three small blank hanko seals in red, ink-black and pale taupe in the corner, calm, cool, cute
-App icon: one rounded square, washi off-white, the three tiny geckos peeking from a single cream teacup, ink-wash steam, muted palette, centered, no text
-```
-
-写真から絵を起こす（Grok に写真を渡す）なら、**位置情報を外してから渡す**。2026-12-12 の写真は16枚とも位置情報つき。
-iPhone の共有シートの「オプション」で位置情報を切るか、スクリーンショットを渡す
+写真は16枚とも位置情報つき。Grok に渡すのは、位置情報を消したコピー（パックの表にある6枚）だけにする
 
 ## 守ること
 
