@@ -258,3 +258,22 @@ def test_sync_logs_commits_only_logs_then_pushes(tmp_path):
     assert calls[0][:2] == ["diff", "--quiet"]
     assert calls[1][:1] == ["commit"] and calls[1][-2:] == ["--", "log/bearded.csv"]
     assert calls[2] == ["push", "-q"]
+
+
+def test_tapo_url_quotes_account_and_hides_it_from_errors(tmp_path):
+    sec = tmp_path / "tapo"
+    sec.write_text("host=192.0.2.10\nuser=ka me\npassword=p@ss:w/rd\n")
+    cam = view.TapoCamera(5, 640, secret=sec)
+    cmd = cam.cmd()
+    assert "rtsp://ka%20me:p%40ss%3Aw%2Frd@192.0.2.10:554/stream1" in cmd
+    assert cmd[cmd.index("-allowed_media_types") + 1] == "video" and "-an" in cmd
+    line = "rtsp://ka%20me:p%40ss%3Aw%2Frd@192.0.2.10:554/stream1: Connection refused"
+    import re
+    assert "p%40ss" not in re.sub(r"rtsp://\S+", "rtsp://…", line)
+
+
+def test_tapo_without_secret_reports_instead_of_starting(tmp_path):
+    cam = view.TapoCamera(5, 640, secret=tmp_path / "none")
+    cam.join()
+    assert not cam.running() and "まだ" in cam.error
+    cam.leave()

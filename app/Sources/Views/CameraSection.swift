@@ -169,10 +169,12 @@ struct CameraWindow: View {
     /// 映像が無いときの絵に出す子（飾り。どのケージを映すカメラかは決めていない）
     private var deco: Species { [.leopard, .crested, .bearded][index % 3] }
 
-    private var busy: Bool { stream?.phase == .connecting }
+    private var busy: Bool { stream?.phase == .connecting && info.error.isEmpty }
 
     private var line: String {
         if demo { return "見本です。ここに映像が出ます" }
+        // Mac 側が言う理由を先に出す（例：Tapo の住所とアカウントがまだ無い）。黒いままだと、待てばよいのか分からない
+        if stream?.phase != .live, !info.error.isEmpty { return info.error }
         switch stream?.phase {
         case .connecting: return "つないでいます…"
         case .failed(let why): return why

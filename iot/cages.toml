@@ -80,6 +80,12 @@ name = "Insta360 Link 2C"
 label = "カメラ 1"
 
 # スタックチャンの目（640x480、interval 秒に1枚。12/12 本人「５秒に１枚でいいです」）。Dell WB7022 は 12/12 に外した（どの方法でも 0 枚）
+# Wi-Fi の見守りカメラ Tapo C110（2026-12-12）。住所とカメラのアカウントは ~/.config/reptiles/tapo に本人が書く。
+# ここには書かない（公開リポジトリ）。音は送らせない・保存しない
+[[view.camera]]
+kind = "tapo"
+label = "Tapo"
+
 [[view.camera]]
 kind = "stackchan"
 label = "スタックチャン"

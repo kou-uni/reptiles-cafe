@@ -363,7 +363,8 @@ class Camera:
         with self.cond:
             if proc.wait() != 0 and proc is not self.stopped and err:
                 lines = err.splitlines()
-                self.error = next((l for l in reversed(lines) if "rror" in l), lines[-1])[:200]
+                line = next((l for l in reversed(lines) if "rror" in l), lines[-1])
+                self.error = re.sub(r"rtsp://\S+", "rtsp://…", line)[:200]   # カメラのアカウントを文に出さない
             self.cond.notify_all()
 
     def frames(self, timeout=10.0):
@@ -450,9 +451,51 @@ class StackchanCamera:
         return Camera.frames(self, timeout or self.interval + 10)
 
 
+class TapoCamera(Camera):
+    """Wi-Fi の見守りカメラ Tapo（C110。2026-12-12 本人「このWiFi NWに、tapoC110を設定できた」）。
+
+    住所とカメラのアカウントは、本人が ~/.config/reptiles/tapo に書く（host= / user= / password= の3行、600）。
+    リポジトリにもエラーの文にも出さない。RTSP で映像の道だけを頼む（allowed_media_types video ＝ 音は送らせない）。
+    見ている人がいる間だけ ffmpeg を動かし、最新の1枚だけをメモリに持つ（保存しない）のは Camera と同じ
+    """
+
+    SECRET = pathlib.Path.home() / ".config/reptiles/tapo"
+
+    def __init__(self, fps, width, stream="stream1", secret=None):
+        super().__init__("tapo", fps, width)
+        self.stream, self.secret = stream, pathlib.Path(secret) if secret else self.SECRET
+
+    def url(self):
+        from urllib.parse import quote
+        kv = dict(l.split("=", 1) for l in self.secret.read_text(encoding="utf-8").splitlines() if "=" in l)
+        user, pw, host = (kv.get(k, "").strip() for k in ("user", "password", "host"))
+        if not (user and pw and host):
+            raise ValueError("host / user / password のどれかが空")
+        return f"rtsp://{quote(user, safe='')}:{quote(pw, safe='')}@{host}:554/{self.stream}"
+
+    def cmd(self):
+        ffmpeg = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
+        return [ffmpeg, "-hide_banner", "-loglevel", "error", "-rtsp_transport", "tcp",
+                "-allowed_media_types", "video", "-i", self.url(), "-an",
+                "-vf", f"fps={self.fps},scale={self.width}:-2", "-f", "image2pipe", "-vcodec", "mjpeg",
+                "-q:v", "6", "-"]
+
+    def join(self):
+        try:
+            self.url()
+        except (OSError, ValueError):
+            with self.cond:
+                self.viewers += 1
+                self.error = "Tapo の住所とアカウントが、まだ Mac に入っていない"
+            return
+        super().join()
+
+
 def make_camera(c, cfg):
     if c["kind"] == "stackchan":
         return StackchanCamera(interval=c.get("interval", 5.0))
+    if c["kind"] == "tapo":
+        return TapoCamera(cfg["fps"], cfg["width"], stream=c.get("stream", "stream1"))
     return Camera(c["name"], cfg["fps"], cfg["width"])
 
 
