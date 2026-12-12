@@ -321,6 +321,10 @@ class Camera:
                 "-vf", f"fps={self.fps},scale={self.width}:-2", "-f", "image2pipe", "-vcodec", "mjpeg",
                 "-q:v", "6", "-"]
 
+    def explain(self, err):
+        """ffmpeg の失敗を、アプリに出す日本語に直す。直せないものは None（英語の1行をそのまま出す）"""
+        return None
+
     def running(self):
         return self.proc is not None and self.proc.poll() is None
 
@@ -364,7 +368,7 @@ class Camera:
             if proc.wait() != 0 and proc is not self.stopped and err:
                 lines = err.splitlines()
                 line = next((l for l in reversed(lines) if "rror" in l), lines[-1])
-                self.error = re.sub(r"rtsp://\S+", "rtsp://…", line)[:200]   # カメラのアカウントを文に出さない
+                self.error = self.explain(err) or re.sub(r"rtsp://\S+", "rtsp://…", line)[:200]   # カメラのアカウントを文に出さない
             self.cond.notify_all()
 
     def frames(self, timeout=10.0):
@@ -475,10 +479,20 @@ class TapoCamera(Camera):
 
     def cmd(self):
         ffmpeg = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
-        return [ffmpeg, "-hide_banner", "-loglevel", "error", "-rtsp_transport", "tcp",
+        # -timeout 5秒：IP が違うと、無いと1分以上つなぎに行ったまま黙る（5秒で「届かない」と出す。12/13 実測 4秒で終わる）
+        return [ffmpeg, "-hide_banner", "-loglevel", "error", "-rtsp_transport", "tcp", "-timeout", "5000000",
                 "-allowed_media_types", "video", "-i", self.url(), "-an",
                 "-vf", f"fps={self.fps},scale={self.width}:-2", "-f", "image2pipe", "-vcodec", "mjpeg",
                 "-q:v", "6", "-"]
+
+    # 見る人（アプリ）が、どこを直せばいいかまで分かる文にする。手順は docs/setup/tapo.md
+    HINTS = (("401", "カメラのアカウント名かパスワードが違う（Tapo アプリの「カメラのアカウント」と同じにする）"),
+             ("timed out", "カメラに届かない（IP が違うか、Mac と別のネットワークにいる）"),
+             ("No route to host", "カメラに届かない（IP が違うか、Mac と別のネットワークにいる）"),
+             ("Connection refused", "その IP に映像の口が無い（IP が別の機械か、カメラ側で RTSP が止まっている）"))
+
+    def explain(self, err):
+        return next((hint for key, hint in self.HINTS if key in err), None)
 
     def join(self):
         try:
