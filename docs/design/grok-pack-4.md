@@ -23,29 +23,65 @@
 
 ---
 
-## ★1. 3匹のそろい絵（絵柄の見本）
+## ★1. 3匹のキービジュアル（絵柄の見本）
 
 📎 添付：[torobi.jpg](../../art/grok/torobi.jpg)・[kasure.jpg](../../art/grok/kasure.jpg)・[oboro.jpg](../../art/grok/oboro.jpg)（3枚とも）　比率：16:9
 
+1枚の場面で、3匹がそれぞれの決め技で同じ葉っぱを狙う。**横に並べない・同じ格好にしない。**
+（最初の版は「横並び・等間隔・同じ大きさ」と書いてしまい、本人に「同じ格好とかありえない」と返された）
+
 ```
-Redraw the three attached pet reptile characters as one matching character lineup, standing side by side, full body, front three-quarter view, evenly spaced, same scale, on a plain flat cream background (#F6EEDC) with nothing else.
-Left: a juvenile bearded dragon – rusty brick-red body, cream throat and belly, slate-blue spots and soft side spikes, round dark eyes, cheerful and curious.
-Middle: a leopard gecko – white body covered in black ink-like spots, very big glossy black eyes, plump spotted tail, calm and gentle.
-Right: a crested gecko – pure white body with faint beige patches, little yellow eyelash crests above the eyes, round dark eyes, dreamy.
+Dynamic key art for a mobile game: the three attached pet reptile characters in ONE action scene, each doing its own signature move, all going for the same single green leaf that flutters in the air near the center.
+Foreground left, biggest and closest to the camera: the juvenile bearded dragon (rusty brick-red body, cream throat and belly, slate-blue spots, soft side spikes) POUNCES diagonally toward the leaf – mouth wide open, beard puffed out, both front claws stretched forward and foreshortened, hind legs kicking off, tail whipping up behind.
+Middle ground right, on a low wooden ledge: the leopard gecko (white body with black ink-like spots, very big glossy black eyes, plump spotted tail) STALKS low – belly almost on the ledge, body in a long S-curve, eyes locked on the leaf, one front foot lifted mid-step, the fat tail raised into a hook and wiggling with little motion marks.
+Top, in mid-air: the crested gecko (pure white body with faint beige patches, little yellow eyelash crests above the eyes) LEAPS down from a hanging plant – all four legs spread wide in an X, toe pads splayed, tail curled into a hook, crests flying.
+Three different heights, three sizes by depth, three directions; they overlap. Low camera angle, a few thin speed lines and small dust puffs. Simple background: a warm mustard sunburst with a few wide flat bands, nothing else.
+NOT standing side by side, NOT the same pose, NOT all facing the camera, NOT lined up on one horizontal line, no symmetrical sitting.
 Keep each one's species, colors and markings from the attached images, but change the drawing style completely to the STYLE below.
+
+ACTION: game key-pose energy. One clear line of action through the whole body, asymmetric limbs, weight and overlap, at least one limb foreshortened toward the viewer, readable as a solid black silhouette. Never a stiff sitting pose, never facing straight at the camera with both arms down.
 
 STYLE: original hand-drawn Japanese mobile-game character art, crisp cel shading. Thick, even, dark chocolate-brown outline (#2B1A12) around every shape, thinner inner lines. Flat colors with exactly one hard-edged shadow tone and one small hard highlight per area. Warm, saturated palette. Chunky readable silhouettes, big expressive eyes with a simple two-tone shine. NO watercolor, NO airbrush, NO soft gradients, NO glow, NO bokeh, NO pink blush on the cheeks, NO glossy 3D render, NO pastel rainbow or holographic colors. No text, no letters, no logo, no watermark, no border.
 ```
 
-## ★2. 飛び出すポーズ（3匹それぞれ）
+## ★2. 決めポーズ（3匹それぞれ・飛び出す）
 
 📎 添付：1 の絵＋その子の元絵（とろびなら torobi.jpg）　比率：1:1　**1匹ずつ3回**
 
-使う場所：カードの絵。頭と前足が枠の外に飛び出す。
+使う場所：カードの絵。頭と前足が枠の外に飛び出す。3匹で別の技にする。
+
+**とろび**
 
 ```
-Draw only the [bearded dragon / leopard gecko / crested gecko] from the attached lineup, in exactly the same drawing style, colors and markings.
-Pose: leaning out toward the viewer as if climbing out of a window – head and both front legs reaching forward and slightly up, one front paw raised in a happy wave, body and tail behind. Seen slightly from below so it feels like it is popping out of the screen. Big joyful expression. Full body, nothing cropped, centered with a little empty space around it, on a plain flat cream background (#F6EEDC) with nothing else.
+Draw only the bearded dragon from the attached lineup, in exactly the same drawing style, colors and markings.
+Pose – the POUNCE: bursting out toward the viewer, upper body thrown far forward, mouth open in a big confident grin, beard puffed out, one front claw reaching right at the camera (big and foreshortened), the other claw planted, hind legs pushing off, tail swung up behind in an S. Seen from slightly below.
+Full body, nothing cropped, a little empty space around it, on a plain flat cream background (#F6EEDC) with nothing else.
+
+ACTION: game key-pose energy. One clear line of action through the whole body, asymmetric limbs, weight and overlap, at least one limb foreshortened toward the viewer, readable as a solid black silhouette. Never a stiff sitting pose, never facing straight at the camera with both arms down.
+
+STYLE: (1 と同じ STYLE の段落をそのまま貼る)
+```
+
+**かすれ**
+
+```
+Draw only the leopard gecko from the attached lineup, in exactly the same drawing style, colors and markings.
+Pose – the HUNTER'S WINK: rising up on its hind legs with both front feet lifted, body twisting in an S, head turned three-quarter, licking its own big eye with a little pink tongue while the other eye winks (a real leopard gecko habit), the plump spotted tail curled up high into a hook with two tiny motion marks as it wiggles.
+Full body, nothing cropped, a little empty space around it, on a plain flat cream background (#F6EEDC) with nothing else.
+
+ACTION: game key-pose energy. One clear line of action through the whole body, asymmetric limbs, weight and overlap, at least one limb foreshortened toward the viewer, readable as a solid black silhouette. Never a stiff sitting pose, never facing straight at the camera with both arms down.
+
+STYLE: (1 と同じ STYLE の段落をそのまま貼る)
+```
+
+**おぼろ**
+
+```
+Draw only the crested gecko from the attached lineup, in exactly the same drawing style, colors and markings.
+Pose – the LEAP: mid-jump straight out of the picture toward the viewer, all four legs spread wide in an X, sticky toe pads splayed toward the camera, tail curled into a hook behind, yellow eyelash crests flying back, mouth open in a delighted shout. Body slightly foreshortened.
+Full body, nothing cropped, a little empty space around it, on a plain flat cream background (#F6EEDC) with nothing else.
+
+ACTION: game key-pose energy. One clear line of action through the whole body, asymmetric limbs, weight and overlap, at least one limb foreshortened toward the viewer, readable as a solid black silhouette. Never a stiff sitting pose, never facing straight at the camera with both arms down.
 
 STYLE: (1 と同じ STYLE の段落をそのまま貼る)
 ```
@@ -105,17 +141,42 @@ STYLE: (1 と同じ STYLE の段落)
 - かすれ：`A twilight rocky den: plum dusk sky with a crescent moon and a few stars, layered sandstone arches, a cozy half-log hide, small pebbles on the ground.`
 - おぼろ：`A night jungle canopy: deep teal, big glossy leaves with simple vein lines, a thick branch running diagonally across the lower middle, tiny flat firefly dots.`
 
-## ◯6. 気分の表（3匹それぞれ）
+## ◯6. 気分の表（体ごと変える・3匹それぞれ）
 
 📎 添付：2 で出来たその子の絵　比率：1:1　**1匹ずつ3回**
 
-使う場所：記録したときの反応・温度に合わせた顔。いまの絵（ふわっとした方）と入れ替わる。
+使う場所：記録したときの反応・温度に合わせた顔。顔だけでなく体の形を9通りに。暑い・喜ぶ・食べるは、その種の本物の癖で描く。
+
+**とろび**
 
 ```
-A character expression sheet of the attached reptile, 3 x 3 grid, nine poses, all the same size, each full body and centered in its own cell, generous empty space between cells, plain flat cream background (#F6EEDC). Same drawing style, colors and markings as the attached image.
-Row 1: relaxed happy smile / sleepy with eyes closed and curled up / cold, shivering and hugging itself in a small knitted scarf.
-Row 2: hot, fanning itself with a leaf, one sweat drop / cheering with both front arms up, jumping / munching a green leaf happily.
-Row 3: relieved and refreshed with a small sparkle / tired and droopy, lying flat / curious head tilt looking at the viewer.
+A character key-pose sheet of the attached reptile, 3 x 3 grid, nine poses, each full body and centered in its own cell, generous empty space between cells, plain flat cream background (#F6EEDC). Same drawing style, colors and markings as the attached image.
+Every pose must have a clearly different body silhouette, not only a different face. Exaggerate the body like a game animation key pose. Never repeat the same sitting posture.
+Row 1: relaxed, lounging on one side with the tail curled around / asleep curled up in a tight donut / cold, shivering and hugging itself in a small knitted scarf.
+Row 2: hot – lying flat on its belly with its mouth wide open to cool down (gaping), one sweat drop / cheering – a quick arm-wave with one front leg raised in a circle, head bobbing, bouncing (a real bearded dragon greeting) / eating – lunging forward to snap a flying cricket in mid-air, mouth wide open.
+Row 3: relieved – stretching the whole body long with a small sparkle / unwell and droopy, lying flat with eyes half closed / curious – head tilted, peeking around from one side.
+No text, no letters, no "z", no question marks, no numbers, no grid lines, no border.
+```
+
+**かすれ**
+
+```
+A character key-pose sheet of the attached reptile, 3 x 3 grid, nine poses, each full body and centered in its own cell, generous empty space between cells, plain flat cream background (#F6EEDC). Same drawing style, colors and markings as the attached image.
+Every pose must have a clearly different body silhouette, not only a different face. Exaggerate the body like a game animation key pose. Never repeat the same sitting posture.
+Row 1: relaxed, lounging on one side with the tail curled around / asleep curled up in a tight donut / cold, shivering and hugging itself in a small knitted scarf.
+Row 2: hot – stretched out flat and long on a cool stone, legs splayed, one sweat drop / cheering – hopping up with its fat tail swishing high, eyes squeezed happy / eating – crouching low and pouncing on a wriggling mealworm, tail raised and wiggling.
+Row 3: relieved – stretching the whole body long with a small sparkle / unwell and droopy, lying flat with eyes half closed / curious – head tilted, peeking around from one side.
+No text, no letters, no "z", no question marks, no numbers, no grid lines, no border.
+```
+
+**おぼろ**
+
+```
+A character key-pose sheet of the attached reptile, 3 x 3 grid, nine poses, each full body and centered in its own cell, generous empty space between cells, plain flat cream background (#F6EEDC). Same drawing style, colors and markings as the attached image.
+Every pose must have a clearly different body silhouette, not only a different face. Exaggerate the body like a game animation key pose. Never repeat the same sitting posture.
+Row 1: relaxed, lounging on one side with the tail curled around / asleep curled up in a tight donut / cold, shivering and hugging itself in a small knitted scarf.
+Row 2: hot – hanging limp from a twig by its tail, arms dangling, one sweat drop / cheering – leaping high with all four legs spread wide in an X / eating – licking fruit puree from a tiny dish with a long pink tongue.
+Row 3: relieved – stretching the whole body long with a small sparkle / unwell and droopy, lying flat with eyes half closed / curious – head tilted, peeking around from one side.
 No text, no letters, no "z", no question marks, no numbers, no grid lines, no border.
 ```
 
@@ -136,7 +197,7 @@ No text, no letters, no numbers, no grid lines.
 📎 添付：3 の夜の絵＋1 の絵　比率：3:2
 
 ```
-The same cozy reptile café at night from the attached image, only one small lamp on, the three reptiles from the other attached image curled up asleep in their own spots on the wooden counter, peaceful, a crescent moon in the round window. Same drawing style. No text.
+The same cozy reptile café at night from the attached image, only one small lamp on, the three reptiles from the other attached image each asleep in its own way: the bearded dragon flat on a warm stone with its arms tucked back along its sides, the leopard gecko curled into a donut inside a small half-log hide with only its tail tip poking out, the crested gecko asleep hanging upside down from a hanging plant by its tail. Peaceful, a crescent moon in the round window. Same drawing style. No text.
 ```
 
 ---
@@ -147,7 +208,9 @@ The same cozy reptile café at night from the attached image, only one small lam
 
 | 順 | 元の絵 | 文 | 使う場所 |
 |---|---|---|---|
-| ◯9 | 2 のその子（3本） | `The character jumps up toward the camera, throws both front arms up in joy, lands and does a happy little wiggle, while flat colored confetti pieces fall. Camera fixed, the plain background stays still, keep the flat cel-shaded drawing style and thick outline in every frame, no morphing, no extra limbs, no text.` | お祝い（「ふつう」が続いたとき） |
+| ◯9 とろび | 2 のとろび | `The bearded dragon does two quick head bobs, waves one front arm in a slow circle (a real bearded dragon greeting), then pounces toward the camera with its mouth open, lands and bounces, while flat colored confetti pieces fall. Camera fixed, the plain background stays still, keep the flat cel-shaded drawing style and thick outline in every frame, no morphing, no extra limbs, no text.` | お祝い → `cheer-bearded.mp4` |
+| ◯9 かすれ | 2 のかすれ | `The leopard gecko crouches low and wiggles its fat tail fast like a hunting cat, pounces up toward the camera, lands, then licks its own big eye with its little tongue and winks, while flat colored confetti pieces fall. Camera fixed, the plain background stays still, keep the flat cel-shaded drawing style and thick outline in every frame, no morphing, no extra limbs, no text.` | お祝い → `cheer-leopard.mp4` |
+| ◯9 おぼろ | 2 のおぼろ | `The crested gecko leaps straight at the camera and sticks to the screen glass with its splayed toe pads, belly pressed against the glass, then peels off and drops back down happily, while flat colored confetti pieces fall. Camera fixed, the plain background stays still, keep the flat cel-shaded drawing style and thick outline in every frame, no morphing, no extra limbs, no text.` | お祝い → `cheer-crested.mp4` |
 | ◯10 | 8 の絵 | `Very slow and calm: the three reptiles breathe gently while sleeping, one tail twitches once, the small lamp flickers softly, a star twinkles in the window. Camera fixed, seamless loop, keep the flat cel-shaded style, no morphing, no text.` | おるすばんの画面 |
 | ◯11 | 3 の昼の絵 | `The pendant lamps switch on one by one with a warm pop, then gentle dust motes float in the light. Camera fixed, keep the flat cel-shaded style, no morphing, no text.` | その日はじめて開いたとき（1回だけ） |
 
