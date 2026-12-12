@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// 3匹のキャラクター。丸いおもち形に、名前のもとになった気配を1つずつ足す（2026-12-12 本人）。
 /// とろび＝赤いのにビビッドではない、背中に青が散る「とろ火」。かすれ＝真っ黒な目と、墨がかすれたような斑点。
@@ -92,8 +95,22 @@ enum Species: String, CaseIterable, Identifiable {
     }
 }
 
-enum Mood: Equatable {
+enum Mood: String, Equatable {
     case comfy, sleepy, cold, hot, unknown
+}
+
+/// Grok で描いた絵（Assets の critter-<種>-<気分>）。無ければ nil で、図形の絵に戻る。
+/// 夜は同じ名前の dark 版（記号を月の色にしたもの）が自動で出る。
+enum DrawnArt {
+    static func name(_ species: Species, _ mood: Mood) -> String { "critter-\(species.rawValue)-\(mood.rawValue)" }
+    static func image(_ species: Species, _ mood: Mood) -> Image? {
+        #if canImport(UIKit)
+        let n = name(species, mood)
+        return UIImage(named: n) == nil ? nil : Image(n)
+        #else
+        return nil
+        #endif
+    }
 }
 
 /// おもちの形：上は大きな丸、下は平ら
@@ -391,7 +408,13 @@ struct Critter: View {
             let breathe = sin((t + offset) * 2 * .pi / period)
             let blink = mood != .sleepy && (t + offset).truncatingRemainder(dividingBy: 4.7) < 0.14
             let shiver = mood == .cold ? sin(t * 40) * size * 0.008 : 0
-            CritterArt(species: species, mood: mood, blink: blink, s: size)
+            Group {
+                if let art = DrawnArt.image(species, mood) {
+                    art.resizable().interpolation(.high).scaledToFit()
+                } else {
+                    CritterArt(species: species, mood: mood, blink: blink, s: size)
+                }
+            }
                 .scaleEffect(x: 1 - breathe * 0.012, y: 1 + breathe * 0.025, anchor: .bottom)
                 .offset(x: shiver)
         }

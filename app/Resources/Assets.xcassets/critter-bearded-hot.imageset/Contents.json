@@ -1,0 +1,22 @@
+{
+  "images": [
+    {
+      "filename": "critter-bearded-hot.png",
+      "idiom": "universal"
+    },
+    {
+      "filename": "critter-bearded-hot-dark.png",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

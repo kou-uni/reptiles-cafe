@@ -1,0 +1,22 @@
+{
+  "images": [
+    {
+      "filename": "critter-leopard-cold.png",
+      "idiom": "universal"
+    },
+    {
+      "filename": "critter-leopard-cold-dark.png",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

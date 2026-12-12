@@ -1,0 +1,22 @@
+{
+  "images": [
+    {
+      "filename": "critter-crested-sleepy.png",
+      "idiom": "universal"
+    },
+    {
+      "filename": "critter-crested-sleepy-dark.png",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
