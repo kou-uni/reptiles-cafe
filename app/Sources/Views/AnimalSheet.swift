@@ -73,33 +73,10 @@ struct AnimalSheet: View {
                 .overlay(win.strokeBorder(Palette.outline, lineWidth: 3))
                 .background(win.fill(Palette.outline).offset(y: 6))
                 .offset(y: 40)
-            Critter(species: sp, mood: mood, size: 210, reaction: reaction)
-                .compositingGroup()
-                .shadow(color: Palette.outline, radius: 0, x: 1.6, y: 0)
-                .shadow(color: Palette.outline, radius: 0, x: -1.6, y: 0)
-                .shadow(color: Palette.outline, radius: 0, x: 0, y: 1.6)
-                .shadow(color: Palette.outline, radius: 0, x: 0, y: -1.6)
-                .id(reaction?.rawValue ?? "mood")
-                .transition(.scale(scale: 0.86).combined(with: .opacity))
-                .keyframeAnimator(initialValue: Hop(), trigger: hop) { v, k in
-                    v.scaleEffect(x: k.squashX, y: k.squashY, anchor: .bottom).offset(y: k.y)
-                } keyframes: { _ in
-                    KeyframeTrack(\.y) {
-                        CubicKeyframe(0, duration: 0.06)
-                        SpringKeyframe(-26, duration: 0.18, spring: .snappy)
-                        SpringKeyframe(0, duration: 0.32, spring: .bouncy)
-                    }
-                    KeyframeTrack(\.squashY) {
-                        CubicKeyframe(0.9, duration: 0.06)
-                        CubicKeyframe(1.08, duration: 0.18)
-                        SpringKeyframe(1, duration: 0.32, spring: .bouncy)
-                    }
-                    KeyframeTrack(\.squashX) {
-                        CubicKeyframe(1.08, duration: 0.06)
-                        CubicKeyframe(0.95, duration: 0.18)
-                        SpringKeyframe(1, duration: 0.32, spring: .bouncy)
-                    }
-                }
+            // 足もとを窓の地面に、頭は窓の上へはみ出す。動きは動画が持つ（さわると「さわった」の動き）
+            ActorFigure(species: sp, loop: Act.loop(for: mood), action: Act.once(for: reaction) ?? .tap, trigger: hop, height: 190)
+                .offset(y: 112 - 95)
+                .contentShape(Rectangle())
                 .onTapGesture {
                     pets += 1
                     hop += 1

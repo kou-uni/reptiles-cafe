@@ -1,0 +1,25 @@
+{
+  "_": "パック5の採用表。tools/import-pack5.py がこれを読んでアプリへ入れる。候補が複数あるものは、選ばなかった方も raw/ に残す",
+  "plates": {"day": "B-day-t038.jpg", "night": "B-night-t050.jpg"},
+  "heroes": {"bearded": "A-bearded-t034.jpg", "leopard": "A-leopard-t032.jpg", "crested": "A-crested-t036.jpg"},
+  "actors": {
+    "bearded": {
+      "home": "D-bearded-home-t052.jpg",
+      "idle": "E-bearded-idle-t072.mp4", "tap": "E-bearded-tap-t074.mp4", "feed": "E-bearded-feed-t076.mp4",
+      "relief": "E-bearded-relief-t078.mp4", "cheer": "E-bearded-cheer-t080.mp4",
+      "sleep": "D-bearded-sleep-t054.jpg", "cold": "E-bearded-cold-t084.mp4", "hot": "E-bearded-hot-t086.mp4"
+    },
+    "leopard": {
+      "home": "D-leopard-home-t058.jpg",
+      "idle": "E-leopard-idle-t090.mp4", "tap": "E-leopard-tap-t092.mp4", "feed": "E-leopard-feed-t094.mp4",
+      "relief": "E-leopard-relief-t096.mp4", "cheer": "E-leopard-cheer-t098.mp4",
+      "sleep": "D-leopard-sleep-t060.jpg", "cold": "E-leopard-cold-t102.mp4", "hot": "E-leopard-hot-t104.mp4"
+    },
+    "crested": {
+      "home": "D-crested-home-t064.jpg",
+      "idle": "E-crested-idle-t106.mp4", "tap": "E-crested-tap-t108.mp4", "feed": "E-crested-feed-t110.mp4",
+      "relief": "E-crested-relief-t112.mp4", "cheer": "E-crested-cheer-t114.mp4",
+      "sleep": "D-crested-sleep-t066.jpg", "cold": "E-crested-cold-t122.mp4", "hot": "E-crested-hot-t120.mp4"
+    }
+  }
+}

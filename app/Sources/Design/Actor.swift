@@ -35,7 +35,7 @@ enum Act: String, CaseIterable {
     }
 }
 
-/// 1匹の役者。動画があれば透明つきで重ねて流し、無ければ fallback（止め絵＋こちらの動き）を出す。
+/// 1匹の役者。動画があれば透明つきで重ねて流し、無ければ fallback（止め絵）を出す。
 /// ループの動画が無い動き（例：cold だけ未着）は idle で代わりにする
 struct ActorView<Fallback: View>: View {
     var species: Species
@@ -55,6 +55,38 @@ struct ActorView<Fallback: View>: View {
     }
 }
 
+extension Act {
+    /// ホームポーズの止め絵（動画の最初のコマ）。動画が出るまでの下敷きと、動きを減らす設定のときの姿
+    static func poster(_ sp: Species) -> UIImage? {
+        Bundle.main.path(forResource: "actor-\(sp.rawValue)-home", ofType: "png").flatMap(UIImage.init(contentsOfFile:))
+    }
+}
+
+/// 役者を「体の枠」で置く。外から見える大きさは体の幅×高さで、足もとが枠の下端。
+/// 動画（正方形）は体の枠より大きいので、はみ出したまま重ねる。止め絵はホームポーズ
+struct ActorFigure: View {
+    var species: Species
+    var loop: Act
+    var action: Act? = nil
+    var trigger: Int = 0
+    var height: CGFloat
+
+    var body: some View {
+        let box = Act.box(species)
+        let side = height / box.height
+        Color.clear
+            .frame(width: height * box.width / box.height, height: height)
+            .overlay {
+                ActorView(species: species, loop: loop, action: action, trigger: trigger) {
+                    if let p = Act.poster(species) { Image(uiImage: p).resizable().scaledToFit() }
+                }
+                .frame(width: side, height: side)
+                .offset(x: side * (0.5 - box.midX), y: side * (0.5 - box.midY))
+                .allowsHitTesting(false)
+            }
+    }
+}
+
 private struct ActorPlayer: UIViewRepresentable {
     var species: Species
     var loop: Act
@@ -62,7 +94,7 @@ private struct ActorPlayer: UIViewRepresentable {
     var trigger: Int
 
     func makeUIView(context: Context) -> PlayerView {
-        let v = PlayerView()
+        let v = PlayerView(poster: Act.poster(species))
         v.setLoop(loop.url(species))
         context.coordinator.last = (loop, trigger)
         return v
@@ -81,54 +113,76 @@ private struct ActorPlayer: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
     final class Coordinator { var last: (Act, Int) = (.idle, 0) }
 
+    /// 1回だけの動きの後ろにループを並べておくので、終わりからループへ切れ目なく渡る。
+    /// 新しい動画の最初のコマが出るまでは、ホームポーズの止め絵を見せる（どの動画もホームポーズで始まる）
     final class PlayerView: UIView {
         override class var layerClass: AnyClass { AVPlayerLayer.self }
         private var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
         private let player = AVQueuePlayer()
         private var looper: AVPlayerLooper?
-        private var endToken: NSObjectProtocol?
+        private let poster = UIImageView()
+        private var ready: NSKeyValueObservation?
+        private var back: NSObjectProtocol?
 
-        override init(frame: CGRect) {
-            super.init(frame: frame)
+        init(poster image: UIImage?) {
+            super.init(frame: .zero)
             isOpaque = false
             backgroundColor = .clear
+            isUserInteractionEnabled = false
             player.isMuted = true
             player.preventsDisplaySleepDuringVideoPlayback = false
             playerLayer.player = player
             playerLayer.videoGravity = .resizeAspect
             playerLayer.backgroundColor = UIColor.clear.cgColor
-            isUserInteractionEnabled = false
+            poster.image = image
+            poster.contentMode = .scaleAspectFit
+            poster.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            addSubview(poster)
+            ready = playerLayer.observe(\.isReadyForDisplay, options: [.initial, .new]) { [weak self] l, _ in
+                let shown = l.isReadyForDisplay
+                DispatchQueue.main.async { self?.poster.isHidden = shown }
+            }
+            // アプリに戻ったら続きから流す（裏に回ると止まる）
+            back = NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil,
+                                                          queue: .main) { [weak self] _ in self?.player.play() }
         }
         required init?(coder: NSCoder) { fatalError() }
 
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            poster.frame = bounds
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil { player.play() }
+        }
+
         func setLoop(_ url: URL?) {
-            clearEnd()
-            looper?.disableLooping()
-            looper = nil
-            player.removeAllItems()
+            reset()
             guard let url else { return }
             looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url))
             player.play()
         }
 
         func playOnce(_ url: URL, then loopURL: URL?) {
-            clearEnd()
-            looper?.disableLooping()
-            looper = nil
-            player.removeAllItems()
-            let item = AVPlayerItem(url: url)
-            player.insert(item, after: nil)
-            endToken = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
-                self?.setLoop(loopURL)
+            reset()
+            player.insert(AVPlayerItem(url: url), after: nil)
+            if let loopURL {
+                looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: loopURL), timeRange: .invalid,
+                                        existingItemsOrdering: .loopingItemsFollowExistingItems)
             }
             player.play()
         }
 
-        private func clearEnd() {
-            if let t = endToken { NotificationCenter.default.removeObserver(t) }
-            endToken = nil
+        private func reset() {
+            looper?.disableLooping()
+            looper = nil
+            player.removeAllItems()
         }
 
-        deinit { clearEnd() }
+        deinit {
+            if let back { NotificationCenter.default.removeObserver(back) }
+        }
     }
 }

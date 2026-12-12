@@ -238,18 +238,23 @@ struct AwayScene: View {
     var body: some View {
         let st = store.status
         VStack(alignment: .leading, spacing: 14) {
-            ZStack(alignment: .top) {
-                // 店じまい後のカウンター：紙の地に、下に木の台。光のにじみは使わない
-                RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Palette.cream)
-                VStack(spacing: 0) {
-                    Spacer()
-                    Palette.woodDark.frame(height: 4)
-                    Palette.wood.frame(height: 54)
+            ZStack(alignment: .topLeading) {
+                if Stage.hasPlate {
+                    // ホームと同じ店を、窓の高さからカウンターまで切り取る。3匹はいつもの居場所で、いまの気分の動き
+                    GeometryReader { g in window(g.size.width) }
+                } else {
+                    // 店じまい後のカウンター：紙の地に、下に木の台。光のにじみは使わない
+                    RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Palette.cream)
+                    VStack(spacing: 0) {
+                        Spacer()
+                        Palette.woodDark.frame(height: 4)
+                        Palette.wood.frame(height: 54)
+                    }
+                    art.padding(.top, 52).padding(.horizontal, 12)
                 }
-                art.padding(.top, 52).padding(.horizontal, 12)
-                Bubble(text: say(st), size: 12).padding(.top, 14)
+                Bubble(text: say(st), size: 12).padding(.top, 14).padding(.leading, 16)
             }
-            .frame(height: 250)
+            .frame(height: 280)
             .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Palette.outline, lineWidth: 3))
             .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Palette.outline).offset(y: 6))
@@ -264,6 +269,26 @@ struct AwayScene: View {
                 if let seen = store.lastSeen { chip("eye", "\(seen.formatted(.dateTime.hour().minute())) に見た") }
             }
         }
+    }
+
+    /// 板の y 0.20〜0.625 を、カードの幅いっぱいに写す
+    private func window(_ width: CGFloat) -> some View {
+        let plateH = width / Stage.aspect
+        let top = plateH * 0.20
+        return ZStack(alignment: .topLeading) {
+            if let ui = Stage.image(DayPart()) {
+                Image(uiImage: ui).resizable().frame(width: width, height: plateH).offset(y: -top)
+            }
+            ForEach(Species.allCases.sorted { Stage.spot($0).foot < Stage.spot($1).foot }) { sp in
+                let s = Stage.spot(sp)
+                let h = plateH * s.height
+                ActorFigure(species: sp, loop: Act.loop(for: store.status.mood(for: sp)), height: h)
+                    .position(x: width * s.x, y: plateH * s.foot - top - h / 2)
+            }
+        }
+        .frame(width: width, alignment: .topLeading)
+        .clipped()
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder private var art: some View {

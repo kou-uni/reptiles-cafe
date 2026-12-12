@@ -104,11 +104,10 @@ struct Celebration: View {
                     ElementBadge(species: species, size: 26)
                 }
                 Group {
-                    if Bundle.main.url(forResource: "cheer-\(species.rawValue)", withExtension: "mp4") != nil {
-                        LoopVideo(name: "cheer-\(species.rawValue)")
-                    } else {
-                        Critter(species: species, mood: .comfy, size: 170, reaction: .cheer)
-                    }
+                    // ホームと同じ役者の「よろこぶ」を繰り返す。足もとを札の窓の下に
+                    ActorFigure(species: species, loop: .cheer, height: 150)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, 10)
                 }
                 .frame(height: 190)
                 .frame(maxWidth: .infinity)

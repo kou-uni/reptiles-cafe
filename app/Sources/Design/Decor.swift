@@ -71,8 +71,8 @@ struct CagePlaceholder: View {
                 // 枝と子
                 Capsule().fill(Palette.wood).frame(width: w * 0.46, height: 12)
                     .rotationEffect(.degrees(-6)).offset(x: -w * 0.04, y: h * 0.17)
-                Critter(species: species, mood: busy ? .comfy : .sleepy, size: h * 0.42)
-                    .offset(x: -w * 0.05, y: -h * 0.05)
+                ActorFigure(species: species, loop: busy ? .idle : .sleep, height: h * 0.32)
+                    .offset(x: -w * 0.05, y: -h * 0.02)
                 VStack(spacing: 6) {
                     Spacer()
                     HStack(spacing: 8) {

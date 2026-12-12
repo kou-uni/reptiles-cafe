@@ -5,14 +5,15 @@ import SwiftUI
 enum Stage {
     static let aspect: CGFloat = 9.0 / 16.0
 
-    /// 居場所。x は足もとの中心、foot は足の着く高さ、height は体の高さ（どれも板の比）
+    /// 居場所。x は足もとの中心、foot は足の着く高さ、height は体の高さ（どれも板の比）。
+    /// 測り方：docs/design/grok-pack-5.md の「居場所」
     struct Spot { var x: CGFloat; var foot: CGFloat; var height: CGFloat }
 
     static func spot(_ sp: Species) -> Spot {
         switch sp {
-        case .bearded: Spot(x: 0.30, foot: 0.595, height: 0.20)  // 左：ヒートランプの下の平たい岩
-        case .leopard: Spot(x: 0.72, foot: 0.625, height: 0.15)  // 右：コルクの隠れ家の前
-        case .crested: Spot(x: 0.72, foot: 0.385, height: 0.15)  // 右上：壁の枝
+        case .bearded: Spot(x: 0.235, foot: 0.535, height: 0.13)  // 左：ヒートランプの下の平たい岩（天板 0.525〜0.535）
+        case .leopard: Spot(x: 0.60, foot: 0.585, height: 0.10)   // 中ほど：カウンターの上、切り株の手前
+        case .crested: Spot(x: 0.76, foot: 0.33, height: 0.11)    // 右上：丸太の棚（天板 0.326）
         }
     }
 
@@ -67,23 +68,37 @@ struct CafeStage: View {
 
     private func actor(_ a: Animal, plate: CGRect, bounds: CGSize) -> some View {
         let s = Stage.spot(a.kind)
-        let h = plate.height * s.height
-        let w = h * 1.25
+        let box = Act.box(a.kind)
+        let h = plate.height * s.height          // 体の高さ
+        let w = h * box.width / box.height       // 体の幅
+        let side = h / box.height                // 動画（正方形）の一辺。体の枠がちょうど居場所に収まる大きさ
+        let clip = CGSize(width: side * (0.5 - box.midX), height: side * (0.5 - box.midY))
         let foot = CGPoint(x: plate.minX + plate.width * s.x, y: plate.minY + plate.height * s.foot)
         let on = focus == a.id
         let depth: CGFloat = s.foot < 0.5 ? 0.6 : 1.0   // 枝の子は奥なので、傾きで動く量を小さく
         return ZStack(alignment: .bottom) {
             // 足もとの影と、選んでいる印の輪
             Ellipse().fill(Palette.outline.opacity(0.25))
-                .frame(width: w * 0.62, height: h * 0.09)
-                .offset(y: h * 0.03)
-            if on { SelectRing(color: a.kind.accent).frame(width: w * 0.78, height: h * 0.16).offset(y: h * 0.07) }
-            ActorView(species: a.kind, loop: Act.loop(for: mood(a)), action: Act.once(for: reaction[a.id]) ?? .tap,
-                      trigger: hop[a.id] ?? 0) {
-                StillActor(species: a.kind, mood: mood(a), reaction: reaction[a.id], height: h)
-                    .hop(hop[a.id] ?? 0, height: h)
+                .frame(width: w * 0.7, height: h * 0.1)
+                .offset(y: h * 0.035)
+            if on { SelectRing(color: a.kind.accent).frame(width: w * 0.86, height: h * 0.18).offset(y: h * 0.08) }
+            // 動画は体の枠より大きい正方形。体の枠を居場所に合わせて、はみ出したまま重ねる
+            Color.clear.overlay {
+                ActorView(species: a.kind, loop: Act.loop(for: mood(a)), action: Act.once(for: reaction[a.id]) ?? .tap,
+                          trigger: hop[a.id] ?? 0) {
+                    if let p = Act.poster(a.kind) {
+                        Image(uiImage: p).resizable().scaledToFit()
+                    } else {
+                        StillActor(species: a.kind, mood: mood(a), reaction: reaction[a.id], height: h)
+                            .hop(hop[a.id] ?? 0, height: h)
+                            .frame(width: w, height: h)
+                            .offset(x: -clip.width, y: -clip.height)
+                    }
+                }
+                .frame(width: side, height: side)
+                .offset(clip)
+                .allowsHitTesting(false)
             }
-            .frame(width: w, height: h)
             Pop(kind: reaction[a.id], trigger: hop[a.id] ?? 0, size: h * 0.9)
                 .frame(width: w, height: h)
         }

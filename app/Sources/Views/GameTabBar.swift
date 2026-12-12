@@ -96,10 +96,11 @@ struct GameGround: View {
     var body: some View {
         let night = part == .night
         ZStack {
+            // 絵は画面に合わせて敷くだけ。scaledToFill のままだと、絵の幅が画面の幅を押し広げる
             if stage, let ui = Stage.image(part) {
-                Image(uiImage: ui).resizable().scaledToFill()
+                Color.clear.overlay { Image(uiImage: ui).resizable().scaledToFill() }.clipped()
             } else if !stage, let ui = UIImage(named: night ? "cafe-night" : "cafe-day") {
-                Image(uiImage: ui).resizable().scaledToFill()
+                Color.clear.overlay { Image(uiImage: ui).resizable().scaledToFill() }.clipped()
             } else {
                 TimelineView(.animation(minimumInterval: 1 / 20)) { tl in
                     Canvas { ctx, size in

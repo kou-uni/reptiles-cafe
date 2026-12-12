@@ -66,6 +66,14 @@ struct NakamaPage: View {
         .onAppear { tilt.start() }
         .onDisappear { tilt.stop() }
         .task {
+            #if DEBUG
+            // 試し撮り用：-poke tap|eat|relief|cheer で、選んでいる子の反応を2秒後に1回流す
+            if let p = UserDefaults.standard.string(forKey: "poke"), let id = focus {
+                try? await Task.sleep(for: .seconds(2))
+                reaction[id] = Reaction(rawValue: p)
+                hop[id, default: 0] += 1
+            }
+            #endif
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(14))
                 seed += 1
