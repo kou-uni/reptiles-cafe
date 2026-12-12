@@ -12,7 +12,7 @@ open ReptilesCafe.xcodeproj
 ```
 
 - 起動引数 `-demo` で見本の値（カメラは絵）。`-demo -cold`（寒い）、`-demo -offline`（届かない）も見られる
-- アイコンは `tools/make-icon.sh` で描き直す。とろびは Grok の絵（`art/grok/torobi.jpg`）を切り抜き、昼・夜（ダーク）・色付き用の3枚を書く。引数に出し先を渡すと、ホーム画面の大きさの見本も出る（いまの見本：[docs/design/icon-proof.jpg](../docs/design/icon-proof.jpg)）
+- アイコンは `tools/make-icon.sh` で描き直す。Grok の絵（`art/grok/`）から子を切り抜いて、顔をそのまま大きく出す。昼・夜（ダーク）・色付き用の3枚を書く。案は3つ（a＝とろび1匹・b＝おるすばんの3匹の寝顔・c＝かすれの顔のぞき）で、いまは c。ほかの案は `ICON=a tools/make-icon.sh`。引数に出し先を渡すと、3案をホーム画面の大きさに並べた見本も出る（いまの見本：[docs/design/icon-proof.jpg](../docs/design/icon-proof.jpg)）
 
 ## 決まり
 
