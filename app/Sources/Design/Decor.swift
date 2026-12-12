@@ -54,12 +54,14 @@ struct CagePlaceholder: View {
     var species: Species
     var line: String
     var busy = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
             ZStack {
                 species.tint
+                if scheme == .dark { Palette.night.opacity(0.62) }   // 夜は暗いケージ
                 // 床（ヤシガラ）
                 Ellipse().fill(Palette.wood.opacity(0.35))
                     .frame(width: w * 1.3, height: h * 0.5).offset(y: h * 0.42)

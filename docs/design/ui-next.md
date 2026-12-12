@@ -23,11 +23,43 @@
 - 1匹につき「気分の一覧」を1枚で作る（同じ絵柄のまま5つ並ぶので、ぶれにくい）
 - 置き場: `Resources/Assets.xcassets` に `critter-<種>-<気分>`、背景は `scene-<時間帯>`
 
-キャラの色は 2026-12-12 の写真に合わせた（[animals/](../../animals/) の「見た目」）。
+## 名前の気配（2026-12-12 本人の名づけ）
 
-- とろび: `a baby bearded dragon, reddish-orange body with dark brown bands across the back, beige head, small spikes on the sides of the head and a spiky beard`
-- かすれ: `a leopard gecko, pale lavender-white body densely covered with small dark brown spots including the tail, white belly, pink toes`
-- おぼろ: `a crested gecko, wide cream-colored back, brown patterned flanks and legs, pale yellow eyelash-like crests above the eyes`
+色だけでなく、名前のもとになった気配をアプリ全体の芯にする。昼は和紙と墨、夜は墨の夜。
+
+| 子 | 名前の由来 | 絵で外せないもの | アプリでの出し方 |
+|---|---|---|---|
+| とろび | とろ火。赤いが、鮮やかすぎない | くすんだ赤、背中に散る青（炎の根元の青） | 判子「火」、ゆっくり明滅する熾火と、青の混ざる火の粉 |
+| かすれ | 墨汁のかすれ | 白い体に、筆がかすれたような墨の斑、ほぼ黒の目 | 判子「墨」、一筆の円（円相）がゆっくり息をする |
+| おぼろ | ホワイトリリー（白）。模様がおぼろげ | 白が基調、溶けるようにぼやけた模様 | 判子「朧」、朧月と、前を流れるもや |
+
+実装: `app/Sources/Design/Essence.swift`（気配・判子・壁・開いた瞬間の判子3つ）。
+ぼかし・光・動きはこの気配にだけ使い、画面の面は平らなまま。
+
+### Grok のプロンプト（共通の画風を先頭に付ける）
+
+```
+Style: cool yet cute character art, sumi-e ink painting meets kawaii mascot, soft rounded chibi body, washi paper off-white background, muted restrained palette, subtle dry-brush texture, no text, no logo
+```
+
+```
+とろび: a juvenile bearded dragon, muted smoky red body like the embers of a low simmering flame (torobi), dusty-blue flecks scattered across the back like the blue base of a flame, beige head, small soft spikes and a spiky beard, not vivid, a few gentle glowing embers drifting upward
+```
+
+```
+かすれ: a leopard gecko, snow-white body with a faint lavender tint, spots like dry-brush sumi ink strokes that fade at their edges (kasure), large pure jet-black glossy eyes, white belly, pink toes, a single faded ink brush circle (enso) behind it
+```
+
+```
+おぼろ: a Lilly White crested gecko, pure white like a white lily, faint hazy cream-taupe markings blurring into the white like a hazy moon (oboro), pale lemon eyelash crests, soft drifting mist, a pale full moon behind thin mist
+```
+
+3匹を1枚に（キービジュアル）と、アイコン:
+
+```
+Key visual: the three together on a washi paper wall at night: the red ember dragon on the left with drifting embers, the white ink-spotted gecko in the middle in front of a faded ink circle, the white lily gecko on the right under a hazy moon, three small blank hanko seals in red, ink-black and pale taupe in the corner, calm, cool, cute
+App icon: one rounded square, washi off-white, the three tiny geckos peeking from a single cream teacup, ink-wash steam, muted palette, centered, no text
+```
 
 写真から絵を起こす（Grok に写真を渡す）なら、**位置情報を外してから渡す**。2026-12-12 の写真は16枚とも位置情報つき。
 iPhone の共有シートの「オプション」で位置情報を切るか、スクリーンショットを渡す

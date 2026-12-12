@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// 3匹のキャラクター。ツムツムのような丸いおもち形で、種ごとの特徴だけを足す。
+/// 3匹のキャラクター。丸いおもち形に、名前のもとになった気配を1つずつ足す（2026-12-12 本人）。
+/// とろび＝赤いのにビビッドではない、背中に青が散る「とろ火」。かすれ＝真っ黒な目と、墨がかすれたような斑点。
+/// おぼろ＝ホワイトリリーの白地に、おぼろげな模様。
 /// 画像ファイルは使わず、ぜんぶ図形で描く（どの大きさでもにじまない。アイコンも同じ絵から作る）。
 enum Species: String, CaseIterable, Identifiable {
     case bearded, leopard, crested
@@ -24,41 +26,67 @@ enum Species: String, CaseIterable, Identifiable {
 
     var body: Color {
         switch self {
-        case .bearded: Color(hex: 0xEC8B5E)   // 赤みのあるオレンジ（実物の写真から）
-        case .leopard: Color(hex: 0xF4EFF4)   // うすいラベンダーがかった白
-        case .crested: Color(hex: 0xF5E7C3)   // クリーム
+        case .bearded: Color(hex: 0xD27B64)   // とろ火の赤（くすませる）
+        case .leopard: Color(hex: 0xF6F4F6)   // 和紙の白（ほんのりラベンダー）
+        case .crested: Color(hex: 0xFCFAF5)   // 白百合
         }
     }
 
     var shade: Color {
         switch self {
-        case .bearded: Color(hex: 0xC9653F)
-        case .leopard: Color(hex: 0xD8CFDC)
-        case .crested: Color(hex: 0xC2A47C)   // 脇腹の茶色
+        case .bearded: Color(hex: 0xA95A4A)
+        case .leopard: Color(hex: 0xCFC9D3)
+        case .crested: Color(hex: 0xDCD3C2)
         }
     }
 
     var belly: Color {
         switch self {
-        case .bearded: Color(hex: 0xF7D2B5)
+        case .bearded: Color(hex: 0xF2D5C6)
         case .leopard: Color(hex: 0xFFFFFF)
-        case .crested: Color(hex: 0xFCF5E2)
+        case .crested: Color(hex: 0xFFFEFA)
         }
     }
 
     /// 背景に敷く薄い色（詳しい画面の地）
     var tint: Color {
         switch self {
-        case .bearded: Color(hex: 0xFBE3D6)
-        case .leopard: Color(hex: 0xF1EEF5)
-        case .crested: Color(hex: 0xF8F0DA)
+        case .bearded: Color(hex: 0xF4E2DA)
+        case .leopard: Color(hex: 0xEDEBEF)
+        case .crested: Color(hex: 0xF2F0E8)
+        }
+    }
+
+    /// 名前のもとになった気配（判子の一字と、ひとこと）
+    var seal: String {
+        switch self {
+        case .bearded: "火"
+        case .leopard: "墨"
+        case .crested: "朧"
+        }
+    }
+
+    var essence: String {
+        switch self {
+        case .bearded: "とろ火"
+        case .leopard: "墨のかすれ"
+        case .crested: "朧"
+        }
+    }
+
+    /// 判子の色
+    var accent: Color {
+        switch self {
+        case .bearded: Palette.ember
+        case .leopard: Palette.sumi
+        case .crested: Color(hex: 0xB9AE95)
         }
     }
 
     var eye: CGFloat {
         switch self {
         case .bearded: 0.085
-        case .leopard: 0.115
+        case .leopard: 0.13    // 真っ黒で大きな目が、かすれの魅力
         case .crested: 0.11
         }
     }
@@ -130,11 +158,13 @@ struct CritterArt: View {
         ZStack {
             tail
             backFeatures
-            Mochi().fill(species.body).frame(width: s * 0.86, height: s * 0.70).offset(at(0.5, 0.58))
+            Mochi().fill(species.body)
+                .overlay(Mochi().stroke(species.shade.opacity(0.9), lineWidth: s * 0.012))   // 白い子が和紙に溶けないよう、ふちだけ引く
+                .frame(width: s * 0.86, height: s * 0.70).offset(at(0.5, 0.58))
             Ellipse().fill(species.belly).frame(width: s * 0.50, height: s * 0.28).offset(at(0.5, 0.77))
             if species == .leopard { spots }
-            if species == .bearded { bands }
-            if species == .crested { flanks }
+            if species == .bearded { flecks }
+            if species == .crested { haze }
             feet
             face
             moodMarks
@@ -163,7 +193,7 @@ struct CritterArt: View {
         case .crested:   // 頭のふちのとさか（やわらかい丸の列）
             ForEach(0..<7, id: \.self) { i in
                 let a = Double(i) / 6 * .pi
-                Circle().fill(Color(hex: 0xEAD7A2)).frame(width: s * 0.075)
+                Circle().fill(Color(hex: 0xEFE6BC)).frame(width: s * 0.075)
                     .offset(CGSize(width: -cos(a) * s * 0.36, height: -sin(a) * s * 0.20 + s * 0.02))
             }
         case .leopard:
@@ -171,39 +201,56 @@ struct CritterArt: View {
         }
     }
 
-    /// かすれは白地に、こげ茶の細かい斑点がびっしり（実物の写真から）
+    /// かすれ：墨の斑点。濃い点のあとに、筆がかすれたような薄い点が尾を引く
     private var spots: some View {
-        let dots: [(CGFloat, CGFloat, CGFloat)] = [(0.30, 0.31, 0.05), (0.42, 0.26, 0.04), (0.55, 0.27, 0.045),
-                                                   (0.67, 0.31, 0.05), (0.78, 0.40, 0.04), (0.22, 0.42, 0.04),
-                                                   (0.36, 0.38, 0.03), (0.62, 0.38, 0.03), (0.84, 0.53, 0.035),
-                                                   (0.16, 0.57, 0.035), (0.86, 0.66, 0.03), (0.15, 0.70, 0.03),
-                                                   (0.49, 0.35, 0.025), (0.26, 0.33, 0.025)]
+        let dots: [(CGFloat, CGFloat, CGFloat, Double)] = [
+            (0.30, 0.31, 0.050, 20), (0.43, 0.26, 0.042, -10), (0.56, 0.27, 0.046, 30), (0.68, 0.31, 0.050, -25),
+            (0.78, 0.41, 0.040, 40), (0.21, 0.43, 0.042, -35), (0.37, 0.38, 0.030, 15), (0.62, 0.38, 0.032, -15),
+            (0.85, 0.54, 0.036, 55), (0.15, 0.58, 0.036, -50), (0.86, 0.67, 0.030, 60), (0.14, 0.71, 0.030, -60),
+            (0.50, 0.35, 0.026, 0)]
         return ZStack {
             ForEach(0..<dots.count, id: \.self) { i in
-                Ellipse().fill(Color(hex: 0x4E3B36).opacity(0.82))
-                    .frame(width: s * dots[i].2 * 1.2, height: s * dots[i].2).offset(at(dots[i].0, dots[i].1))
+                let (x, y, r, deg) = dots[i]
+                ZStack {
+                    Ellipse().fill(Palette.sumi.opacity(0.92)).frame(width: s * r * 1.25, height: s * r)
+                    Ellipse().fill(Palette.sumi.opacity(0.45)).frame(width: s * r * 0.7, height: s * r * 0.45)
+                        .offset(x: s * r * 0.95)
+                    Ellipse().fill(Palette.sumi.opacity(0.22)).frame(width: s * r * 0.45, height: s * r * 0.28)
+                        .offset(x: s * r * 1.55)
+                }
+                .rotationEffect(.degrees(deg))
+                .offset(at(x, y))
             }
             ForEach(0..<3, id: \.self) { i in   // しっぽの斑点
-                Circle().fill(Color(hex: 0x4E3B36).opacity(0.75))
+                Circle().fill(Palette.sumi.opacity(0.85 - Double(i) * 0.2))
                     .frame(width: s * 0.03).offset(at(0.82 + CGFloat(i) * 0.06, 0.80 - CGFloat(i) * 0.04))
             }
         }
     }
 
-    /// とろびは赤いオレンジに、背中を横切る濃い帯（実物の写真から）
-    private var bands: some View {
-        ForEach(0..<3, id: \.self) { i in
-            Capsule().fill(Color(hex: 0x6E4434).opacity(0.38))
-                .frame(width: s * (0.20 - CGFloat(abs(i - 1)) * 0.03), height: s * 0.035)
-                .offset(at(0.30 + CGFloat(i) * 0.20, 0.30 + CGFloat(abs(i - 1)) * 0.025))
+    /// とろび：背中に散る青（とろ火の根元の青）
+    private var flecks: some View {
+        let pts: [(CGFloat, CGFloat, CGFloat)] = [(0.28, 0.33, 0.034), (0.40, 0.27, 0.028), (0.55, 0.29, 0.036),
+                                                  (0.69, 0.33, 0.030), (0.34, 0.40, 0.022), (0.62, 0.41, 0.024),
+                                                  (0.78, 0.45, 0.026), (0.48, 0.36, 0.018)]
+        return ForEach(0..<pts.count, id: \.self) { i in
+            Capsule().fill(Palette.flame.opacity(0.9))
+                .frame(width: s * pts[i].2 * 1.6, height: s * pts[i].2)
+                .rotationEffect(.degrees(Double(i % 3) * 25 - 25))
+                .offset(at(pts[i].0, pts[i].1))
         }
     }
 
-    /// おぼろはクリームの背中と、茶色い脇腹（実物の写真から）
-    private var flanks: some View {
-        ForEach([0.17, 0.83], id: \.self) { x in
-            Ellipse().fill(species.shade.opacity(0.55))
-                .frame(width: s * 0.16, height: s * 0.30).offset(at(x, 0.64))
+    /// おぼろ：白地に、輪郭のはっきりしない模様（ぼかして置く）
+    private var haze: some View {
+        let pts: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [(0.19, 0.60, 0.15, 0.26), (0.81, 0.60, 0.15, 0.26),
+                                                           (0.36, 0.30, 0.12, 0.08), (0.64, 0.30, 0.12, 0.08),
+                                                           (0.50, 0.25, 0.10, 0.06)]
+        return ForEach(0..<pts.count, id: \.self) { i in
+            Ellipse().fill(Color(hex: 0xC9BCA3).opacity(i < 2 ? 0.55 : 0.35))
+                .frame(width: s * pts[i].2, height: s * pts[i].3)
+                .blur(radius: s * 0.022)
+                .offset(at(pts[i].0, pts[i].1))
         }
     }
 
@@ -224,7 +271,7 @@ struct CritterArt: View {
             ForEach([0.5 - ex, 0.5 + ex], id: \.self) { x in
                 let side: CGFloat = x < 0.5 ? -1 : 1
                 ForEach(0..<3, id: \.self) { k in
-                    Spike(down: false).fill(Color(hex: 0xE2C98E))
+                    Spike(down: false).fill(Color(hex: 0xE0CF92))
                         .frame(width: s * 0.035, height: s * 0.06)
                         .rotationEffect(.degrees(Double(side) * (10 + Double(k) * 22)))
                         .offset(at(x + side * (CGFloat(k) * 0.03 - 0.01), eyeY - species.eye * 0.75 - 0.02))
@@ -241,7 +288,7 @@ struct CritterArt: View {
         if species == .bearded {   // あごひげ
             HStack(spacing: s * 0.004) {
                 ForEach(0..<6, id: \.self) { _ in
-                    Spike().fill(Color(hex: 0xC9653F)).frame(width: s * 0.05, height: s * 0.055)
+                    Spike().fill(species.shade).frame(width: s * 0.05, height: s * 0.055)
                 }
             }
             .offset(at(0.5, eyeY + 0.185))
@@ -251,18 +298,25 @@ struct CritterArt: View {
     @ViewBuilder private var eye: some View {
         let d = s * species.eye
         if mood == .sleepy || blink {
-            Arc().stroke(Palette.ink, style: StrokeStyle(lineWidth: s * 0.022, lineCap: .round))
+            Arc().stroke(Palette.sumi, style: StrokeStyle(lineWidth: s * 0.022, lineCap: .round))
                 .frame(width: d * 0.95, height: d * 0.32)
         } else if mood == .cold {   // ぎゅっとつむる「＞＜」
-            Arc(up: true).stroke(Palette.ink, style: StrokeStyle(lineWidth: s * 0.022, lineCap: .round))
+            Arc(up: true).stroke(Palette.sumi, style: StrokeStyle(lineWidth: s * 0.022, lineCap: .round))
                 .frame(width: d * 0.9, height: d * 0.32)
         } else if mood == .unknown {
-            Circle().fill(Palette.ink).frame(width: d * 0.42)
+            Circle().fill(Palette.sumi).frame(width: d * 0.42)
         } else {
-            ZStack {
-                Ellipse().fill(Palette.ink).frame(width: d, height: d * 1.08)
-                Circle().fill(.white).frame(width: d * 0.36).offset(x: d * 0.17, y: -d * 0.2)
-                Circle().fill(.white.opacity(0.8)).frame(width: d * 0.14).offset(x: -d * 0.18, y: d * 0.2)
+            if species == .leopard {   // 真っ黒な目。光はほんの少しだけ
+                ZStack {
+                    Ellipse().fill(Palette.sumi).frame(width: d, height: d * 1.05)
+                    Circle().fill(.white.opacity(0.32)).frame(width: d * 0.16).offset(x: d * 0.2, y: -d * 0.24)
+                }
+            } else {
+                ZStack {
+                    Ellipse().fill(Palette.sumi).frame(width: d, height: d * 1.08)
+                    Circle().fill(.white).frame(width: d * 0.36).offset(x: d * 0.17, y: -d * 0.2)
+                    Circle().fill(.white.opacity(0.8)).frame(width: d * 0.14).offset(x: -d * 0.18, y: d * 0.2)
+                }
             }
         }
     }
@@ -271,15 +325,15 @@ struct CritterArt: View {
         let w = s * (species == .leopard ? 0.11 : 0.07)
         if species == .leopard && mood != .cold {   // レオパはいつも笑っている「ω」
             HStack(spacing: 0) {
-                Arc().stroke(Palette.ink, style: StrokeStyle(lineWidth: s * 0.016, lineCap: .round))
+                Arc().stroke(Palette.sumi, style: StrokeStyle(lineWidth: s * 0.016, lineCap: .round))
                     .frame(width: w / 2, height: s * 0.02)
-                Arc().stroke(Palette.ink, style: StrokeStyle(lineWidth: s * 0.016, lineCap: .round))
+                Arc().stroke(Palette.sumi, style: StrokeStyle(lineWidth: s * 0.016, lineCap: .round))
                     .frame(width: w / 2, height: s * 0.02)
             }
         } else if mood == .cold || mood == .unknown {
-            Capsule().fill(Palette.ink).frame(width: w * 0.55, height: s * 0.016)
+            Capsule().fill(Palette.sumi).frame(width: w * 0.55, height: s * 0.016)
         } else {
-            Arc().stroke(Palette.ink, style: StrokeStyle(lineWidth: s * 0.016, lineCap: .round))
+            Arc().stroke(Palette.sumi, style: StrokeStyle(lineWidth: s * 0.016, lineCap: .round))
                 .frame(width: w, height: s * 0.025)
         }
     }

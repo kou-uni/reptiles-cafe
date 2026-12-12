@@ -6,18 +6,19 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var picked: Animal?
     @State private var settings = false
+    @State private var opening = HomeView.opensWithRitual
+    @State private var leftAt: Date?
 
     var body: some View {
         let part = DayPart()
         ZStack(alignment: .bottom) {
-            part.wall.ignoresSafeArea()
-            WallDecor()
+            WashiWall(part: part)
             ScrollViewReader { reader in
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     TopBar(part: part) { settings = true }
                     Hero()
-                    Shelf { picked = $0 }
+                    EssenceRow { picked = $0 }
                     CameraSection().id("camera")
                     TempPanel().id("temp")
                     AirconPanel()
@@ -50,7 +51,13 @@ struct HomeView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .overlay { if opening { Opening { opening = false }.transition(.identity) } }
+        .preferredColorScheme(part.scheme)
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: store.toast)
+        .onChange(of: scenePhase) { _, phase in   // 3時間以上あけて戻ったときだけ、もう一度判子を押す
+            if phase == .background { leftAt = .now }
+            if phase == .active, let t = leftAt, Date.now.timeIntervalSince(t) > 3 * 3600 { opening = true }
+        }
         .task(id: scenePhase == .active) {
             guard scenePhase == .active else { return }
             while !Task.isCancelled {
@@ -61,21 +68,13 @@ struct HomeView: View {
         .sheet(item: $picked) { AnimalSheet(animal: $0) }
         .sheet(isPresented: $settings) { SettingsSheet() }
     }
-}
 
-/// 壁の隅の葉（平らな色。少しだけ濃い同系色）
-private struct WallDecor: View {
-    var body: some View {
-        GeometryReader { g in
-            LeafSpray(color: Palette.ink.opacity(0.045), size: 230)
-                .rotationEffect(.degrees(200))
-                .position(x: g.size.width - 30, y: 40)
-            LeafSpray(color: Palette.ink.opacity(0.035), size: 260)
-                .rotationEffect(.degrees(20))
-                .position(x: 10, y: g.size.height - 60)
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
+    private static var opensWithRitual: Bool {
+        #if DEBUG
+        return !ProcessInfo.processInfo.arguments.contains("-noopen")
+        #else
+        return true
+        #endif
     }
 }
 
@@ -86,17 +85,20 @@ private struct TopBar: View {
 
     var body: some View {
         HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text("Reptiles").font(Fonts.label(19, .heavy))
-                    Text("Cafe").font(Fonts.label(19, .heavy)).foregroundStyle(Palette.woodDark)
+            VStack(alignment: .leading, spacing: 5) {
+                Text("REPTILES CAFE").font(Fonts.label(11, .heavy)).tracking(4).foregroundStyle(Palette.inkSoft)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(part.greeting).font(Fonts.mincho(21)).foregroundStyle(Palette.ink)
+                    if let seen = store.lastSeen {
+                        Text("\(seen.formatted(.dateTime.hour().minute())) に のぞいた")
+                            .font(Fonts.maru(11)).foregroundStyle(Palette.inkSoft)
+                    }
                 }
-                Text(subtitle).font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft)
             }
             Spacer()
             Button(action: openSettings) {
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 17, weight: .semibold))
+                Image(systemName: "gearshape")
+                    .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(Palette.ink)
                     .frame(width: 44, height: 44)
                     .glassCircle()
@@ -108,10 +110,6 @@ private struct TopBar: View {
         .padding(.top, 6)
     }
 
-    private var subtitle: String {
-        guard let seen = store.lastSeen else { return part.greeting }
-        return "\(part.greeting) · \(seen.formatted(.dateTime.hour().minute())) に のぞいた"
-    }
 }
 
 /// 見出しと大きな数字。数字が主役
@@ -123,12 +121,12 @@ private struct Hero: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Circle().fill(dot(st)).frame(width: 10, height: 10)
-                Text(st.headline).font(Fonts.maru(22)).foregroundStyle(Palette.ink)
+                Text(st.headline).font(Fonts.mincho(20)).foregroundStyle(Palette.ink)
             }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(tempText).font(Fonts.number(104)).foregroundStyle(Palette.ink)
+                Text(tempText).font(Fonts.display(108)).foregroundStyle(Palette.ink).tracking(-3)
                     .contentTransition(.numericText())
-                Text("℃").font(Fonts.label(30, .heavy)).foregroundStyle(Palette.inkSoft)
+                Text("℃").font(Fonts.display(30)).foregroundStyle(Palette.inkSoft)
             }
             .opacity(st.dimmed ? 0.35 : 1)
             .animation(.snappy, value: tempText)
@@ -193,42 +191,25 @@ private struct Hero: View {
     }
 }
 
-/// 枝の上の3匹。タップで最近の記録
-private struct Shelf: View {
+/// 3匹の札。それぞれの気配（とろ火・墨のかすれ・朧月）の前に座っている。タップで最近の記録
+private struct EssenceRow: View {
     @Environment(Store.self) private var store
     var open: (Animal) -> Void
     @State private var hop: String?
 
     var body: some View {
         let mood = store.status.mood
-        VStack(spacing: 0) {
-            HStack(alignment: .bottom, spacing: 0) {
-                ForEach(members) { a in
-                    Button {
-                        hop = a.id
-                        open(a)
-                    } label: {
-                        Critter(species: a.kind, mood: mood, size: 92)
-                            .offset(y: hop == a.id ? -10 : 0)
-                            .animation(.spring(response: 0.28, dampingFraction: 0.45), value: hop)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(SquishStyle())
-                    .accessibilityLabel("\(a.name)の記録")
+        HStack(spacing: 10) {
+            ForEach(members) { a in
+                Button {
+                    hop = a.id
+                    open(a)
+                } label: {
+                    EssenceTile(animal: a, mood: mood, hopping: hop == a.id)
                 }
+                .buttonStyle(SquishStyle())
+                .accessibilityLabel("\(a.name)（\(a.kind.essence)）の記録。\(feedLine(a))")
             }
-            .padding(.bottom, -14)
-            GeometryReader { g in Branch(width: g.size.width) }.frame(height: 20)
-            HStack(alignment: .top, spacing: 0) {
-                ForEach(members) { a in
-                    VStack(spacing: 2) {
-                        Text(a.name).font(Fonts.maru(15)).foregroundStyle(Palette.ink)
-                        Text(feedLine(a)).font(Fonts.maru(11)).foregroundStyle(Palette.inkSoft)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .padding(.top, 8)
         }
         .onChange(of: hop) { _, v in
             guard v != nil else { return }
@@ -244,10 +225,74 @@ private struct Shelf: View {
                 ?? Animal(id: sp.rawValue, name: sp.fallbackName, species: sp.kind, recent: [])
         }
     }
+}
 
-    private func feedLine(_ a: Animal) -> String {
-        guard let f = a.lastFeed else { return "ごはん —" }
-        return "ごはん \(f.dayLabel)"
+private func feedLine(_ a: Animal) -> String {
+    guard let f = a.lastFeed else { return "ごはん —" }
+    return "ごはん \(f.dayLabel)"
+}
+
+private struct EssenceTile: View {
+    var animal: Animal
+    var mood: Mood
+    var hopping: Bool
+
+    var body: some View {
+        let sp = animal.kind
+        VStack(spacing: 0) {
+            HStack(alignment: .top) {
+                VerticalName(text: animal.name)
+                Spacer(minLength: 0)
+                Seal(species: sp, size: 20)
+            }
+            Spacer(minLength: 0)
+            VStack(spacing: 1) {
+                Text(sp.essence).font(Fonts.mincho(10)).foregroundStyle(Palette.inkSoft)
+                Text(feedLine(animal)).font(Fonts.maru(11)).foregroundStyle(Palette.ink.opacity(0.8))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+        }
+        .padding(.horizontal, 10).padding(.vertical, 11)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(height: 200)
+        .background {   // 気配と本体は背景に置く（札の幅を押し広げない）
+            ZStack {
+                TileFill(species: sp)
+                Aura(species: sp, size: 132).offset(y: 6)
+                Critter(species: sp, mood: mood, size: 82)
+                    .offset(y: hopping ? 6 : 16)
+                    .animation(.spring(response: 0.28, dampingFraction: 0.45), value: hopping)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Palette.ink.opacity(0.06), lineWidth: 1))
+    }
+}
+
+/// 札の地。昼はそれぞれの色をうすく敷いた和紙、夜は墨の夜にうっすら
+private struct TileFill: View {
+    var species: Species
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        if scheme == .dark {
+            Color.white.opacity(0.045)
+        } else {
+            species.tint.opacity(0.75)
+        }
+    }
+}
+
+/// 縦書きの名前（明朝）
+private struct VerticalName: View {
+    var text: String
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(text.enumerated()), id: \.offset) { _, ch in
+                Text(String(ch)).font(Fonts.mincho(17)).foregroundStyle(Palette.ink)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

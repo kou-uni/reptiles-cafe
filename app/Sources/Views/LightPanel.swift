@@ -5,6 +5,7 @@ import SwiftUI
 /// つけたらそのまま上のカメラへ送れるように「カメラで見る」を出す
 struct LightPanel: View {
     @Environment(Store.self) private var store
+    @Environment(\.colorScheme) private var scheme
     var look: () -> Void
 
     var body: some View {
@@ -20,8 +21,8 @@ struct LightPanel: View {
 
             HStack(spacing: 14) {
                 ZStack {
-                    Circle().fill(on ? Palette.home : Palette.paper)
-                        .shadow(color: on ? Palette.home.opacity(0.9) : .clear, radius: 16)
+                    Circle().fill(on ? Palette.lamp : Palette.paper)
+                        .shadow(color: on ? Palette.lamp.opacity(0.9) : .clear, radius: 16)
                     Image(systemName: on ? "lightbulb.max.fill" : "lightbulb")
                         .font(.system(size: 22, weight: .bold))
                         .foregroundStyle(on ? Palette.woodDark : Palette.inkSoft)
@@ -47,8 +48,9 @@ struct LightPanel: View {
                 Spacer(minLength: 0)
             }
             .padding(12)
-            .background((on ? Palette.home : Palette.paper).opacity(0.6),
+            .background((on ? Palette.lamp : Palette.paper).opacity(0.6),
                         in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .environment(\.colorScheme, on ? .light : scheme)   // 灯りの地の上は、夜でも墨の字
             .animation(.snappy, value: on)
 
             HStack(spacing: 10) {
@@ -56,7 +58,7 @@ struct LightPanel: View {
                     button("カメラで見る", "eye.fill", Palette.dusk, action: look)
                     button("消す", "lightbulb.slash.fill", Palette.paper) { Task { await store.light("off") } }
                 } else {
-                    button("つけて様子を見る", "lightbulb.max.fill", Palette.home) {
+                    button("つけて様子を見る", "lightbulb.max.fill", Palette.lamp, ink: Palette.sumi) {
                         Task {
                             await store.light("on")
                             if store.env?.light?.on == true { look() }
@@ -81,13 +83,13 @@ struct LightPanel: View {
         return s >= 60 ? "\(s / 60)分\(String(format: "%02d", s % 60))秒" : "\(s)秒"
     }
 
-    private func button(_ title: String, _ icon: String, _ fill: Color, action: @escaping () -> Void) -> some View {
+    private func button(_ title: String, _ icon: String, _ fill: Color, ink: Color = Palette.ink, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: icon).font(.system(size: 14, weight: .bold))
                 Text(title).font(Fonts.maru(15))
             }
-            .foregroundStyle(Palette.ink)
+            .foregroundStyle(ink)   // 灯りの色は昼夜とも明るいので、字は墨で
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(fill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
