@@ -1,7 +1,8 @@
 import Charts
 import SwiftUI
 
-/// 温度と湿度。表は「この24時間」、タイトルをタップするとカードがめくれて裏が「過去の日」（2026-12-12 本人）。
+/// 温度と湿度。表は「この24時間」、タイルのどこをタップしてもめくれて裏が「過去の日」。
+/// 温度／湿度は左右スワイプで切り替える（上の札は指が届かない。2026-12-12 本人）。
 /// 温度にはちょうどいい幅（20〜26℃）を帯で敷く。湿度は部屋の値なので帯は敷かない（ケージごとの目安は未確認）
 struct TempPanel: View {
     @Environment(Store.self) private var store
@@ -15,6 +16,18 @@ struct TempPanel: View {
         ZStack {
             front.modifier(FlipFace(angle: flipped ? 180 : 0))
             back.modifier(FlipFace(angle: flipped ? 0 : -180))
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { flip(!flipped) }   // 中のボタン（前後の日・温度／湿度）はボタンが先に取る
+        // 縦のスクロールを止めないよう、横に大きく払ったときだけ拾う
+        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { v in
+            let dx = v.translation.width, dy = v.translation.height
+            guard abs(dx) > 44, abs(dx) > abs(dy) * 1.6 else { return }
+            withAnimation(.snappy) { metric = metric == .temp ? .humid : .temp }
+        })
+        .accessibilityAction(named: flipped ? "この24時間にもどる" : "過去の日を見る") { flip(!flipped) }
+        .accessibilityAction(named: metric == .temp ? "湿度にする" : "温度にする") {
+            metric = metric == .temp ? .humid : .temp
         }
         .animation(.spring(response: 0.6, dampingFraction: 0.8), value: flipped)
         .sensoryFeedback(.impact(weight: .light), trigger: flipped)
@@ -36,20 +49,14 @@ struct TempPanel: View {
         let span = pts.first.map { $0.at...(pts.last?.at ?? $0.at) }
         return Face {
             HStack(alignment: .center) {
-                Button { flip(true) } label: {
-                    HStack(spacing: 8) {
-                        SectionTitle(text: "この24時間")
-                        FlipHint(text: "過去", icon: "clock.arrow.circlepath")
-                    }
-                }
-                .buttonStyle(SquishStyle())
-                .accessibilityHint("タップすると過去の日が見られます")
+                SectionTitle(text: "この24時間")
                 Spacer()
                 MetricToggle(metric: $metric)
             }
             plot(pts, events: span.map { s in env?.events?.filter { s.contains($0.at) } ?? [] } ?? [],
                  comfort: (env?.comfortLow ?? 20, env?.comfortHigh ?? 26), domain: nil, empty: "まだ線が引けるほど 届いていません")
             extremes(low: metric == .temp ? env?.low : env?.humidLow, high: metric == .temp ? env?.high : env?.humidHigh)
+            TileHint(tap: "タップで過去の日")
         }
     }
 
@@ -62,8 +69,7 @@ struct TempPanel: View {
         let start = days.indices.contains(i) ? Self.date(days[i]) : nil
         return Face {
             HStack(alignment: .center) {
-                Button { flip(false) } label: { FlipHint(text: "この24時間", icon: "chevron.left") }
-                    .buttonStyle(SquishStyle())
+                SectionTitle(text: "過去の日")
                 Spacer()
                 MetricToggle(metric: $metric)
             }
@@ -84,6 +90,7 @@ struct TempPanel: View {
                  empty: loading ? "めくっています…" : "この日の線は ありません")
                 .opacity(loading ? 0.4 : 1)
             extremes(low: metric == .temp ? day?.low : day?.humidLow, high: metric == .temp ? day?.high : day?.humidHigh)
+            TileHint(tap: "タップで この24時間へ")
         }
     }
 
@@ -310,19 +317,29 @@ private struct MetricToggle: View {
     }
 }
 
-/// めくれることを知らせる小さな札
-private struct FlipHint: View {
-    let text: String
-    let icon: String
+/// タイルの下に出す操作の案内（親指の届く位置）
+private struct TileHint: View {
+    let tap: String
 
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon).font(.system(size: 11, weight: .heavy))
-            Text(text).font(Fonts.maru(11))
+        HStack(spacing: 14) {
+            Label(tap, systemImage: "hand.tap")
+            Label("左右で 温度／湿度", systemImage: "arrow.left.and.right")
         }
-        .foregroundStyle(Palette.ink)
-        .padding(.horizontal, 9).padding(.vertical, 5)
-        .background(Palette.home.opacity(0.9), in: Capsule())
+        .font(Fonts.maru(11))
+        .foregroundStyle(Palette.inkSoft)
+        .labelStyle(TightLabel())
+        .frame(maxWidth: .infinity)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct TightLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            configuration.icon.font(.system(size: 11, weight: .bold))
+            configuration.title
+        }
     }
 }
 
