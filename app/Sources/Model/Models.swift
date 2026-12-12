@@ -18,6 +18,7 @@ struct EnvPayload: Codable, Equatable {
     var humidHigh: Mark?
     var days: [String]?           // 記録がある日（古い順）
     var events: [AirconEvent]?    // 送った命令（直近7日、新しい順）
+    var light: LightInfo?         // 部屋の照明（夜に様子を見るあいだだけ）
 
     var setpointBounds: ClosedRange<Int> {
         let r = setpointRange ?? [20, 26]
@@ -41,6 +42,24 @@ struct EnvPayload: Codable, Equatable {
     /// グラフの点（時刻・温度）
     var points: [TempPoint] { TempPoint.from(series) }
     var humidPoints: [TempPoint] { TempPoint.from(humidSeries ?? []) }
+}
+
+/// 部屋の照明。つけたら決まった分数で母艦が自動で消す。赤外線なので「送った命令」しか分からない
+struct LightInfo: Codable, Equatable {
+    var ready: Bool               // 照明の ID が Mac に置いてあるか
+    var on: Bool
+    var since: Double?
+    var by: String?
+    var offAt: Double?
+    var autoOffMinutes: Int
+
+    var offDate: Date? { offAt.map { Date(timeIntervalSince1970: $0) } }
+}
+
+struct LightReply: Codable {
+    var ok: Bool
+    var message: String
+    var light: LightInfo
 }
 
 /// 過去の1日（/day/2026-12-11.json）

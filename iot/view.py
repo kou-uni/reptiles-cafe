@@ -33,7 +33,9 @@ def config():
     if isinstance(cams, str):
         cams = [{"name": cams}] if cams else []
     view["cameras"] = [{"name": c.get("name", ""), "kind": c.get("kind", "mac"),
-                        "label": c.get("label") or f"カメラ {i + 1}"} for i, c in enumerate(cams)]
+                        "label": c.get("label") or f"カメラ {i + 1}",
+                        **({"interval": float(c.get("interval", 5))} if c.get("kind") == "stackchan" else {})}
+                       for i, c in enumerate(cams)]
     ac = doc.get("aircon", {})
     view.update(setpoint=ac.get("setpoint"), comfort=[ac.get("on_below", 20.0), ac.get("off_above", 26.0)])
     return view
@@ -290,14 +292,14 @@ class Camera:
 class StackchanCamera:
     """スタックチャンのカメラ（2026-12-12 本人「stackchanのカメラから見えるようにして」）。
 
-    見ている人がいる間だけ take_photo を回す（実測 0.7〜1.5 秒に1枚）。首は動かさない。
+    見ている人がいる間だけ take_photo を回す（既定5秒に1枚。12/12 本人「５秒に１枚でいいです」）。首は動かさない。
     写真は gateway のメモリに数秒だけ置かれ、ここで1回だけ受け取って捨てる。ディスクには書かない。
     gateway が「ファイルに保存した」と返してきたら（mem:// でなければ）受け取らずに止める。
     """
 
     CAPTURE = "http://127.0.0.1:8776/capture/"
 
-    def __init__(self, interval=0.5, idle=5.0):
+    def __init__(self, interval=5.0, idle=5.0):
         self.name, self.interval, self.idle = "stackchan", interval, idle
         self.cond = threading.Condition()
         self.frame, self.seq, self.viewers, self.error, self.left = None, 0, 0, "", 0.0
@@ -353,12 +355,13 @@ class StackchanCamera:
                     self.cond.notify_all()
                 await asyncio.sleep(max(0.0, self.interval - (time.monotonic() - t0)))
 
-    frames = Camera.frames
+    def frames(self, timeout=None):
+        return Camera.frames(self, timeout or self.interval + 10)
 
 
 def make_camera(c, cfg):
     if c["kind"] == "stackchan":
-        return StackchanCamera()
+        return StackchanCamera(interval=c.get("interval", 5.0))
     return Camera(c["name"], cfg["fps"], cfg["width"])
 
 
@@ -387,6 +390,28 @@ def aircon_run(cmd, setpoint=None):
     return aircon.run(cmd, setpoint=setpoint, by="app")
 
 
+def light_mod():
+    sys.path.insert(0, str(HERE))
+    import light
+    return light
+
+
+def light_watch(interval=30):
+    """つけた照明を、決めた時刻に消す。見る口が落ちて立ち直っても、時刻は状態にあるので消し忘れない"""
+    def loop():
+        while True:
+            try:
+                lt = light_mod()
+                if lt.due():
+                    with AIRCON_LOCK:
+                        ok, msg = lt.run("off", by="auto")
+                    print("light auto-off:", msg, flush=True)
+            except Exception as e:   # 見張りは止めない
+                print("light watch:", type(e).__name__, e, flush=True)
+            time.sleep(interval)
+    threading.Thread(target=loop, daemon=True).start()
+
+
 def make_handler(cfg, cameras):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -407,7 +432,7 @@ def make_handler(cfg, cameras):
             if path == "/":
                 return self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             if path == "/env.json":
-                body = dict(env_payload(cfg), cameras=[
+                body = dict(env_payload(cfg), light=light_mod().payload(), cameras=[
                     {"id": i, "label": c["label"], "live": cam.running(), "error": cam.error}
                     for i, (c, cam) in enumerate(zip(cfg["cameras"], cameras))])
                 return self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
@@ -430,6 +455,8 @@ def make_handler(cfg, cameras):
             """エアコンを手で：{"cmd": "heat"|"off"}。判断と送信は aircon.py（26℃超なら暖房は断る）"""
             if not in_tailnet(self.client_address[0]):
                 return self.send(403, b"tailnet only", "text/plain")
+            if self.path.split("?")[0] == "/light":
+                return self.light()
             if self.path.split("?")[0] != "/aircon":
                 return self.send(404, b"not found", "text/plain")
             try:
@@ -447,6 +474,22 @@ def make_handler(cfg, cameras):
             env = env_payload(cfg)
             body = {"ok": not (msg or "").startswith("⚠️"), "message": msg or "", "aircon": env["aircon"],
                     "setpoint": env["setpoint"]}
+            self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
+
+        def light(self):
+            """照明を手で：{"cmd": "on"|"off"}。つけたら auto_off_minutes 分で自動で消える"""
+            try:
+                n = min(int(self.headers.get("Content-Length") or 0), 1024)
+                cmd = json.loads(self.rfile.read(n) or b"{}").get("cmd")
+            except (ValueError, TypeError, AttributeError):
+                cmd = None
+            if cmd not in ("on", "off"):
+                return self.send(400, json.dumps({"ok": False, "message": "cmd は on か off"}).encode(),
+                                 "application/json")
+            lt = light_mod()
+            with AIRCON_LOCK:
+                ok, msg = lt.run(cmd, by="app")
+            body = {"ok": ok, "message": msg, "light": lt.payload()}
             self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
 
         def stream(self, camera):
@@ -473,6 +516,7 @@ def serve():
         sys.exit("tailnet の住所が見つかりません（Tailscale が切れている）")
     cameras = [make_camera(c, cfg) for c in cfg["cameras"]]
     srv = ThreadingHTTPServer((ip, cfg["port"]), make_handler(cfg, cameras))
+    light_watch()
     srv.daemon_threads = True
     print(f"http://{ip}:{cfg['port']}/", flush=True)
     srv.serve_forever()

@@ -62,6 +62,12 @@ stale_minutes = 15         # 温度がこの時間届かなければ「見張れ
 dry_run = false            # 2026-12-12 本番。Hub 2 にエアコンを登録し、鍵を入れ、リモコン一覧が取れた（本人の端末で確認）
 device_id_file = "~/.config/reptiles/aircon-id"   # 登録したエアコンの ID（1行）。switchbot.py --remotes で探す
 
+[light]                    # 部屋の照明（iot/light.py）。夜に様子を見るあいだだけ。つけたら自動で消す
+device_id_file = "~/.config/reptiles/light-id"   # 照明の ID（1行）。switchbot.py --remotes で探して --save で置く
+auto_off_minutes = 10      # つけっぱなしにしない（爬虫類の夜を明るくしない）
+on_command = "turnOn"      # 赤外線の「照明」リモコンの命令。カスタムのボタンなら名前を変える
+off_command = "turnOff"
+
 [view]                     # 見る口（iot/view.py）。iPhone のアプリと Safari から、tailnet の中だけで見る
 port = 8831
 fps = 5                    # 見守りには十分。軽くするため
@@ -73,7 +79,8 @@ stale_minutes = 15         # これより古い温度は「届いていない」
 name = "Insta360 Link 2C"
 label = "カメラ 1"
 
-# スタックチャンの目（640x480、1秒に1枚くらい）。Dell WB7022 は 12/12 に外した（どの方法でも 0 枚）
+# スタックチャンの目（640x480、interval 秒に1枚。12/12 本人「５秒に１枚でいいです」）。Dell WB7022 は 12/12 に外した（どの方法でも 0 枚）
 [[view.camera]]
 kind = "stackchan"
 label = "スタックチャン"
+interval = 5

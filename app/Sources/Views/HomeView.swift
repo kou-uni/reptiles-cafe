@@ -18,9 +18,10 @@ struct HomeView: View {
                     TopBar(part: part) { settings = true }
                     Hero()
                     Shelf { picked = $0 }
-                    CameraSection()
+                    CameraSection().id("camera")
                     TempPanel().id("temp")
                     AirconPanel()
+                    LightPanel { withAnimation(.smooth(duration: 0.6)) { reader.scrollTo("camera", anchor: .top) } }
                     Footnote().id("bottom")
                 }
                 .padding(.horizontal, 20)

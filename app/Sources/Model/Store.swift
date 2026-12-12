@@ -135,6 +135,36 @@ final class Store {
         }
     }
 
+    // MARK: 照明
+
+    /// on / off を送る。つけたら母艦が auto_off_minutes 分で自動で消す
+    func light(_ cmd: String) async {
+        sending = true
+        defer { sending = false }
+        if demo {
+            try? await Task.sleep(for: .milliseconds(600))
+            let m = env?.light?.autoOffMinutes ?? 10
+            env?.light?.on = cmd == "on"
+            env?.light?.offAt = cmd == "on" ? Date.now.addingTimeInterval(Double(m) * 60).timeIntervalSince1970 : nil
+            show(cmd == "on" ? "照明をつけました。\(m)分で自動で消えます" : "照明を消しました")
+            return
+        }
+        guard let base = baseURL else { return }
+        var req = URLRequest(url: base.appending(path: "light"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONEncoder().encode(["cmd": cmd])
+        req.timeoutInterval = 20
+        do {
+            let (data, _) = try await session.data(for: req)
+            let r = try Self.decoder.decode(LightReply.self, from: data)
+            env?.light = r.light
+            show(r.message)
+        } catch {
+            show("Mac に とどきませんでした")
+        }
+    }
+
     func show(_ message: String) {
         toast = message
         Task {

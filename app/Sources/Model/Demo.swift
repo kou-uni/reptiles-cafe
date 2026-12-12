@@ -36,7 +36,10 @@ enum Demo {
             humidSeries: humid, humidLow: .init(temp: 47.9, at: "14:20"), humidHigh: .init(temp: 56.3, at: "03:10"),
             days: (0...3).reversed().map(today),
             events: [ev(2 * 3600, "off", "app"), ev(7 * 3600, "heat", "auto", 22), ev(30 * 3600, "off", "auto"),
-                     ev(36 * 3600, "heat", "hand", 23)])
+                     ev(36 * 3600, "heat", "hand", 23)],
+            light: .init(ready: true, on: ProcessInfo.processInfo.arguments.contains("-lighton"), since: nil, by: "app",
+                         offAt: ProcessInfo.processInfo.arguments.contains("-lighton") ? now.addingTimeInterval(7 * 60 + 20).timeIntervalSince1970 : nil,
+                         autoOffMinutes: 10))
     }
 
     static func day(_ date: String) -> DayPayload {

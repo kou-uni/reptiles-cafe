@@ -94,7 +94,7 @@ def test_config_reads_camera_list_and_old_single_form(tmp_path, monkeypatch):
     monkeypatch.setattr(view, "HERE", tmp_path)
     assert view.config()["cameras"] == [{"name": "A", "kind": "mac", "label": "ひだり"},
                                         {"name": "B", "kind": "mac", "label": "カメラ 2"},
-                                        {"name": "", "kind": "stackchan", "label": "スタックチャン"}]
+                                        {"name": "", "kind": "stackchan", "label": "スタックチャン", "interval": 5.0}]
     (tmp_path / "cages.toml").write_text('[view]\ncamera = "A"\n', encoding="utf-8")
     assert view.config()["cameras"] == [{"name": "A", "kind": "mac", "label": "カメラ 1"}]
     (tmp_path / "cages.toml").write_text('[view]\n', encoding="utf-8")
@@ -174,3 +174,22 @@ def test_day_payload_has_humidity_and_that_days_events(tmp_path):
     assert out["low"] == {"temp": 21.0, "at": "08:00"} and out["humid_low"] == {"temp": 40.0, "at": "20:00"}
     assert [e["t"] for e in out["events"]] == [int(day0 + 9 * 3600)]
     assert view.days(tmp_path) == ["2026-12-11"]
+
+
+def test_light_turns_off_by_itself_and_needs_an_id(tmp_path):
+    sys.path.insert(0, str(pathlib.Path(view.__file__).parent))
+    import light
+    st = tmp_path / "light.json"
+    cfg = {"device_id_file": str(tmp_path / "none"), "auto_off_minutes": 10, "on_command": "turnOn", "off_command": "turnOff"}
+    sent = []
+    ok, msg = light.run("on", now=1000, cfg=cfg, sender=lambda d, c, f: sent.append(c), path=st)
+    assert not ok and "登録" in msg and sent == []
+    (tmp_path / "id").write_text("ABC\n")
+    cfg["device_id_file"] = str(tmp_path / "id")
+    ok, msg = light.run("on", now=1000, by="app", cfg=cfg, sender=lambda d, c, f: sent.append((d, c)), path=st)
+    assert ok and sent == [("ABC", "on")]
+    assert not light.due(now=1000 + 599, path=st) and light.due(now=1000 + 600, path=st)
+    p = light.payload(now=1100, cfg=cfg, path=st)
+    assert p["on"] and p["off_at"] == 1600 and p["by"] == "app" and p["ready"]
+    light.run("off", now=1200, by="auto", cfg=cfg, sender=lambda d, c, f: sent.append((d, c)), path=st)
+    assert not light.due(now=9999, path=st) and light.payload(cfg=cfg, path=st)["off_at"] is None

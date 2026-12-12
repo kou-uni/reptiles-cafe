@@ -78,7 +78,7 @@ python3 iot/view.py install     # 常駐（launchd）。外すのは uninstall
 ```
 
 - カメラは `cages.toml` の `[[view.camera]]` に並べる（名前は `ffmpeg -f avfoundation -list_devices true -i ""`）
-- スタックチャンの目も並べられる（`kind = "stackchan"`）。見ている間だけ gateway の take_photo を回す（1秒に1枚くらい）。首は動かさない。
+- スタックチャンの目も並べられる（`kind = "stackchan"`）。見ている間だけ gateway の take_photo を回す（既定5秒に1枚。`interval` で変える）。首は動かさない。
   写真は gateway のメモリに数秒だけ置かれ、`127.0.0.1:8776/capture/<id>` から1回だけ受け取る。gateway がファイルに保存して返してきたら受け取らずに止める
 - 口：`/env.json`（温度と湿度の24時間の線・エアコンの最後の命令と送った記録・記録がある日・カメラの一覧）、`/day/<YYYY-MM-DD>.json`（過去の1日）、`/animals.json`、`/cam/<n>.mjpg`、`POST /aircon`
 - エアコンの記録は `~/.local/state/reptiles/aircon-events.jsonl`（誰が送ったか：auto＝母艦の自動／app＝アプリ／hand＝Slack・端末）。
