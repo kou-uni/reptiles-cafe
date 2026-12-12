@@ -29,6 +29,8 @@ targets:
         UIApplicationSupportsIndirectInputEvents: true
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true   # 母艦の口は tailnet の中の http。外には出ていない
+    scheme:
+      testTargets: [ReptilesCafeUITests]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.uni.reptiles.cafe
@@ -36,3 +38,15 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: NO
+  # 人が使う順に押して撮る（xcodebuild test。撮った絵は TEST_RUNNER_SHOTS のフォルダへ）
+  ReptilesCafeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: ReptilesCafe
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.uni.reptiles.cafe.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: ReptilesCafe

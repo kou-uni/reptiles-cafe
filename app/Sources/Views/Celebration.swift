@@ -168,5 +168,22 @@ struct LoopVideo: UIViewRepresentable {
     final class PlayerView: UIView {
         override static var layerClass: AnyClass { AVPlayerLayer.self }
         var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+        private var back: NSObjectProtocol?
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            backgroundColor = .clear
+            // アプリに戻ったら続きから流す（裏に回ると止まる）
+            back = NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil,
+                                                          queue: .main) { [weak self] _ in self?.playerLayer.player?.play() }
+        }
+        required init?(coder: NSCoder) { fatalError() }
+        deinit { if let back { NotificationCenter.default.removeObserver(back) } }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil { playerLayer.player?.play() }
+        }
     }
 }

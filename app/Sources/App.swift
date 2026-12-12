@@ -5,7 +5,11 @@ import CoreText
 struct ReptilesCafeApp: App {
     @State private var store = Store()
 
-    init() { FontBook.registerBundled(); Sfx.preload() }
+    init() {
+        FontBook.registerBundled()
+        // 効果音の読み込み（0.15秒ほど）は裏で。最初の画面を待たせない（鳴らす側は鍵で待つ）
+        DispatchQueue.global(qos: .userInitiated).async { Sfx.preload() }
+    }
 
     var body: some Scene {
         WindowGroup {

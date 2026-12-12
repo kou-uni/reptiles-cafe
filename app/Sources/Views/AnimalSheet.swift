@@ -43,7 +43,6 @@ struct AnimalSheet: View {
         .animation(.spring(duration: 0.4, bounce: 0.25), value: undoLine)
         .sensoryFeedback(.impact(weight: .light), trigger: tick)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: soft)
-        .sensoryFeedback(.selection, trigger: pets)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationBackground { SheetFill(species: sp) }
@@ -78,6 +77,7 @@ struct AnimalSheet: View {
                 .offset(y: 112 - 95)
                 .contentShape(Rectangle())
                 .onTapGesture {
+                    Haptics.brr()
                     pets += 1
                     hop += 1
                     withAnimation(.snappy) { said = Speech.petted(sp, pets) }

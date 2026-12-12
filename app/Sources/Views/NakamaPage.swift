@@ -195,7 +195,6 @@ struct NakamaPage: View {
         CafeStage(members: members, mood: { store.status.mood(for: $0.kind) }, reaction: reaction, hop: hop,
                   focus: $focus, line: line(current), tilt: tilt.angle, open: open) { m in
             Sfx.play(.swipe)
-            soft += 1
             hop[m.id, default: 0] += 1
             focus = m.id
         }
@@ -213,7 +212,7 @@ struct NakamaPage: View {
         let line = line(a)
         return Bubble(text: line, size: 13)
             .id(a.id + line)
-            .transition(.scale(0.6, anchor: .bottom).combined(with: .opacity))
+            .transition(.speech)
             .animation(.spring(duration: 0.4, bounce: 0.45), value: line)
     }
 

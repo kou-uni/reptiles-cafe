@@ -104,9 +104,16 @@ struct Bubble: View {
                 }
                 .offset(y: size * 0.7)
             }
-            .contentTransition(.opacity)
             .id(text)
-            .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))
+            .transition(.speech)
+    }
+}
+
+extension AnyTransition {
+    /// 台詞の札の入れ替え。新しい札はぽんと出て、古い札はすぐ消える（2枚の字が重なって見えない）
+    static var speech: AnyTransition {
+        .asymmetric(insertion: .scale(scale: 0.85, anchor: .bottom).combined(with: .opacity),
+                    removal: AnyTransition.opacity.animation(.linear(duration: 0.06)))
     }
 }
 

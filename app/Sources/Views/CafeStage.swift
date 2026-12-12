@@ -13,7 +13,7 @@ enum Stage {
         switch sp {
         case .bearded: Spot(x: 0.235, foot: 0.535, height: 0.13)  // 左：ヒートランプの下の平たい岩（天板 0.525〜0.535）
         case .leopard: Spot(x: 0.60, foot: 0.585, height: 0.10)   // 中ほど：カウンターの上、切り株の手前
-        case .crested: Spot(x: 0.76, foot: 0.33, height: 0.11)    // 右上：丸太の棚（天板 0.326）
+        case .crested: Spot(x: 0.76, foot: 0.343, height: 0.11)   // 右上：丸太の棚（奥の縁 0.326、手前の縁 0.36。丸太の上に乗って見える高さ）
         }
     }
 
@@ -29,6 +29,12 @@ enum Stage {
     }
 
     static var hasPlate: Bool { image(.day) != nil }
+
+    /// 動く板（Resources/Video/stage-<時>.mp4）。無い時間帯は止め絵だけ
+    static func video(_ part: DayPart) -> String? {
+        let name = part == .night ? "stage-night" : "stage-day"
+        return Bundle.main.url(forResource: name, withExtension: "mp4") == nil ? nil : name
+    }
 
     /// 台の天板の高さ（画面の下からの距離）。板が無いときに描くカフェの台を、足もとに合わせる
     static func counter(in screen: CGSize) -> CGFloat {
@@ -71,8 +77,6 @@ struct CafeStage: View {
         let box = Act.box(a.kind)
         let h = plate.height * s.height          // 体の高さ
         let w = h * box.width / box.height       // 体の幅
-        let side = h / box.height                // 動画（正方形）の一辺。体の枠がちょうど居場所に収まる大きさ
-        let clip = CGSize(width: side * (0.5 - box.midX), height: side * (0.5 - box.midY))
         let foot = CGPoint(x: plate.minX + plate.width * s.x, y: plate.minY + plate.height * s.foot)
         let on = focus == a.id
         let depth: CGFloat = s.foot < 0.5 ? 0.6 : 1.0   // 枝の子は奥なので、傾きで動く量を小さく
@@ -82,32 +86,18 @@ struct CafeStage: View {
                 .frame(width: w * 0.7, height: h * 0.1)
                 .offset(y: h * 0.035)
             if on { SelectRing(color: a.kind.accent).frame(width: w * 0.86, height: h * 0.18).offset(y: h * 0.08) }
-            // 動画は体の枠より大きい正方形。体の枠を居場所に合わせて、はみ出したまま重ねる
-            Color.clear.overlay {
-                ActorView(species: a.kind, loop: Act.loop(for: mood(a)), action: Act.once(for: reaction[a.id]) ?? .tap,
-                          trigger: hop[a.id] ?? 0) {
-                    if let p = Act.poster(a.kind) {
-                        Image(uiImage: p).resizable().scaledToFit()
-                    } else {
-                        StillActor(species: a.kind, mood: mood(a), reaction: reaction[a.id], height: h)
-                            .hop(hop[a.id] ?? 0, height: h)
-                            .frame(width: w, height: h)
-                            .offset(x: -clip.width, y: -clip.height)
-                    }
-                }
-                .frame(width: side, height: side)
-                .offset(clip)
-                .allowsHitTesting(false)
-            }
+            ActorFigure(species: a.kind, loop: Act.loop(for: mood(a)), action: Act.once(for: reaction[a.id]) ?? .tap,
+                        trigger: hop[a.id] ?? 0, height: h)
             Pop(kind: reaction[a.id], trigger: hop[a.id] ?? 0, size: h * 0.9)
                 .frame(width: w, height: h)
         }
         .frame(width: w, height: h)
         .overlay(alignment: .bottom) {
-            if on { NameTag(animal: a).offset(y: h * 0.24).transition(.scale(0.6).combined(with: .opacity)) }
+            if on { NameTag(animal: a).offset(y: h * 0.1 + 30).transition(.scale(0.6).combined(with: .opacity)) }
         }
         .contentShape(Rectangle())
         .onTapGesture {
+            Haptics.brr()
             if on { Sfx.play(.open); open(a) } else { poke(a) }
         }
         .accessibilityElement(children: .ignore)
@@ -132,7 +122,8 @@ struct CafeStage: View {
             .fixedSize(horizontal: false, vertical: true)
             .position(x: x, y: max(y, 30))
             .id(line)
-            .transition(.scale(0.6, anchor: .bottom).combined(with: .opacity))
+            .transition(.asymmetric(insertion: .scale(scale: 0.6, anchor: .bottom).combined(with: .opacity),
+                                    removal: AnyTransition.opacity.animation(.linear(duration: 0.06))))
             .animation(.spring(duration: 0.4, bounce: 0.45), value: line)
             .allowsHitTesting(false)
     }

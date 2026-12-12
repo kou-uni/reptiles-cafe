@@ -288,6 +288,8 @@ struct AwayScene: View {
         }
         .frame(width: width, alignment: .topLeading)
         .clipped()
+        // 板は上へずらして切り取っている。切り取りは見た目だけなので、上の「ただいま」へのタップを奪わないように
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 

@@ -92,15 +92,24 @@ struct GameGround: View {
     var counter: CGFloat? = nil
     /// なかまの舞台：キャラのいない背景の板（stage-day/night）を先に使う
     var stage = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let night = part == .night
         ZStack {
             // 絵は画面に合わせて敷くだけ。scaledToFill のままだと、絵の幅が画面の幅を押し広げる
-            if stage, let ui = Stage.image(part) {
-                Color.clear.overlay { Image(uiImage: ui).resizable().scaledToFill() }.clipped()
-            } else if !stage, let ui = UIImage(named: night ? "cafe-night" : "cafe-day") {
-                Color.clear.overlay { Image(uiImage: ui).resizable().scaledToFill() }.clipped()
+            if let ui = Stage.image(part) {
+                Color.clear.overlay {
+                    Image(uiImage: ui).resizable().scaledToFill()
+                        // なかま以外（のぞく・へや・おるすばん）は、同じ店をぼかして紙を1枚かぶせる。札の字が読めるように
+                        .blur(radius: stage ? 0 : 10, opaque: true)
+                }
+                .overlay {
+                    // なかまの舞台は、動く板があれば重ねる（止め絵はその最初のコマなので、出だしで段差が出ない）
+                    if stage, !reduceMotion, let name = Stage.video(part) { LoopVideo(name: name) }
+                }
+                .clipped()
+                .overlay { if !stage { (night ? Palette.night : Palette.paper).opacity(night ? 0.55 : 0.5) } }
             } else {
                 TimelineView(.animation(minimumInterval: 1 / 20)) { tl in
                     Canvas { ctx, size in

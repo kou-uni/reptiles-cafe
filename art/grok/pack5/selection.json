@@ -2,7 +2,7 @@
   "_": "パック5の採用表。tools/import-pack5.py がこれを読んでアプリへ入れる。候補が複数あるものは、選ばなかった方も raw/ に残す",
   "plates": {
     "day": "B-day-t038.jpg",
-    "night": "B-night-t050.jpg"
+    "night": "C-night-t048.mp4"
   },
   "heroes": {
     "bearded": "A-bearded-t034.jpg",
@@ -18,7 +18,7 @@
       "relief": "E-bearded-relief-t078.mp4",
       "cheer": "E-bearded-cheer-t080.mp4",
       "sleep": "D-bearded-sleep-t054.jpg",
-      "cold": "E-bearded-cold-t084.mp4",
+      "cold": "E-bearded-cold-t088.mp4",
       "hot": "E-bearded-hot-t086.mp4"
     },
     "leopard": {
