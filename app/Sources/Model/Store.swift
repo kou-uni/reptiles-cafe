@@ -94,24 +94,26 @@ final class Store {
     // MARK: エアコン
 
     /// heat / off を送る。判断（26℃超なら暖房は断る など）は母艦の aircon.py が持つ
-    func aircon(_ cmd: String) async {
+    func aircon(_ cmd: String, setpoint: Int? = nil) async {
         sending = true
         defer { sending = false }
         if demo {
             try? await Task.sleep(for: .milliseconds(700))
-            show(cmd == "heat" ? "暖房 22℃ を送りました" : "止める命令を送りました")
+            if let setpoint { env?.setpoint = setpoint }
+            show(cmd == "heat" ? "暖房 \(setpoint ?? 22)℃ を送りました" : "止める命令を送りました")
             return
         }
         guard let base = baseURL else { return }
         var req = URLRequest(url: base.appending(path: "aircon"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try? JSONEncoder().encode(["cmd": cmd])
+        req.httpBody = try? JSONEncoder().encode(AirconRequest(cmd: cmd, setpoint: cmd == "heat" ? setpoint : nil))
         req.timeoutInterval = 20
         do {
             let (data, _) = try await session.data(for: req)
             let r = try Self.decoder.decode(AirconReply.self, from: data)
             env?.aircon = r.aircon
+            if let sp = r.setpoint { env?.setpoint = sp }
             show(r.message.isEmpty ? (r.ok ? "送りました" : "送れませんでした") : r.message)
         } catch {
             show("Mac に とどきませんでした")

@@ -90,12 +90,17 @@ struct TempPanel: View {
     }
 }
 
-/// エアコン。出せるのは「最後に送った命令」だけ（赤外線は届いたか分からない）
+/// エアコン。出せるのは「最後に送った命令」だけ（赤外線は届いたか分からない）。
+/// 設定温度は選べる（2026-12-12 本人）。選んだ温度は母艦が自動でつけるときにも使う
 struct AirconPanel: View {
     @Environment(Store.self) private var store
     @State private var ask: String?
+    @State private var target: Int?
 
     var body: some View {
+        let bounds = store.env?.setpointBounds ?? 20...26
+        let sent = store.env?.setpoint
+        let value = min(max(target ?? sent ?? 22, bounds.lowerBound), bounds.upperBound)
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: "air.conditioner.horizontal.fill").font(.system(size: 16, weight: .bold))
@@ -106,29 +111,63 @@ struct AirconPanel: View {
             .foregroundStyle(Palette.ink)
             Text(store.env?.aircon ?? "—")
                 .font(Fonts.maru(14)).foregroundStyle(Palette.ink)
-            Text("赤外線で送るので、ついたかどうかは 温度の上がり方で見ます")
-                .font(Fonts.maru(11)).foregroundStyle(Palette.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(value == sent ? "暖房の設定" : "暖房の設定（まだ送っていない）")
+                        .font(Fonts.maru(11)).foregroundStyle(Palette.inkSoft)
+                    HStack(alignment: .firstTextBaseline, spacing: 2) {
+                        Text("\(value)").font(Fonts.number(46)).foregroundStyle(Palette.ink)
+                            .contentTransition(.numericText(value: Double(value)))
+                        Text("℃").font(Fonts.label(18, .heavy)).foregroundStyle(Palette.inkSoft)
+                    }
+                    .animation(.snappy, value: value)
+                }
+                Spacer()
+                step("minus", to: value - 1, in: bounds)
+                step("plus", to: value + 1, in: bounds)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .background(Palette.paper.opacity(0.7), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .sensoryFeedback(.selection, trigger: value)
+
             HStack(spacing: 10) {
-                big("暖房をつける", "flame.fill", Palette.dusk, "heat")
+                big("\(value)℃ で暖房", "flame.fill", Palette.dusk, "heat")
                 big("止める", "stop.fill", Palette.paper, "off")
             }
             .disabled(store.sending || (store.failing && !store.demo))
+            Text("\(bounds.lowerBound)〜\(bounds.upperBound)℃ から選べます。母艦が自動でつけるときも この温度。赤外線で送るので、ついたかどうかは 温度の上がり方で見ます")
+                .font(Fonts.maru(11)).foregroundStyle(Palette.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
         .glass()
-        .confirmationDialog(ask == "heat" ? "暖房を送りますか？" : "エアコンを止めますか？",
+        .confirmationDialog(ask == "heat" ? "\(value)℃ で暖房を送りますか？" : "エアコンを止めますか？",
                             isPresented: Binding(get: { ask != nil }, set: { if !$0 { ask = nil } }),
                             titleVisibility: .visible) {
-            Button(ask == "heat" ? "暖房を送る" : "止める") {
+            Button(ask == "heat" ? "\(value)℃ で送る" : "止める") {
                 let cmd = ask ?? ""
-                Task { await store.aircon(cmd) }
+                Task {
+                    await store.aircon(cmd, setpoint: cmd == "heat" ? value : nil)
+                    if cmd == "heat", store.env?.setpoint == value { target = nil }
+                }
             }
             Button("やめる", role: .cancel) {}
         } message: {
-            Text(ask == "heat" ? "部屋が26℃を超えているときは、母艦が送らずに知らせます" : "母艦がつけた暖房も、ここで止まります")
+            Text(ask == "heat" ? "この温度は、母艦が自動でつけるときにも使います。部屋が\(bounds.upperBound)℃を超えているときは送りません" : "母艦がつけた暖房も、ここで止まります")
         }
         .sensoryFeedback(.success, trigger: store.sending) { old, new in old && !new }
+    }
+
+    private func step(_ icon: String, to next: Int, in bounds: ClosedRange<Int>) -> some View {
+        Button { target = next } label: {
+            Image(systemName: icon).font(.system(size: 17, weight: .heavy)).foregroundStyle(Palette.ink)
+                .frame(width: 48, height: 48).glassCircle()
+        }
+        .buttonStyle(SquishStyle())
+        .disabled(!bounds.contains(next))
+        .opacity(bounds.contains(next) ? 1 : 0.35)
+        .accessibilityLabel(icon == "plus" ? "設定温度を上げる" : "設定温度を下げる")
     }
 
     private func big(_ title: String, _ icon: String, _ fill: Color, _ cmd: String) -> some View {

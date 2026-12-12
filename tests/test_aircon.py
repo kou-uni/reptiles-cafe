@@ -104,3 +104,26 @@ def test_命令の中身():
     # SwitchBot の赤外線エアコン setAll：温度,モード(5=暖房),風量(1=自動),電源
     assert aircon.ir_parameter("heat", CFG) == "22,5,1,on"
     assert aircon.ir_parameter("off", CFG) == "22,5,1,off"
+
+
+def test_選んだ設定温度が設定ファイルより先に使われる():
+    assert aircon.effective(CFG, {})["setpoint"] == 22
+    assert aircon.effective(CFG, {"setpoint": 20})["setpoint"] == 20
+    assert aircon.ir_parameter("heat", aircon.effective(CFG, {"setpoint": 20})).startswith("20,")
+
+
+def test_選べる設定温度はつける温度から止める温度まで():
+    assert aircon.setpoint_range(CFG) == (20, 26)
+
+
+def test_幅の外の設定温度は送らずに断る(monkeypatch):
+    monkeypatch.setattr(aircon, "config", lambda: dict(CFG, cage="x"))
+    monkeypatch.setattr(aircon, "latest", lambda cage, now: (19.0, 60))
+    monkeypatch.setattr(aircon, "load_state", lambda: {})
+    saved = []
+    monkeypatch.setattr(aircon, "save_state", saved.append)
+    assert "20〜26" in aircon.run("heat", now=1000, setpoint=30)
+    assert "20〜26" in aircon.run("off", now=1000, setpoint=20)
+    assert saved == []
+    aircon.run("heat", now=1000, setpoint=21)
+    assert saved[-1]["setpoint"] == 21 and saved[-1]["mode"] == "heat"

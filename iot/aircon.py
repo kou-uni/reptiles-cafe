@@ -5,13 +5,13 @@
 
   --tick     定期実行（Hermes の cron が2時間ごと）。言うことがあるときだけ1行出す。空なら黙る
   --status   いまの温度と、最後に送った命令
-  --heat     暖房をつける（上限を超えていたら断る）
+  --heat     暖房をつける（上限を超えていたら断る）。--setpoint 20 で設定温度も変える（以後の自動にも使う）
   --off      止める
 
 規則と値は cages.toml の [aircon]。温度は見張り（sensor_hub）が書いた CSV の最新値を使う。
 最初は試運転（dry_run = true）：命令は送らず、送ったことにして記録だけする。
 """
-import argparse, csv, datetime as dt, json, os, pathlib, sys, time, tomllib
+import argparse, csv, datetime as dt, json, math, os, pathlib, sys, time, tomllib
 
 HERE = pathlib.Path(__file__).resolve().parent
 DATA = pathlib.Path(os.environ.get("REPTILES_ENV_DIR", pathlib.Path.home() / "reptiles-env"))
@@ -22,6 +22,17 @@ HEAT_MODE, FAN_AUTO = 5, 1   # SwitchBot 赤外線エアコンの setAll。番�
 
 def ir_parameter(cmd, cfg):
     return f"{cfg['setpoint']},{HEAT_MODE},{FAN_AUTO},{'on' if cmd == 'heat' else 'off'}"
+
+
+def setpoint_range(cfg):
+    """選べる設定温度。つける温度（on_below）〜止める温度（off_above）の間。
+    これより低いと自動が冷えたまま送り直し続け、高いと自動の停止とぶつかる"""
+    return math.ceil(cfg["on_below"]), math.floor(cfg["off_above"])
+
+
+def effective(cfg, st):
+    """設定温度は、本人が選んだもの（状態に残す）を cages.toml より先に使う（2026-12-12 本人「暖房の温度設定を指定できるように」）"""
+    return dict(cfg, setpoint=st["setpoint"]) if st.get("setpoint") is not None else cfg
 
 
 def _on(st, cmd, now, temp):
@@ -128,10 +139,16 @@ def send(cmd, cfg):
     switchbot.command(dev, "setAll", ir_parameter(cmd, cfg))
 
 
-def run(kind, now=None):
+def run(kind, now=None, setpoint=None):
     cfg, now = config(), now or time.time()
     temp, age = latest(cfg["cage"], now)
     st = load_state()
+    if setpoint is not None:
+        lo, hi = setpoint_range(cfg)
+        if kind != "heat" or not lo <= setpoint <= hi:
+            return f"⚠️ 設定温度は、暖房をつけるときに{lo}〜{hi}℃の間で選んでください。"
+        st = dict(st, setpoint=int(setpoint))
+    cfg = effective(cfg, st)
     if kind == "tick":
         cmd, new, msg = decide(temp, age, st, now, cfg)
     else:
@@ -157,6 +174,7 @@ def status(now=None):
     cfg, now = config(), now or time.time()
     temp, age = latest(cfg["cage"], now)
     st = load_state()
+    cfg = effective(cfg, st)
     room = "部屋の温度は届いていない。" if temp is None else f"部屋は{temp:.1f}℃（{age / 60:.0f}分前）。"
     mode = {"heat": f"暖房 設定{cfg['setpoint']}℃", "off": "停止"}.get(st.get("mode"))
     last = "まだ命令は送っていない。" if not mode else \
@@ -171,7 +189,8 @@ if __name__ == "__main__":
     g = ap.add_mutually_exclusive_group(required=True)
     for k in ("tick", "status", "heat", "off"):
         g.add_argument(f"--{k}", action="store_const", dest="kind", const=k)
-    kind = ap.parse_args().kind
-    out = status() if kind == "status" else run(kind)
+    ap.add_argument("--setpoint", type=int, help="暖房の設定温度（--heat と一緒に）")
+    a = ap.parse_args()
+    out = status() if a.kind == "status" else run(a.kind, setpoint=a.setpoint)
     if out:
         print(out)

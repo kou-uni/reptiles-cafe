@@ -96,3 +96,8 @@ def test_config_reads_camera_list_and_old_single_form(tmp_path, monkeypatch):
     assert view.config()["cameras"] == [{"name": "A", "label": "カメラ 1"}]
     (tmp_path / "cages.toml").write_text('[view]\n', encoding="utf-8")
     assert view.config()["cameras"] == []
+
+
+def test_aircon_line_uses_chosen_setpoint():
+    sent = dt.datetime(2026, 12, 12, 11, 42, tzinfo=JST).timestamp()
+    assert view.aircon_line({"mode": "heat", "sent": sent, "setpoint": 20}, 22).startswith("暖房 20℃")

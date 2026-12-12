@@ -11,7 +11,7 @@
 - 待ち受けはこの Mac の tailnet の住所だけ。相手も tailnet（100.64.0.0/10）だけ通す。Funnel・公開 URL には出さない
 - エアコンの欄は「最後に送った命令」。赤外線は届いたか分からないので、エアコンの実際の状態とは書かない
 """
-import csv, datetime as dt, json, os, pathlib, plistlib, re, shutil, subprocess, sys, threading, time, tomllib
+import csv, datetime as dt, json, math, os, pathlib, plistlib, re, shutil, subprocess, sys, threading, time, tomllib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -73,7 +73,8 @@ def thin(rows, minutes=10):
 
 
 def aircon_line(state, setpoint):
-    """エアコンの欄の1行。最後に送った命令だけを書く"""
+    """エアコンの欄の1行。最後に送った命令だけを書く。設定温度は本人が選んだもの（状態）が先"""
+    setpoint = state.get("setpoint") or setpoint
     mode, sent = state.get("mode"), state.get("sent")
     at = dt.datetime.fromtimestamp(sent, JST).strftime("%-m/%-d %H:%M") if sent else ""
     if mode == "heat":
@@ -90,8 +91,11 @@ def env_payload(cfg, now=None, data=DATA, state_path=STATE):
         state = json.loads(state_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         state = {}
+    lo, hi = cfg["comfort"]
     out = {"now": now.isoformat(), "stale_minutes": cfg["stale_minutes"], "comfort": cfg["comfort"],
-           "aircon": aircon_line(state, cfg["setpoint"]), "latest": None, "series": []}
+           "aircon": aircon_line(state, cfg["setpoint"]), "latest": None, "series": [],
+           "setpoint": state.get("setpoint") or cfg["setpoint"],
+           "setpoint_range": [math.ceil(lo), math.floor(hi)]}   # aircon.setpoint_range と同じ幅
     if rows:
         t, c, h = rows[-1]
         lo, hi = min(rows, key=lambda r: r[1]), max(rows, key=lambda r: r[1])
@@ -249,10 +253,10 @@ PAGE = HERE / "view.html"
 AIRCON_LOCK = threading.Lock()
 
 
-def aircon_run(cmd):
+def aircon_run(cmd, setpoint=None):
     sys.path.insert(0, str(HERE))
     import aircon
-    return aircon.run(cmd)
+    return aircon.run(cmd, setpoint=setpoint)
 
 
 def make_handler(cfg, cameras):
@@ -294,15 +298,19 @@ def make_handler(cfg, cameras):
                 return self.send(404, b"not found", "text/plain")
             try:
                 n = min(int(self.headers.get("Content-Length") or 0), 1024)
-                cmd = json.loads(self.rfile.read(n) or b"{}").get("cmd")
-            except ValueError:
-                cmd = None
+                req = json.loads(self.rfile.read(n) or b"{}")
+                cmd, sp = req.get("cmd"), req.get("setpoint")
+                sp = int(sp) if sp is not None else None
+            except (ValueError, TypeError, AttributeError):
+                cmd = sp = None
             if cmd not in ("heat", "off"):
                 return self.send(400, json.dumps({"ok": False, "message": "cmd は heat か off"}).encode(),
                                  "application/json")
             with AIRCON_LOCK:
-                msg = aircon_run(cmd)
-            body = {"ok": not (msg or "").startswith("⚠️"), "message": msg or "", "aircon": env_payload(cfg)["aircon"]}
+                msg = aircon_run(cmd, sp)
+            env = env_payload(cfg)
+            body = {"ok": not (msg or "").startswith("⚠️"), "message": msg or "", "aircon": env["aircon"],
+                    "setpoint": env["setpoint"]}
             self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
 
         def stream(self, camera):

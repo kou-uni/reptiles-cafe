@@ -11,6 +11,13 @@ struct EnvPayload: Codable, Equatable {
     var high: Mark?
     var series: [[Double]]
     var cameras: [CameraInfo]?
+    var setpoint: Int?            // 暖房の設定温度（本人が選んだもの。無ければ cages.toml）
+    var setpointRange: [Int]?     // 選べる幅（つける温度〜止める温度）
+
+    var setpointBounds: ClosedRange<Int> {
+        let r = setpointRange ?? [20, 26]
+        return (r.first ?? 20)...(r.last ?? 26)
+    }
 
     struct Latest: Codable, Equatable {
         var temp: Double
@@ -91,6 +98,12 @@ struct AirconReply: Codable {
     var ok: Bool
     var message: String
     var aircon: String
+    var setpoint: Int?
+}
+
+struct AirconRequest: Codable {
+    var cmd: String
+    var setpoint: Int?
 }
 
 /// いまの様子。見出しと子たちの顔はここから決まる

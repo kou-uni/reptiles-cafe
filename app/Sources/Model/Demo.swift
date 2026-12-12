@@ -19,7 +19,8 @@ enum Demo {
             low: .init(temp: 22.9, at: "05:50"), high: .init(temp: 25.5, at: "14:10"),
             series: series,
             cameras: [.init(id: 0, label: "カメラ 1", live: false, error: ""),
-                      .init(id: 1, label: "カメラ 2", live: false, error: "")])
+                      .init(id: 1, label: "カメラ 2", live: false, error: "")],
+            setpoint: 22, setpointRange: [20, 26])
     }
 
     static let animals: [Animal] = [
