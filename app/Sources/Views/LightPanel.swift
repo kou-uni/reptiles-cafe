@@ -7,6 +7,7 @@ struct LightPanel: View {
     @Environment(Store.self) private var store
     @Environment(\.colorScheme) private var scheme
     var look: () -> Void
+    @State private var picking = false
 
     var body: some View {
         let light = store.env?.light
@@ -16,6 +17,10 @@ struct LightPanel: View {
                 Image(systemName: "moon.stars.fill").font(.system(size: 16, weight: .bold))
                 SectionTitle(text: "照明")
                 Spacer()
+                if light?.ready == true {
+                    Button("選び直す") { picking = true }
+                        .font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft)
+                }
             }
             .foregroundStyle(Palette.ink)
 
@@ -39,7 +44,7 @@ struct LightPanel: View {
                                 .monospacedDigit()
                         }
                     } else {
-                        Text(light?.ready == false ? "Mac で照明を登録すると、ここから つけられます"
+                        Text(light?.ready == false ? "下の「照明を選ぶ」から、部屋の照明を1つ選んでください"
                              : "つけると \(light?.autoOffMinutes ?? 10)分で 自動で消えます")
                             .font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
@@ -52,6 +57,11 @@ struct LightPanel: View {
                         in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .environment(\.colorScheme, on ? .light : scheme)   // 灯りの地の上は、夜でも墨の字
             .animation(.snappy, value: on)
+
+            if light?.ready == false {
+                button("照明を選ぶ", "list.bullet", Palette.lamp, ink: Palette.sumi) { picking = true }
+                    .disabled(store.failing && !store.demo)
+            }
 
             HStack(spacing: 10) {
                 if on {
@@ -76,6 +86,7 @@ struct LightPanel: View {
         .padding(18)
         .glass()
         .sensoryFeedback(.impact(weight: .medium), trigger: on)
+        .sheet(isPresented: $picking) { LightPicker() }
     }
 
     static func left(_ off: Date, _ now: Date) -> String {
@@ -94,5 +105,70 @@ struct LightPanel: View {
             .background(fill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(SquishStyle())
+    }
+}
+
+/// 照明を選ぶ。SwitchBot のハブに登録してあるリモコンの一覧から1つ。選んだ ID は Mac に置く（アプリには持たない）
+private struct LightPicker: View {
+    @Environment(Store.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var reply: RemotesReply?
+    @State private var loading = true
+    @State private var chosen: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if loading {
+                    HStack { ProgressView(); Text("ハブに聞いています…").font(Fonts.maru(14)) }
+                } else if let r = reply, r.ok {
+                    Section {
+                        ForEach(r.remotes, id: \.id) { rm in
+                            Button { Task { await pick(rm) } } label: { row(rm, current: r.current) }
+                                .disabled(chosen != nil)
+                        }
+                    } footer: {
+                        Text("照明らしいものを上に並べています。選ぶと「つけて様子を見る」が使えます")
+                            .font(Fonts.maru(11))
+                    }
+                } else {
+                    Text(reply?.message ?? "Mac に とどきませんでした").font(Fonts.maru(14)).foregroundStyle(Palette.inkSoft)
+                }
+            }
+            .navigationTitle("照明を選ぶ")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("閉じる") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+        .sensoryFeedback(.success, trigger: chosen)
+        .task {
+            reply = await store.remotes()
+            loading = false
+        }
+    }
+
+    private func row(_ rm: Remote, current: String?) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: rm.looksLikeLight ? "lightbulb.fill" : "dot.radiowaves.left.and.right")
+                .foregroundStyle(rm.looksLikeLight ? Palette.woodDark : Palette.inkSoft)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(rm.name).font(Fonts.maru(15)).foregroundStyle(Palette.ink)
+                Text(rm.type).font(Fonts.label(11, .regular)).foregroundStyle(Palette.inkSoft)
+            }
+            Spacer()
+            if chosen == rm.id {
+                ProgressView()
+            } else if current == rm.id {
+                Text("いまの照明").font(Fonts.maru(11)).foregroundStyle(Palette.go)
+            }
+        }
+    }
+
+    private func pick(_ rm: Remote) async {
+        chosen = rm.id
+        await store.registerLight(rm.id)
+        try? await Task.sleep(for: .milliseconds(300))
+        dismiss()
     }
 }

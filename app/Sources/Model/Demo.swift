@@ -62,7 +62,7 @@ enum Demo {
             .init(date: today(0), kind: "poop", label: "フン", note: "朝の食事のあと。いい感じ", value: "", unit: ""),
             .init(date: today(0), kind: "feed", label: "ごはん", note: "小松菜7割・人工フード3割くらい", value: "", unit: ""),
             .init(date: today(2), kind: "poop", label: "フン", note: "ふつう", value: "", unit: ""),
-        ]),
+        ], streak: 4),
         Animal(id: "crested", name: "おぼろ", species: "クレステッドゲッコー", recent: [
             .init(date: today(1), kind: "feed", label: "ごはん", note: "人工フード", value: "", unit: ""),
         ]),

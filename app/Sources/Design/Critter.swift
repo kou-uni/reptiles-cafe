@@ -103,13 +103,30 @@ enum Mood: String, Equatable {
 /// 夜は同じ名前の dark 版（記号を月の色にしたもの）が自動で出る。
 enum DrawnArt {
     static func name(_ species: Species, _ mood: Mood) -> String { "critter-\(species.rawValue)-\(mood.rawValue)" }
-    static func image(_ species: Species, _ mood: Mood) -> Image? {
+    static func image(_ species: Species, _ mood: Mood) -> Image? { named(name(species, mood)) }
+
+    /// 記録の顔。その子の絵が無ければ nil（呼ぶ側が気分の絵に戻す）
+    static func image(_ species: Species, _ r: Reaction) -> Image? {
+        named("critter-\(species.rawValue)-\(r.rawValue)")
+    }
+
+    static func named(_ n: String) -> Image? {
         #if canImport(UIKit)
-        let n = name(species, mood)
         return UIImage(named: n) == nil ? nil : Image(n)
         #else
         return nil
         #endif
+    }
+}
+
+/// 記録した直後の顔（Grok の「記録の顔シート」）。絵が無い子は fallback の気分で出す
+enum Reaction: String, CaseIterable {
+    case eat, relief, unwell, cheer
+    var fallback: Mood {
+        switch self {
+        case .eat, .relief, .cheer: .comfy
+        case .unwell: .sleepy
+        }
     }
 }
 
@@ -399,24 +416,34 @@ struct Critter: View {
     var species: Species
     var mood: Mood = .comfy
     var size: CGFloat = 120
+    var reaction: Reaction? = nil
+    var idle = true            // ときどき小さく跳ねる・首をかしげる（起きているときだけ）
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
             let offset = Double(Species.allCases.firstIndex(of: species) ?? 0) * 1.3
             let period = mood == .sleepy ? 4.2 : 2.6
             let breathe = sin((t + offset) * 2 * .pi / period)
             let blink = mood != .sleepy && (t + offset).truncatingRemainder(dividingBy: 4.7) < 0.14
             let shiver = mood == .cold ? sin(t * 40) * size * 0.008 : 0
+            // 子ごとに違う間（9〜13秒）で、0.5秒だけ ぴょこっと跳ねて少し首をかしげる
+            let cycle = (t + offset * 3.7).truncatingRemainder(dividingBy: 9 + offset * 1.5)
+            let awake = idle && reaction == nil && mood != .sleepy && mood != .cold
+            let hop = awake && cycle < 0.5 ? sin(cycle / 0.5 * .pi) : 0
             Group {
-                if let art = DrawnArt.image(species, mood) {
+                if let r = reaction, let art = DrawnArt.image(species, r) {
+                    art.resizable().interpolation(.high).scaledToFit()
+                } else if let art = DrawnArt.image(species, reaction?.fallback ?? mood) {
                     art.resizable().interpolation(.high).scaledToFit()
                 } else {
-                    CritterArt(species: species, mood: mood, blink: blink, s: size)
+                    CritterArt(species: species, mood: reaction?.fallback ?? mood, blink: blink, s: size)
                 }
             }
                 .scaleEffect(x: 1 - breathe * 0.012, y: 1 + breathe * 0.025, anchor: .bottom)
-                .offset(x: shiver)
+                .rotationEffect(.degrees(hop * (offset > 1 ? -4 : 4)), anchor: .bottom)
+                .offset(x: shiver, y: -hop * size * 0.06)
         }
         .frame(width: size, height: size)
         .accessibilityLabel(Text(species.fallbackName))

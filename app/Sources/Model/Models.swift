@@ -132,8 +132,11 @@ struct Animal: Codable, Equatable, Identifiable {
     var name: String
     var species: String
     var recent: [LogEntry]
+    var history: [LogEntry]? = nil   // 新しい順に12件（古い Mac の口には無い）
+    var streak: Int? = nil           // ふつうのフンが何回続いているか
 
     var kind: Species { Species(rawValue: id) ?? .bearded }
+    var entries: [LogEntry] { history ?? recent }
 
     /// いちばん新しいごはんの日
     var lastFeed: LogEntry? { recent.first { $0.kind == "feed" } }
@@ -169,6 +172,30 @@ struct LogEntry: Codable, Equatable, Hashable {
     }
 }
 
+/// ワンタップ記録の返事
+struct LogReply: Codable {
+    var ok: Bool
+    var message: String
+    var line: String?
+    var animal: Animal?
+    var celebrate: Bool?
+}
+
+/// Hub の赤外線リモコン（照明を選んでもらう）
+struct Remote: Codable, Identifiable, Hashable {
+    var id: String
+    var name: String
+    var type: String
+    var looksLikeLight: Bool { type.lowercased().contains("light") }
+}
+
+struct RemotesReply: Codable {
+    var ok: Bool
+    var message: String?
+    var remotes: [Remote]
+    var current: String?
+}
+
 struct AirconReply: Codable {
     var ok: Bool
     var message: String
@@ -195,7 +222,7 @@ enum Status: Equatable {
     var headline: String {
         switch self {
         case .loading: "のぞいています…"
-        case .ok: DayPart() == .night ? "みんな すやすや" : "みんな ぬくぬく"
+        case .ok: DayPart() == .night ? "夜も ぬくぬく" : "みんな ぬくぬく"
         case .cold: "ちょっと さむいかも"
         case .hot: "ちょっと あついかも"
         case .stale: "温度が とどいていない"
@@ -212,6 +239,18 @@ enum Status: Equatable {
         case .hot: .hot
         case .loading: .comfy
         default: .unknown
+        }
+    }
+
+    /// その子の顔。ちょうどいいときは、その子の昼夜で決める
+    /// （フトアゴは昼に起きて夜に眠る。レオパとクレスは夜に起きて、昼はうとうと）
+    func mood(for sp: Species, part: DayPart = DayPart()) -> Mood {
+        guard self == .ok else { return mood }
+        let nocturnal = sp != .bearded
+        switch part {
+        case .night: return nocturnal ? .comfy : .sleepy
+        case .day: return nocturnal ? .sleepy : .comfy
+        default: return .comfy
         }
     }
 

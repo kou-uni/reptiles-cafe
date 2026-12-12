@@ -13,12 +13,16 @@ final class Store {
     var server: String {
         didSet { UserDefaults.standard.set(server, forKey: Keys.server) }
     }
+    /// 留守番モード（家を空けているあいだ、開いた一瞬で「家は大丈夫」を出す）
+    var away: Bool {
+        didSet { UserDefaults.standard.set(away, forKey: Keys.away) }
+    }
 
     let demo: Bool
     private let session: URLSession
 
     private enum Keys {
-        static let server = "serverURL", env = "cache.env", animals = "cache.animals", seen = "cache.seen"
+        static let server = "serverURL", env = "cache.env", animals = "cache.animals", seen = "cache.seen", away = "away"
     }
 
     init() {
@@ -30,6 +34,7 @@ final class Store {
         session = URLSession(configuration: cfg)
         let planted = (Bundle.main.object(forInfoDictionaryKey: "RCServerURL") as? String) ?? ""
         server = UserDefaults.standard.string(forKey: Keys.server) ?? planted
+        away = UserDefaults.standard.bool(forKey: Keys.away) || args.contains("-away")
         if demo {
             env = Demo.env(cold: args.contains("-cold"))
             animals = Demo.animals
@@ -155,6 +160,110 @@ final class Store {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONEncoder().encode(["cmd": cmd])
         req.timeoutInterval = 20
+        do {
+            let (data, _) = try await session.data(for: req)
+            let r = try Self.decoder.decode(LightReply.self, from: data)
+            env?.light = r.light
+            show(r.message)
+        } catch {
+            show("Mac に とどきませんでした")
+        }
+    }
+
+    // MARK: ワンタップ記録
+
+    /// feed / poop / refuse を1行。返ってきたその子の様子で置き換える。届かなければ nil
+    func log(_ a: Animal, kind: String, loose: Bool = false) async -> LogReply? {
+        if demo { return demoLog(a, kind: kind, loose: loose) }
+        guard let base = baseURL else { return nil }
+        return await post(base.appending(path: "log"), ["animal": a.id, "kind": kind, "loose": loose])
+    }
+
+    func undo(_ a: Animal, line: String) async {
+        if demo {
+            if let i = animals.firstIndex(where: { $0.id == a.id }), var h = animals[i].history, !h.isEmpty {
+                h.removeFirst()
+                animals[i].history = h
+                animals[i].recent = Array(h.prefix(3))
+                animals[i].streak = Self.streak(h)
+            }
+            show("取り消しました")
+            return
+        }
+        guard let base = baseURL else { return }
+        let r: LogReply? = await post(base.appending(path: "log/undo"), ["animal": a.id, "line": line])
+        show(r?.message ?? "Mac に とどきませんでした")
+    }
+
+    private func post(_ url: URL, _ body: [String: Any]) async -> LogReply? {
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        req.timeoutInterval = 12
+        guard let (data, _) = try? await session.data(for: req),
+              let r = try? Self.decoder.decode(LogReply.self, from: data) else { return nil }
+        if let a = r.animal, let i = animals.firstIndex(where: { $0.id == a.id }) {
+            animals[i] = a
+            saveCache()
+        }
+        return r
+    }
+
+    /// 見本のときは手元だけで数える（Mac の is_loose / celebrates と同じ決まり）
+    private func demoLog(_ a: Animal, kind: String, loose: Bool) -> LogReply? {
+        guard let i = animals.firstIndex(where: { $0.id == a.id }) else { return nil }
+        let note = kind == "feed" ? "（アプリ）" : kind == "refuse" ? "食べなかった（アプリ）" : loose ? "ゆるい（アプリ）" : "ふつう（アプリ）"
+        let label = kind == "feed" ? "ごはん" : kind == "refuse" ? "食べなかった" : "フン"
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        f.locale = Locale(identifier: "en_US_POSIX")
+        let e = LogEntry(date: f.string(from: .now), kind: kind, label: label, note: note, value: "", unit: "")
+        var h = animals[i].entries
+        h.insert(e, at: 0)
+        animals[i].history = Array(h.prefix(12))
+        animals[i].recent = Array(h.prefix(3))
+        animals[i].streak = kind == "poop" ? (loose ? 0 : (animals[i].streak ?? 0) + 1) : animals[i].streak
+        let n = animals[i].streak ?? 0
+        return LogReply(ok: true, message: "記録しました", line: "\(e.date),\(kind),,,\(note)", animal: animals[i],
+                        celebrate: kind == "poop" && !loose && Self.celebrates(n))
+    }
+
+    static func celebrates(_ n: Int) -> Bool { [3, 5, 7].contains(n) || (n >= 10 && n % 10 == 0) }
+
+    static func streak(_ h: [LogEntry]) -> Int {
+        var n = 0
+        for e in h where e.kind == "poop" {
+            if e.note.contains("ゆるい") || (e.note.hasPrefix("下痢") && !e.note.contains("ではな")) { break }
+            n += 1
+        }
+        return n
+    }
+
+    // MARK: 照明を選ぶ
+
+    func remotes() async -> RemotesReply? {
+        if demo {
+            try? await Task.sleep(for: .milliseconds(500))
+            return RemotesReply(ok: true, remotes: [.init(id: "demo-1", name: "部屋の照明", type: "Light"),
+                                                    .init(id: "demo-2", name: "エアコン", type: "Air Conditioner")],
+                                current: nil)
+        }
+        guard let base = baseURL else { return nil }
+        return try? await get(base.appending(path: "light/remotes"))
+    }
+
+    func registerLight(_ id: String) async {
+        if demo {
+            env?.light?.ready = true
+            show("照明を登録しました")
+            return
+        }
+        guard let base = baseURL else { return }
+        var req = URLRequest(url: base.appending(path: "light/register"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONEncoder().encode(["id": id])
         do {
             let (data, _) = try await session.data(for: req)
             let r = try Self.decoder.decode(LightReply.self, from: data)

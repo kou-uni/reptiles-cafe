@@ -123,7 +123,9 @@ extension View {
 struct SquishStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.55), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .brightness(configuration.isPressed ? -0.03 : 0)
+            .animation(configuration.isPressed ? .spring(duration: 0.12) : .spring(duration: 0.4, bounce: 0.45),
+                       value: configuration.isPressed)
     }
 }

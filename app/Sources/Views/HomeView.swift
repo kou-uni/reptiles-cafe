@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// 1画面。上から「大丈夫？」→「見たい」→「きのうから どう？」→「寒いなら つける」の順
+/// 1画面。上から「あの子たち」→「大丈夫？」→「見たい」→「寒いなら つける」の順。
+/// おるすばん中は、3匹の札のかわりに「家は だいじょうぶ？」を先に出す
 struct HomeView: View {
     @Environment(Store.self) private var store
     @Environment(\.scenePhase) private var scenePhase
+    @Namespace private var zoom
     @State private var picked: Animal?
     @State private var settings = false
     @State private var opening = HomeView.opensWithRitual
@@ -17,8 +19,13 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     TopBar(part: part) { settings = true }
-                    Hero()
-                    EssenceRow { picked = $0 }
+                    if store.away {
+                        AwayScene().transition(.blurReplace.combined(with: .scale(0.96)))
+                    } else {
+                        EssenceRow(zoom: zoom) { picked = $0 }
+                            .transition(.blurReplace.combined(with: .scale(0.96)))
+                    }
+                    Hero(headline: !store.away)
                     CameraSection().id("camera")
                     TempPanel().id("temp")
                     AirconPanel()
@@ -36,6 +43,10 @@ struct HomeView: View {
                 if args.contains("-bottom") || args.contains("-temp") {
                     try? await Task.sleep(for: .milliseconds(400))
                     if args.contains("-temp") { reader.scrollTo("temp", anchor: .top) } else { reader.scrollTo("bottom", anchor: .bottom) }
+                }
+                if args.contains("-sheet") || args.contains("-celebrate") {
+                    try? await Task.sleep(for: .milliseconds(900))
+                    picked = store.animals.first { $0.id == "bearded" }
                 }
             }
             #endif
@@ -65,7 +76,7 @@ struct HomeView: View {
                 try? await Task.sleep(for: .seconds(60))
             }
         }
-        .sheet(item: $picked) { AnimalSheet(animal: $0) }
+        .sheet(item: $picked) { a in AnimalSheet(animal: a).zoomDestination(a.id, in: zoom) }
         .sheet(isPresented: $settings) { SettingsSheet() }
     }
 
@@ -87,15 +98,14 @@ private struct TopBar: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 5) {
                 Text("REPTILES CAFE").font(Fonts.label(11, .heavy)).tracking(4).foregroundStyle(Palette.inkSoft)
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(part.greeting).font(Fonts.mincho(21)).foregroundStyle(Palette.ink)
-                    if let seen = store.lastSeen {
-                        Text("\(seen.formatted(.dateTime.hour().minute())) に のぞいた")
-                            .font(Fonts.maru(11)).foregroundStyle(Palette.inkSoft)
-                    }
+                Text(part.greeting).font(Fonts.mincho(21)).foregroundStyle(Palette.ink)
+                if let seen = store.lastSeen {
+                    Text("\(seen.formatted(.dateTime.hour().minute())) に のぞいた")
+                        .font(Fonts.maru(11)).foregroundStyle(Palette.inkSoft)
                 }
             }
             Spacer()
+            AwayToggle()
             Button(action: openSettings) {
                 Image(systemName: "gearshape")
                     .font(.system(size: 17, weight: .medium))
@@ -115,18 +125,21 @@ private struct TopBar: View {
 /// 見出しと大きな数字。数字が主役
 private struct Hero: View {
     @Environment(Store.self) private var store
+    var headline = true
 
     var body: some View {
         let st = store.status
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Circle().fill(dot(st)).frame(width: 10, height: 10)
-                Text(st.headline).font(Fonts.mincho(20)).foregroundStyle(Palette.ink)
+            if headline {
+                HStack(spacing: 8) {
+                    Circle().fill(dot(st)).frame(width: 10, height: 10)
+                    Text(st.headline).font(Fonts.mincho(20)).foregroundStyle(Palette.ink)
+                }
             }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(tempText).font(Fonts.display(108)).foregroundStyle(Palette.ink).tracking(-3)
+                Text(tempText).font(Fonts.display(92)).foregroundStyle(Palette.ink).tracking(-3)
                     .contentTransition(.numericText())
-                Text("℃").font(Fonts.display(30)).foregroundStyle(Palette.inkSoft)
+                Text("℃").font(Fonts.display(26)).foregroundStyle(Palette.inkSoft)
             }
             .opacity(st.dimmed ? 0.35 : 1)
             .animation(.snappy, value: tempText)
@@ -194,20 +207,22 @@ private struct Hero: View {
 /// 3匹の札。それぞれの気配（とろ火・墨のかすれ・朧月）の前に座っている。タップで最近の記録
 private struct EssenceRow: View {
     @Environment(Store.self) private var store
+    var zoom: Namespace.ID
     var open: (Animal) -> Void
     @State private var hop: String?
 
     var body: some View {
-        let mood = store.status.mood
         HStack(spacing: 10) {
-            ForEach(members) { a in
+            ForEach(Array(members.enumerated()), id: \.element.id) { i, a in
                 Button {
                     hop = a.id
                     open(a)
                 } label: {
-                    EssenceTile(animal: a, mood: mood, hopping: hop == a.id)
+                    EssenceTile(animal: a, mood: store.status.mood(for: a.kind), status: store.status,
+                                index: i, hopping: hop == a.id)
                 }
                 .buttonStyle(SquishStyle())
+                .zoomSource(a.id, in: zoom)
                 .accessibilityLabel("\(a.name)（\(a.kind.essence)）の記録。\(feedLine(a))")
             }
         }
@@ -235,10 +250,15 @@ private func feedLine(_ a: Animal) -> String {
 private struct EssenceTile: View {
     var animal: Animal
     var mood: Mood
+    var status: Status
+    var index: Int
     var hopping: Bool
+    @State private var seed = 0
 
     var body: some View {
         let sp = animal.kind
+        let line = Speech.line(sp, mood: mood, status: status, fedToday: animal.lastFeed?.dayLabel == "きょう",
+                               streak: animal.streak ?? 0, seed: seed)
         VStack(spacing: 0) {
             HStack(alignment: .top) {
                 VerticalName(text: animal.name)
@@ -254,18 +274,126 @@ private struct EssenceTile: View {
         }
         .padding(.horizontal, 10).padding(.vertical, 11)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .frame(height: 200)
+        .frame(height: 236)
         .background {   // 気配と本体は背景に置く（札の幅を押し広げない）
             ZStack {
                 TileFill(species: sp)
-                Aura(species: sp, size: 132).offset(y: 6)
-                Critter(species: sp, mood: mood, size: 82)
-                    .offset(y: hopping ? 6 : 16)
+                Aura(species: sp, size: 150).offset(y: 18)
+                Critter(species: sp, mood: mood, size: 106)
+                    .offset(y: hopping ? 12 : 26)
                     .animation(.spring(response: 0.28, dampingFraction: 0.45), value: hopping)
             }
         }
+        .overlay(alignment: .top) {   // ひとこと。しばらくすると変わる（3匹は少しずつずらす）
+            Bubble(text: line, size: 10.5)
+                .padding(.top, 70).padding(.horizontal, 5)
+                .animation(.spring(duration: 0.45, bounce: 0.3), value: line)
+        }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Palette.ink.opacity(0.06), lineWidth: 1))
+        .task {
+            seed = Calendar.current.component(.hour, from: .now) + index
+            try? await Task.sleep(for: .seconds(4 + Double(index) * 5))
+            while !Task.isCancelled {
+                seed += 1
+                try? await Task.sleep(for: .seconds(16))
+            }
+        }
+    }
+}
+
+/// 右上の「おるすばん／ただいま」。出かけるときに押すと、家の様子が先に出る
+private struct AwayToggle: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        Button {
+            withAnimation(.spring(duration: 0.5, bounce: 0.2)) { store.away.toggle() }
+        } label: {
+            HStack(spacing: 6) {
+                Icon(asset: store.away ? "home" : "away", system: store.away ? "house.fill" : "figure.walk", size: 13)
+                    .contentTransition(.symbolEffect(.replace))
+                Text(store.away ? "ただいま" : "おるすばん").font(Fonts.maru(13))
+                    .contentTransition(.interpolate)
+            }
+            .foregroundStyle(store.away ? Palette.paper : Palette.ink)
+            .padding(.horizontal, 14)
+            .frame(height: 44)
+            .background {
+                if store.away { Capsule().fill(Palette.ink) }
+            }
+            .glass(radius: 22)
+        }
+        .buttonStyle(SquishStyle())
+        .sensoryFeedback(.selection, trigger: store.away)
+        .accessibilityLabel(store.away ? "ただいま。ふだんの画面に戻す" : "おるすばん。家の様子を先に出す")
+    }
+}
+
+/// おるすばん中のいちばん上：3匹がそろって留守番している絵と、家は だいじょうぶ？の答え
+private struct AwayScene: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let st = store.status
+        VStack(alignment: .leading, spacing: 14) {
+            ZStack(alignment: .top) {
+                RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Palette.home.opacity(0.85))
+                Aura(species: .crested, size: 260).offset(y: 40).opacity(0.6)
+                art.padding(.top, 52).padding(.horizontal, 12)
+                Bubble(text: say(st), size: 12).padding(.top, 14)
+            }
+            .frame(height: 250)
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+
+            HStack(spacing: 10) {
+                Circle().fill(st == .ok ? Palette.go : Palette.chill).frame(width: 10, height: 10)
+                Text(verdict(st)).font(Fonts.mincho(24)).foregroundStyle(Palette.ink)
+            }
+            chip("wind", "エアコン \(store.env?.aircon ?? "—")")
+            HStack(spacing: 8) {
+                chip(store.env?.light?.on == true ? "lightbulb.fill" : "lightbulb", store.env?.light?.on == true ? "照明 ついてる" : "照明 消えてる")
+                if let seen = store.lastSeen { chip("eye", "\(seen.formatted(.dateTime.hour().minute())) に見た") }
+            }
+        }
+    }
+
+    @ViewBuilder private var art: some View {
+        if let img = DrawnArt.named("scene-orusuban") {
+            img.resizable().interpolation(.high).scaledToFit()
+        } else {
+            HStack(spacing: -8) {
+                ForEach([Species.bearded, .leopard, .crested], id: \.self) { sp in
+                    Critter(species: sp, mood: store.status.mood(for: sp), size: 100)
+                }
+            }
+        }
+    }
+
+    private func verdict(_ st: Status) -> String {
+        switch st {
+        case .ok, .loading: "家は だいじょうぶ"
+        default: st.headline
+        }
+    }
+
+    private func say(_ st: Status) -> String {
+        switch st {
+        case .ok, .loading: "おるすばん してるよ"
+        case .cold: "ちょっと さむい…"
+        case .hot: "あつい〜"
+        default: "…ようすが わからない"
+        }
+    }
+
+    private func chip(_ icon: String, _ text: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 10, weight: .bold))
+            Text(text).font(Fonts.maru(12)).lineLimit(1)
+        }
+        .foregroundStyle(Palette.ink)
+        .padding(.horizontal, 10).padding(.vertical, 7)
+        .background(Palette.paper.opacity(0.75), in: Capsule())
     }
 }
 

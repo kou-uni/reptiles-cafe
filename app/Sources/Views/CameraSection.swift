@@ -57,6 +57,14 @@ struct CameraSection: View {
             Text(caption).font(Fonts.maru(11)).foregroundStyle(Palette.inkSoft)
         }
         .onAppear(perform: sync)
+        #if DEBUG
+        .task {
+            if ProcessInfo.processInfo.arguments.contains("-camzoom") {
+                try? await Task.sleep(for: .milliseconds(500))
+                full = store.cameras.first
+            }
+        }
+        #endif
         .onDisappear(perform: stopAll)
         .onChange(of: current) { sync() }
         .onChange(of: scenePhase) { sync() }
@@ -134,6 +142,7 @@ struct CameraWindow: View {
     var stream: MJPEGStream?
     var demo: Bool
     var corner: CGFloat = 24
+    var badge = true
 
     var body: some View {
         // 枠は 16:9 で固定し、映像は中に収める。カメラごとに縦横比が違う
@@ -152,17 +161,7 @@ struct CameraWindow: View {
             }
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .overlay(alignment: .topLeading) {
-            HStack(spacing: 6) {
-                if stream?.phase == .live {
-                    Circle().fill(Palette.stop).frame(width: 7, height: 7)
-                    Text("LIVE").font(Fonts.label(11, .heavy))
-                }
-                Text(info.label).font(Fonts.maru(12))
-            }
-            .foregroundStyle(Palette.ink)
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .glass(radius: 14)
-            .padding(10)
+            if badge { LiveBadge(info: info, live: stream?.phase == .live).padding(10) }
         }
         .contentShape(Rectangle())
         .accessibilityLabel("\(info.label)の映像")
@@ -184,30 +183,88 @@ struct CameraWindow: View {
     }
 }
 
-/// 大きく見る。指で広げて寄る
+struct LiveBadge: View {
+    var info: CameraInfo
+    var live: Bool
+
+    var body: some View {
+            HStack(spacing: 6) {
+                if live {
+                    Circle().fill(Palette.stop).frame(width: 7, height: 7)
+                    Text("LIVE").font(Fonts.label(11, .heavy))
+                }
+                Text(info.label).font(Fonts.maru(12))
+            }
+            .foregroundStyle(Palette.ink)
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .glass(radius: 14)
+    }
+}
+
+/// 大きく見る。タップした所に寄り、なぞって動かし、つまんで大きさを変える（デジタルズーム。映像は1つのまま）
 private struct CameraFull: View {
     var info: CameraInfo
     var stream: MJPEGStream?
     var index: Int
     var demo: Bool
     @Environment(\.dismiss) private var dismiss
-    @State private var zoom: CGFloat = 1
-    @GestureState private var pinch: CGFloat = 1
+    @State private var scale: CGFloat = 1
+    @State private var offset: CGSize = .zero
+    @State private var size: CGSize = .zero
+    @State private var dragBase: CGSize?
+    @State private var pinchBase: (scale: CGFloat, offset: CGSize)?
+    @State private var bump = 0
+
+    private let tapZoom: CGFloat = 2.5
+    private let maxZoom: CGFloat = 5
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
             DayPart().wall.ignoresSafeArea()
-            VStack {
+            VStack(spacing: 12) {
                 Spacer()
-                CameraWindow(info: info, index: index, stream: stream, demo: demo, corner: 18)
-                    .scaleEffect(max(1, min(4, zoom * pinch)))
-                    .gesture(MagnifyGesture()
-                        .updating($pinch) { v, s, _ in s = v.magnification }
-                        .onEnded { v in zoom = max(1, min(4, zoom * v.magnification)) })
-                    .onTapGesture(count: 2) { withAnimation(.snappy) { zoom = zoom > 1 ? 1 : 2.2 } }
+                HStack {
+                    LiveBadge(info: info, live: stream?.phase == .live)
+                    Spacer()
+                    if scale > 1.01 {
+                        Text(String(format: "%.1f×", scale)).font(Fonts.label(13, .heavy)).foregroundStyle(Palette.ink)
+                            .monospacedDigit().contentTransition(.numericText())
+                            .padding(.horizontal, 10).padding(.vertical, 6).glass(radius: 14)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
+                .padding(.horizontal, 12)
+                CameraWindow(info: info, index: index, stream: stream, demo: demo, corner: 0, badge: false)
+                    .scaleEffect(scale)
+                    .offset(offset)
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(alignment: .bottomTrailing) {
+                        if scale > 1.01 { Minimap(scale: scale, offset: offset, size: size).padding(10).transition(.opacity) }
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture(coordinateSpace: .local) { p in tap(p) }
+                    .gesture(drag, including: scale > 1.01 ? .all : .subviews)
+                    .simultaneousGesture(pinch)
                     .padding(.horizontal, 8)
+                    .sensoryFeedback(.impact(weight: .light), trigger: bump)
+                HStack {
+                    Text(scale > 1.01 ? "なぞって動かす・タップした所を まんなかへ" : "タップした所に寄る・つまんで大きさ")
+                        .font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft)
+                    Spacer()
+                    if scale > 1.01 {
+                        Button { reset() } label: {
+                            Label("全体", systemImage: "arrow.down.right.and.arrow.up.left")
+                                .font(Fonts.maru(13)).foregroundStyle(Palette.ink)
+                                .padding(.horizontal, 14).frame(height: 40).glass(radius: 20)
+                        }
+                        .buttonStyle(SquishStyle())
+                        .transition(.scale.combined(with: .opacity))
+                    }
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 44)
                 Spacer()
-                Text("2回タップで寄る・戻る").font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft).padding(.bottom, 8)
             }
             Button { dismiss() } label: {
                 Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Palette.ink)
@@ -217,5 +274,105 @@ private struct CameraFull: View {
             .padding(18)
             .accessibilityLabel("閉じる")
         }
+        .animation(.spring(duration: 0.35, bounce: 0.15), value: scale > 1.01)
+        #if DEBUG
+        .task {   // 画面の確認用（-camzoom で左下へ寄せた所を出す）
+            if ProcessInfo.processInfo.arguments.contains("-camzoom") {
+                try? await Task.sleep(for: .milliseconds(600))
+                tap(CGPoint(x: size.width * 0.2, y: size.height * 0.8))
+            }
+        }
+        #endif
+    }
+
+    /// 1倍のときは、その点に寄る。寄っているときは、その点をまんなかへ
+    private func tap(_ q: CGPoint) {
+        guard size.width > 0 else { return }
+        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+        bump += 1
+        withAnimation(.spring(duration: 0.45, bounce: 0.12)) {
+            if scale <= 1.01 {
+                scale = tapZoom
+                offset = clamp(CGSize(width: (c.x - q.x) * tapZoom, height: (c.y - q.y) * tapZoom), scale)
+            } else {
+                offset = clamp(CGSize(width: offset.width + c.x - q.x, height: offset.height + c.y - q.y), scale)
+            }
+        }
+    }
+
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: 6)
+            .onChanged { v in
+                let base = dragBase ?? offset
+                if dragBase == nil { dragBase = offset }
+                offset = clamp(CGSize(width: base.width + v.translation.width, height: base.height + v.translation.height), scale)
+            }
+            .onEnded { v in
+                let base = dragBase ?? offset
+                dragBase = nil
+                // 指を離した勢いで少しすべる
+                let fling = CGSize(width: v.predictedEndTranslation.width - v.translation.width,
+                                   height: v.predictedEndTranslation.height - v.translation.height)
+                withAnimation(.spring(duration: 0.5, bounce: 0)) {
+                    offset = clamp(CGSize(width: base.width + v.translation.width + fling.width * 0.5,
+                                          height: base.height + v.translation.height + fling.height * 0.5), scale)
+                }
+            }
+    }
+
+    /// つまんだ所を動かさずに大きさを変える
+    private var pinch: some Gesture {
+        MagnifyGesture()
+            .onChanged { v in
+                let base = pinchBase ?? (scale, offset)
+                if pinchBase == nil { pinchBase = (scale, offset) }
+                let k = max(1, min(maxZoom, base.scale * v.magnification))
+                let q = v.startLocation
+                let c = CGPoint(x: size.width / 2, y: size.height / 2)
+                let r = k / base.scale
+                offset = clamp(CGSize(width: q.x - c.x - (q.x - c.x - base.offset.width) * r,
+                                      height: q.y - c.y - (q.y - c.y - base.offset.height) * r), k)
+                scale = k
+            }
+            .onEnded { _ in
+                pinchBase = nil
+                if scale < 1.05 { reset() }
+            }
+    }
+
+    private func reset() {
+        withAnimation(.spring(duration: 0.4, bounce: 0.1)) {
+            scale = 1
+            offset = .zero
+        }
+    }
+
+    /// 枠の外に映像の端が来ないように
+    private func clamp(_ o: CGSize, _ k: CGFloat) -> CGSize {
+        let mx = (k - 1) * size.width / 2, my = (k - 1) * size.height / 2
+        return CGSize(width: min(mx, max(-mx, o.width)), height: min(my, max(-my, o.height)))
+    }
+}
+
+/// 寄っているとき、全体のどこを見ているかの小窓
+private struct Minimap: View {
+    var scale: CGFloat
+    var offset: CGSize
+    var size: CGSize
+
+    var body: some View {
+        let w: CGFloat = 72, h = size.width > 0 ? w * size.height / size.width : w * 9 / 16
+        let vw = w / scale, vh = h / scale
+        let cx = w / 2 - offset.width / scale * (w / max(size.width, 1))
+        let cy = h / 2 - offset.height / scale * (h / max(size.height, 1))
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 4).fill(.black.opacity(0.25))
+            RoundedRectangle(cornerRadius: 2).stroke(.white, lineWidth: 1.5)
+                .frame(width: vw, height: vh)
+                .offset(x: cx - vw / 2, y: cy - vh / 2)
+        }
+        .frame(width: w, height: h)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

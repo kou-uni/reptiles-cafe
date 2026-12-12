@@ -163,7 +163,7 @@ struct TempPanel: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                     .foregroundStyle(e.isHeat ? Palette.woodDark.opacity(0.7) : Palette.inkSoft.opacity(0.5))
                     .annotation(position: .top, spacing: 2) {
-                        Image(systemName: e.isHeat ? "flame.fill" : "stop.fill")
+                        Image(systemName: e.isHeat ? "flame.fill" : "power")   // 止めた印はエアコンのボタンと同じ
                             .font(.system(size: 9, weight: .bold))
                             .foregroundStyle(e.isHeat ? Palette.woodDark : Palette.inkSoft)
                     }
@@ -222,7 +222,7 @@ struct TempPanel: View {
                 HStack(spacing: 4) {
                     Image(systemName: "flame.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.woodDark)
                     Text("暖房").font(Fonts.maru(11))
-                    Image(systemName: "stop.fill").font(.system(size: 8, weight: .bold))
+                    Image(systemName: "power").font(.system(size: 9, weight: .bold))
                     Text("止めた").font(Fonts.maru(11))
                 }
             }
@@ -372,85 +372,81 @@ private struct FlipFace: ViewModifier, Animatable {
 }
 
 /// エアコン。送るのはタップ1回（確認は出さない。2026-12-12 本人）。
-/// 「いま」と「送った記録」は母艦が送った命令から出す。誰が送ったか（自動／アプリ／Slack・端末）も出す。
-/// リモコンで直接いじった分は母艦に見えない（赤外線は一方通行）ので、そう書いておく
+/// 説明の文は置かない。見ればわかる形で伝える（2026-12-12 本人「見たらわかるようにUIUXでカヴァーするのが基本」）。
+/// 選べる幅は −／＋ が端で止まることと目盛りで、まだ送っていない温度は 数字と暖房のボタンが とろ火の色になることで。
+/// ボタンは絵だけ（温度は上の数字が言う）。「いま」は母艦が最後に送った命令と、誰が送ったか（自動／アプリ／Slack・端末）。
+/// それより前の記録は時計の札の下に畳む。リモコンで直接いじった分は母艦に見えない（赤外線は一方通行）ので「はず」と言う
 struct AirconPanel: View {
     @Environment(Store.self) private var store
     @State private var target: Int?
+    @State private var showLog = false
+    @State private var sendingCmd: String?   // 押したボタンの中で回す
 
     var body: some View {
         let bounds = store.env?.setpointBounds ?? 20...26
         let sent = store.env?.setpoint
         let value = min(max(target ?? sent ?? 22, bounds.lowerBound), bounds.upperBound)
+        let pending = value != sent
         let events = store.env?.events ?? []
-        VStack(alignment: .leading, spacing: 12) {
+        let past = Array(events.dropFirst().prefix(4))
+        let offline = store.failing && !store.demo
+        VStack(alignment: .leading, spacing: 22) {
             HStack(spacing: 8) {
                 Image(systemName: "air.conditioner.horizontal.fill").font(.system(size: 16, weight: .bold))
                 SectionTitle(text: "エアコン")
                 Spacer()
-                if store.sending { ProgressView().tint(Palette.ink) }
+                if !past.isEmpty { logToggle(past.count) }
             }
             .foregroundStyle(Palette.ink)
 
             now(events.first)
 
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(value == sent ? "暖房の設定" : "暖房の設定（まだ送っていない）")
-                        .font(Fonts.maru(11)).foregroundStyle(Palette.inkSoft)
-                    HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        Text("\(value)").font(Fonts.number(46)).foregroundStyle(Palette.ink)
-                            .contentTransition(.numericText(value: Double(value)))
-                        Text("℃").font(Fonts.label(18, .heavy)).foregroundStyle(Palette.inkSoft)
-                    }
-                    .animation(.snappy, value: value)
-                }
-                Spacer()
-                step("minus", to: value - 1, in: bounds)
-                step("plus", to: value + 1, in: bounds)
-            }
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(Palette.paper.opacity(0.7), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .sensoryFeedback(.selection, trigger: value)
+            dial(value, in: bounds, pending: pending)
 
             HStack(spacing: 10) {
-                big("\(value)℃ で暖房", "flame.fill", Palette.dusk) { send("heat", value) }
-                big("止める", "stop.fill", Palette.paper) { send("off", value) }
+                heat(value, pending: pending)
+                off(value)
             }
-            .disabled(store.sending || (store.failing && !store.demo))
+            .disabled(store.sending || offline)
+            .opacity(offline ? 0.4 : 1)
 
-            if events.count > 1 { record(Array(events.dropFirst().prefix(4))) }
-
-            Text("\(bounds.lowerBound)〜\(bounds.upperBound)℃ から選べます。母艦が自動でつけるときも この温度。リモコンや SwitchBot のアプリで直接いじった分は、ここには出ません")
-                .font(Fonts.maru(11)).foregroundStyle(Palette.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+            if showLog, !past.isEmpty { log(past) }
         }
         .padding(18)
         .glass()
         .sensoryFeedback(.success, trigger: store.sending) { old, new in old && !new }
+        #if DEBUG
+        .task {   // 画面の確認用（-airlog で記録を開く、-airpick で まだ送っていない温度を選んだ形）
+            let args = ProcessInfo.processInfo.arguments
+            if args.contains("-airlog") { showLog = true }
+            if args.contains("-airpick") { target = (store.env?.setpoint ?? 22) + 2 }
+        }
+        #endif
     }
 
     private func send(_ cmd: String, _ value: Int) {
         Task {
+            sendingCmd = cmd
             await store.aircon(cmd, setpoint: cmd == "heat" ? value : nil)
+            sendingCmd = nil
             if cmd == "heat", store.env?.setpoint == value { target = nil }
         }
     }
 
-    /// いま（最後に送った命令）。自動でついたときは目立たせる
+    /// いま（最後に送った命令）。自動でついたときは札の色で目立たせる
     @ViewBuilder
     private func now(_ e: AirconEvent?) -> some View {
         if let e {
-            HStack(spacing: 12) {
+            HStack(spacing: 14) {
                 ZStack {
-                    Circle().fill(e.isHeat ? Palette.dusk : Palette.paper)
-                    Image(systemName: e.isHeat ? "flame.fill" : "stop.fill")
-                        .font(.system(size: 17, weight: .heavy))
-                        .foregroundStyle(e.isHeat ? Palette.woodDark : Palette.inkSoft)
+                    Circle().fill(e.isHeat ? Palette.ember.opacity(0.16) : Palette.inkSoft.opacity(0.12))
+                    Image(systemName: e.isHeat ? "flame.fill" : "power")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(e.isHeat ? Palette.ember : Palette.inkSoft)
                         .symbolEffect(.pulse, isActive: e.isHeat)
                 }
-                .frame(width: 44, height: 44)
-                VStack(alignment: .leading, spacing: 3) {
+                .frame(width: 46, height: 46)
+                VStack(alignment: .leading, spacing: 4) {
                     Text(e.isHeat ? "暖房中のはず" : "止めてある")
                         .font(Fonts.maru(17)).foregroundStyle(Palette.ink)
                     HStack(spacing: 6) {
@@ -462,9 +458,6 @@ struct AirconPanel: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(12)
-            .background((e.isAuto ? Palette.home : Palette.paper).opacity(0.75),
-                        in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .accessibilityElement(children: .combine)
         } else {
             Text(store.env?.aircon ?? "—")
@@ -472,24 +465,124 @@ struct AirconPanel: View {
         }
     }
 
-    private func record(_ events: [AirconEvent]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("送った記録").font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft)
+    /// 設定温度。−／＋ は幅の端で止まり、下の目盛りが幅のどこにいるかを見せる。
+    /// まだ送っていない温度は とろ火の色（暖房のボタンと同じ色）
+    private func dial(_ value: Int, in bounds: ClosedRange<Int>, pending: Bool) -> some View {
+        HStack(spacing: 0) {
+            step("minus", to: value - 1, in: bounds)
+            Spacer(minLength: 8)
+            VStack(spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text("\(value)").font(Fonts.display(68)).tracking(-2)
+                        .foregroundStyle(pending ? Palette.ember : Palette.ink)
+                        .contentTransition(.numericText(value: Double(value)))
+                    Text("℃").font(Fonts.display(22)).foregroundStyle(Palette.inkSoft)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("暖房の設定")
+                .accessibilityValue(pending ? "\(value)℃、まだ送っていない" : "\(value)℃")
+                HStack(spacing: 4) {   // 目盛り：選べる温度の数だけ並べ、いまの温度までを塗る
+                    ForEach(Array(bounds), id: \.self) { t in
+                        Capsule()
+                            .fill(t <= value ? (pending ? Palette.ember : Palette.ink) : Palette.inkSoft.opacity(0.22))
+                            .frame(width: 14, height: 4)
+                    }
+                }
+                .accessibilityHidden(true)
+            }
+            Spacer(minLength: 8)
+            step("plus", to: value + 1, in: bounds)
+        }
+        .animation(.snappy, value: value)
+        .animation(.snappy, value: pending)
+        .sensoryFeedback(.selection, trigger: value)
+    }
+
+    /// 暖房。温度は上の数字が言うので、火の絵だけ。まだ送っていない温度があるときは塗って、押す先を示す
+    private func heat(_ value: Int, pending: Bool) -> some View {
+        Button { send("heat", value) } label: {
+            ZStack {
+                if sendingCmd == "heat" {
+                    ProgressView().tint(pending ? Color.white : Palette.ember)
+                } else {
+                    Image(systemName: "flame.fill").font(.system(size: 22, weight: .semibold))
+                        .symbolEffect(.bounce, value: pending)
+                }
+            }
+            .foregroundStyle(pending ? Color.white : Palette.ember)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .background(pending ? Palette.ember : Palette.ember.opacity(0.15),
+                        in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .animation(.snappy, value: pending)
+        }
+        .buttonStyle(SquishStyle())
+        .accessibilityLabel("\(value)℃ で暖房")
+    }
+
+    /// 止める。電源の印だけ
+    private func off(_ value: Int) -> some View {
+        Button { send("off", value) } label: {
+            ZStack {
+                if sendingCmd == "off" {
+                    ProgressView().tint(Palette.ink)
+                } else {
+                    Image(systemName: "power").font(.system(size: 20, weight: .semibold))
+                }
+            }
+            .foregroundStyle(Palette.ink)
+            .frame(width: 96, height: 58)
+            .background(Palette.inkSoft.opacity(0.12), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(SquishStyle())
+        .accessibilityLabel("止める")
+    }
+
+    /// 送った記録を開く／畳む。時計と件数だけ
+    private func logToggle(_ count: Int) -> some View {
+        Button { withAnimation(.snappy) { showLog.toggle() } } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "clock.arrow.circlepath").font(.system(size: 12, weight: .bold))
+                Text("\(count)").font(Fonts.label(13, .bold)).monospacedDigit()
+            }
+            .foregroundStyle(showLog ? Palette.paper : Palette.inkSoft)
+            .padding(.horizontal, 11).frame(height: 30)
+            .background(showLog ? Palette.ink : Palette.inkSoft.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(SquishStyle())
+        .sensoryFeedback(.selection, trigger: showLog)
+        .accessibilityLabel(showLog ? "送った記録を畳む" : "送った記録を開く")
+        .accessibilityValue("\(count)件")
+    }
+
+    /// 畳んである記録（いまの1つ前から4件）。絵と時刻と温度だけ
+    private func log(_ events: [AirconEvent]) -> some View {
+        VStack(spacing: 0) {
             ForEach(events) { e in
-                HStack(spacing: 10) {
-                    Image(systemName: e.isHeat ? "flame.fill" : "stop.fill")
+                HStack(spacing: 12) {
+                    Image(systemName: e.isHeat ? "flame.fill" : "power")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(e.isHeat ? Palette.woodDark : Palette.inkSoft)
+                        .foregroundStyle(e.isHeat ? Palette.ember : Palette.inkSoft)
                         .frame(width: 18)
-                    Text(Self.when(e.at)).font(Fonts.label(13, .semibold)).foregroundStyle(Palette.inkSoft)
-                        .monospacedDigit()
-                    Text(e.short).font(Fonts.maru(13)).foregroundStyle(Palette.ink).lineLimit(1)
+                    Text(Self.when(e.at)).font(Fonts.label(13, .semibold)).monospacedDigit()
+                        .foregroundStyle(Palette.inkSoft)
+                    if e.isHeat, let sp = e.setpoint {
+                        Text("\(sp)℃").font(Fonts.label(14, .bold)).foregroundStyle(Palette.ink)
+                    }
+                    if e.resend == true {
+                        Image(systemName: "arrow.clockwise").font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(Palette.inkSoft)
+                    }
                     Spacer(minLength: 4)
                     WhoChip(event: e, large: false)
                 }
+                .frame(minHeight: 38)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(Self.when(e.at))、\(e.who)。\(e.what)")
             }
         }
-        .padding(.horizontal, 4)
+        .padding(.top, 10)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.inkSoft.opacity(0.18)).frame(height: 1) }
+        .transition(.opacity)
     }
 
     /// 「13:03」「きのう 21:10」「12/9 08:00」
@@ -511,19 +604,6 @@ struct AirconPanel: View {
         .opacity(bounds.contains(next) ? 1 : 0.35)
         .accessibilityLabel(icon == "plus" ? "設定温度を上げる" : "設定温度を下げる")
     }
-
-    private func big(_ title: String, _ icon: String, _ fill: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 14, weight: .bold))
-                Text(title).font(Fonts.maru(15))
-            }
-            .foregroundStyle(Palette.ink)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(fill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }
-        .buttonStyle(SquishStyle())
-    }
 }
 
 /// 誰が送ったか。自動は色をつけて目立たせる
@@ -538,6 +618,6 @@ private struct WhoChip: View {
         }
         .foregroundStyle(event.isAuto ? Palette.ink : Palette.inkSoft)
         .padding(.horizontal, 7).padding(.vertical, 3)
-        .background(event.isAuto ? Palette.dusk : Palette.sky.opacity(0.9), in: Capsule())
+        .background(event.isAuto ? Palette.ember.opacity(0.22) : Palette.inkSoft.opacity(0.1), in: Capsule())
     }
 }
