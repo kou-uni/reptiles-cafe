@@ -24,7 +24,7 @@ from scipy import ndimage as ndi
 R = Path(__file__).resolve().parents[2]
 PARTS = R / 'art/grok/pack9/parts'
 APP = R / 'app/Resources/Video'
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else R / 'art/grok/pack9'
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else R / 'art/grok/pack9'
 CROP = (140, 192, 837, 1285)   # アプリで見える範囲
 HEADER = 156                   # 切った絵の上から、見出しの帯の高さ
 
@@ -93,6 +93,36 @@ cut['lamp-on'] = lamp_black(cut['lamp-on'])
 cut['shelter'] = darker(cut['shelter'], 0.78)
 
 
+NIGHT_K = np.array([0.30, 0.33, 0.50])    # 夜の部屋の色：暗く、青へ（窓の外の夜景は make-night.py の絵をそのまま）
+NIGHT_LIFT = np.array([6, 6, 16])
+
+
+def night_grade(im):
+    """部屋の中の物を夜の色にする。形は変えない（Grok に夜を描かせない。12/13）。"""
+    a = np.asarray(im).astype(float)
+    a[..., :3] = a[..., :3] * NIGHT_K + NIGHT_LIFT
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
+def lamp_off(im):
+    """B2：バスクライトの消灯。笠の中の橙と電球の光を、灯っていないガラスと暗い内側にする。"""
+    a = np.asarray(im).astype(float); rgb = a[..., :3] / 255
+    mx, mn = rgb.max(-1), rgb.min(-1); sat = (mx - mn) / (mx + 1e-6); L = rgb @ [0.299, 0.587, 0.114]
+    glow = ((mx > 0.55) & ((sat > 0.25) | (L > 0.75))).astype(float)
+    glow = np.asarray(Image.fromarray((glow * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))) / 255
+    off = (0.10 + 0.32 * L)[..., None] * np.array([1.0, 0.97, 0.92]) * 255   # 消えた電球は、くすんだ乳白
+    a[..., :3] = a[..., :3] * (1 - glow[..., None]) + off * glow[..., None]
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
+def spot_off(im):
+    """S2：スポットの消灯。明るい光の面（レンズ）だけを暗いガラスにする。"""
+    a = np.asarray(im).astype(float); L = a[..., :3] @ [0.299, 0.587, 0.114] / 255
+    m = np.clip((L - 0.55) / 0.2, 0, 1)[..., None]
+    a[..., :3] = a[..., :3] * (1 - m) + (40 + 50 * L[..., None]) * m
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
 def fit(im, w=None, h=None):
     s = (w / im.width) if w else (h / im.height)
     return im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
@@ -103,10 +133,10 @@ def actor(sp, h):
     return fit(a.crop(a.getchannel('A').getbbox()), h=h)
 
 
-def room_base(tmp):
-    out = Path(tmp) / 'room-ny-day.jpg'
+def room_base(tmp, view='view-1-ny-d.jpg'):
+    out = Path(tmp) / f'room-{view}'
     subprocess.run([sys.executable, '-I', str(R / 'app/tools/compose-view.py'),
-                    str(R / 'art/grok/pack9/frame-3.jpg'), str(R / 'art/grok/pack9/view-1-ny-d.jpg'), str(out),
+                    str(R / 'art/grok/pack9/frame-3.jpg'), str(R / 'art/grok/pack9' / view), str(out),
                     '--fit', '140,348,564,1143'], check=True, stdout=subprocess.DEVNULL)
     return Image.open(out).convert('RGBA')
 
@@ -133,8 +163,11 @@ def top_anchor(im):
     xs = np.where(a[y])[0]; return float(xs.mean()), y
 
 
-def build(base, hang_name, spot_name):
-    P = base.copy(); d = ImageDraw.Draw(P)
+def build(base, hang_name, spot_name, actors=True, night=False):
+    """部屋に部品を置いた板（切らない、1008×1792）と、3匹の居場所（板の比）を返す。
+    actors=False はアプリの板（3匹はアプリが動画で重ねる）。night=True は消灯（B2・S2）と夜の色。"""
+    P = base.copy(); d = ImageDraw.Draw(P); spots = {}
+    g = night_grade if night else (lambda im: im)
     S = Image.new('L', P.size, 0); sd = ImageDraw.Draw(S)   # 接地の影（あとでぼかして、物の下に敷く）
     def shadow(cx, y, w, h, v):
         sd.ellipse((cx - w / 2, y - h / 2, cx + w / 2, y + h / 2), fill=v)
@@ -147,12 +180,12 @@ def build(base, hang_name, spot_name):
     def ceiling(im, x0, y0, width=3):
         """吊るすものの上端から、天井（絵の上の外）までコードを伸ばす。"""
         ax, ay = top_anchor(im); d.line([(x0 + ax, 0), (x0 + ax, y0 + ay + 2)], fill=(22, 22, 24, 255), width=width)
-    put = lambda im, cx, foot: P.alpha_composite(im, (round(cx - im.width / 2), round(foot - im.height)))
-    hang = lambda im, cx, top: P.alpha_composite(im, (round(cx - im.width / 2), round(top)))
+    put = lambda im, cx, foot: P.alpha_composite(g(im), (round(cx - im.width / 2), round(foot - im.height)))
+    hang = lambda im, cx, top: P.alpha_composite(g(im), (round(cx - im.width / 2), round(top)))
     # 奥から：棚の上の鉢（おぼろの後ろは棚の濃い木のまま空ける）
     # 12/14 本人：下の段の2鉢（shade-1・dry-2）と窓の隅のサボテン（dry-1）は外す
     # 棚の板（上の面 y582。目の高さ y860 より上なので、板の上の面は見えない）に、鉢の底を合わせる（垂れたつるは板の前に下がる）
-    pot = fit(cut['plant-shade-2'], h=150); P.alpha_composite(pot, (round(790 - pot.width / 2), 584 - body_bottom(pot)))
+    pot = fit(cut['plant-shade-2'], h=150); P.alpha_composite(g(pot), (round(790 - pot.width / 2), 584 - body_bottom(pot)))
     # カウンターの奥：右端のモンステラ（12/14 本人「もう少し大きく」330→430）
     put(fit(cut['plant-shade-3'], h=430), 815, 1225)
     # 止まり木（おぼろ）：横枝だけの棒。左の先 TIP から、右の切り口 EDGE（見える範囲 837 の外）まで
@@ -162,7 +195,7 @@ def build(base, hang_name, spot_name):
     br = fit(stick(cut['tree-b']), w=EDGE - TIP); br = br.resize((br.width, round(br.height * THICK)), Image.LANCZOS)
     al = np.asarray(br.getchannel('A')) > 60
     top = int(np.median([np.argmax(al[:, c]) for c in range(CX - TIP - 50, CX - TIP + 50)]))
-    P.alpha_composite(br, (TIP, BY - top))
+    P.alpha_composite(g(br), (TIP, BY - top))
     # ステージ（とろび）とシェルター（かすれ）：入口が、かすれの背中に来る大きさ
     # 12/14 本人「シェルターをもっと右に、もう少しだけ小さく（右が見切れてもOK）」「フトアゴがもう少しだけ上に」
     # 12/14 3回目（本人「ここ明らかにおかしい」）：かすれの後ろ足がシェルターの縁に乗り、しっぽがドームに乗っていた。
@@ -178,13 +211,20 @@ def build(base, hang_name, spot_name):
     # 3匹
     # 足を枝に少し沈める（12/14 本人「浮いてる」。縁に乗せるだけだと浮いて見える）
     foot = SY - st.height + st.height * 0.36; bd = actor('bearded', 260); lp = actor('leopard', 230)
-    shadow(CX, BY + 22, 230, 18, 150); shadow(SX, foot - 4, 250, 26, 190); shadow(LEO + 10, 1244, 250, 26, 210); flush_shadow(6)
-    put(actor('crested', 260), CX, BY + 30)
-    put(bd, SX, foot)
+    if actors:   # 3匹の足元の影。アプリの板では描かない（アプリが役者の下に影を描く）
+        shadow(CX, BY + 22, 230, 18, 150); shadow(SX, foot - 4, 250, 26, 190); shadow(LEO + 10, 1244, 250, 26, 210); flush_shadow(6)
+    cr = actor('crested', 260)
+    spots = {'crested': (CX, BY + 30, cr.height), 'bearded': (SX, foot, bd.height), 'leopard': (LEO, 1248, lp.height)}
+    if actors:
+        raw = lambda im, cx, f: P.alpha_composite(im, (round(cx - im.width / 2), round(f - im.height)))   # 3匹は夜の色にしない（アプリも役者は塗らない）
+        raw(cr, CX, BY + 30)
+        raw(bd, SX, foot)
     # かすれはシェルターの前で、左上へ（12/14 本人「端っこに追いやらない。レオパが目立ってない」）
-    put(lp, LEO, 1248)
+    if actors: raw(lp, LEO, 1248)
     # 上から下がるもの：バスクライト（とろびの頭の少し上。コードを上まで伸ばす）、スポット3灯、吊るす鉢
-    lamp = fit(cut['lamp-on'], w=195); top = foot - bd.height - 95 - lamp.height; LX = SX
+    lamp = fit(cut['lamp-on'], w=195)
+    if night: lamp = lamp_off(lamp)
+    top = foot - bd.height - 95 - lamp.height; LX = SX
     cxs = np.where((np.asarray(lamp.getchannel('A'))[:6] > 100).any(0))[0]
     if cxs.size:
         cx = LX - lamp.width / 2 + cxs.mean()
@@ -193,16 +233,44 @@ def build(base, hang_name, spot_name):
     # 12/14 本人「スポットは上が見切れていいから、もう少し上に。もっと大きく」：h 115→175、上端 350→250
     # 3回目：灯具の上の軸が宙で切れていたので、天井（絵の上の外）まで伸ばす
     sp = fit(cut[spot_name], h=175)
+    if night: sp = spot_off(sp)
     for x in (230, 520, 770):
         x0 = round(x - sp.width / 2); ceiling(sp, x0, 250, width=8); hang(sp, x, 250)
     # 吊るす鉢：左上（ライトとかぶる）は 12/14 本人の指示で外し、右の1つだけ。吊り紐も天井まで伸ばす
     hp = fit(cut[f'{hang_name}-2'], h=260); x0 = round(640 - hp.width / 2); ceiling(hp, x0, 280, width=2); hang(hp, 640, 280)
-    a = np.asarray(P.convert('RGB').crop(CROP)).astype(float); a[:HEADER] *= 0.55
+    return P.convert('RGB'), spots
+
+
+def preview(P):
+    """アプリで見える範囲で切り、上の見出しの帯を暗くする。"""
+    a = np.asarray(P.crop(CROP)).astype(float); a[:HEADER] *= 0.55
     return Image.fromarray(a.astype(np.uint8))
+
+
+def night_room(day, nightview):
+    """R2：夜の部屋。窓の外は夜景（make-night.py）、部屋の中は昼の部屋を夜の色に。窓は2枚の差で見分ける。"""
+    a, n = np.asarray(day.convert('RGB')).astype(float), np.asarray(nightview.convert('RGB')).astype(float)
+    m = (np.abs(a - n).sum(-1) > 40).astype(np.uint8) * 255
+    m = Image.fromarray(m).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.5))
+    m = (np.asarray(m).astype(float) / 255)[..., None]
+    room = np.asarray(night_grade(day.convert('RGBA')).convert('RGB')).astype(float)
+    return Image.fromarray((room * (1 - m) + n * m).clip(0, 255).astype(np.uint8)).convert('RGBA')
 
 
 with tempfile.TemporaryDirectory() as tmp:
     base = room_base(tmp)
+    base_n = night_room(base, room_base(tmp, 'view-1-ny-night.jpg'))
 OUT.mkdir(parents=True, exist_ok=True)
-build(base, 'plant-hang-a', 'spot-a').save(OUT / 'preview-parts-room.jpg', quality=90)
+day, spots = build(base, 'plant-hang-a', 'spot-a')
+preview(day).save(OUT / 'preview-parts-room.jpg', quality=90)
 print(OUT / 'preview-parts-room.jpg')
+if '--stage' in sys.argv:   # アプリの板（3匹なし）を Assets に書き、居場所を板の比で出す（CafeStage.swift の Stage.spot へ）
+    nt, _ = build(base_n, 'plant-hang-a', 'spot-a', night=True)
+    preview(nt).save(OUT / 'preview-parts-room-night.jpg', quality=90)
+    A = R / 'app/Resources/Assets.xcassets'
+    for part, b in (('day', base), ('night', base_n)):
+        im, _ = build(b, 'plant-hang-a', 'spot-a', actors=False, night=part == 'night')
+        im.save(A / f'stage-{part}.imageset/stage-{part}.jpg', quality=90)
+    W, H = base.size
+    for k, (x, f, h) in spots.items():
+        print(f'{k}: x {x / W:.4f} foot {f / H:.4f} height {h / H:.4f}')

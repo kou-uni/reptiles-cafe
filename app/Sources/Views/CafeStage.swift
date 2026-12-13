@@ -11,14 +11,11 @@ enum Stage {
 
     static func spot(_ sp: Species) -> Spot {
         switch sp {
-        // 12/13 本人「もうちょっとキャラクタの配置を密にしたい」：かすれ・おぼろを左へ寄せ、寄り（Stage.zoom）と合わせて大きく。
-        // 横の位置と大きさは、全部の姿（いつも・寝る・寒い・暑い）が画面の端と隣の子に当たらず、視差（最大 ±10pt）でも切れないように測って決めた
-        case .bearded: Spot(x: 0.245, foot: 0.55, height: 0.13)   // 左：ヒートランプの下の平たい岩（天板は奥の縁 0.518〜手前の縁 0.548）。
-                                                                  // 0.535 だと腹と後ろ足が岩の奥の縁に乗り、浮いて見えた（2026-12-13 本人「ちょっと浮いている」）。0.56 は前足が縁からはみ出す。
-                                                                  // x 0.235 だと寝た姿の尻尾が画面の左端で切れた
-        case .leopard: Spot(x: 0.50, foot: 0.585, height: 0.108)  // 中ほど：カウンターの上、とろびの寝た姿の鼻先から少しあけて
-        case .crested: Spot(x: 0.655, foot: 0.343, height: 0.115) // 右上：丸太の棚の左寄り（丸太は左端 x 0.557〜。奥の縁 0.326、手前の縁 0.36）。
-                                                                  // 寝た姿は横に長く、右へ寄せる・大きくすると顔が画面の右端で切れる
+        // 12/14 パック9の板（モダンな部屋＋窓の外ニューヨーク）。tools/compose-parts.py --stage が、本人が認めた合成の絵
+        // （art/grok/pack9/preview-parts-room.jpg）と同じ置き場所から出した数。板を描き直したら、それを流し直してここへ写す
+        case .bearded: Spot(x: 0.2877, foot: 0.6262, height: 0.1451)   // 左：バスクライトの下、石の台の上の段
+        case .leopard: Spot(x: 0.5853, foot: 0.6964, height: 0.1283)   // 中ほど：カウンターの上、シェルター（右）の手前
+        case .crested: Spot(x: 0.6845, foot: 0.4548, height: 0.1451)   // 右上：棚の前を横切る枝の上（足を枝に少し沈める）
         }
     }
 
@@ -29,8 +26,10 @@ enum Stage {
     /// 寄っても動かない点は、画面の左端と、上から1割のところ（anchor。画面の比）。なので削れるのは右と、下（カウンターの前の板）。
     /// 上は寄る前とほぼ同じだけ見える（下を削りすぎると、選んだかすれの名札が下の記録の札に当たる）
     /// 2026-12-13 本人「空白が目立つので、ちょっと寄れないかな。右側を少し削っていいから。後、下側をちょっと削っていいから」
+    /// 12/14 パック9：寄っても動かない点を (0.346, 0.731) に。画面の上から札の手前（0〜631pt、iPhone 16 Pro）が、
+    /// 合成の絵の切り方（板の x 0.139〜0.829・y 0.107〜0.717）と一致する（docs/design/grok-pack-9.md）
     static let zoom: CGFloat = 1.15
-    static let anchor = CGPoint(x: 0, y: 0.1)
+    static let anchor = CGPoint(x: 0.346, y: 0.731)
 
     /// 板が画面に敷かれたときの矩形（画面の座標）。縦長の画面では左右が少し切れ、寄りの分だけ右と下がさらに切れる
     static func plate(in screen: CGSize) -> CGRect {
@@ -107,6 +106,9 @@ struct CafeStage: View {
             if on { SelectRing(color: a.kind.accent).frame(width: w * 0.86, height: h * 0.18).offset(y: h * 0.08) }
             ActorFigure(species: a.kind, loop: Act.loop(for: mood(a)), action: Act.once(for: reaction[a.id]) ?? .tap,
                         trigger: hop[a.id] ?? 0, height: h)
+                // 夜は部屋の灯りが消えている（板は compose-parts.py の夜の色）。役者だけ昼の明るさだと、貼ったように浮く。
+                // 板ほどは暗くせず、青へ少し寄せる（白い2匹が夜の部屋に沈みつつ、見分けられる濃さ。12/14）
+                .colorMultiply(DayPart() == .night ? Color(red: 0.72, green: 0.76, blue: 0.94) : .white)
             Pop(kind: reaction[a.id], trigger: hop[a.id] ?? 0, size: h * 0.9)
                 .frame(width: w, height: h)
         }

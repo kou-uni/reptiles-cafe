@@ -27,7 +27,7 @@ ASSETS = HERE / "Resources/Assets.xcassets"
 OUT = HERE / "Resources/Depth"
 SWIFT = HERE / "Sources/Design/StageDepth.swift"
 SIZE = (252, 448)
-SPOTS = {"bearded": (0.245, 0.55), "leopard": (0.50, 0.585), "crested": (0.655, 0.343)}   # CafeStage.swift の Stage.spot
+SPOTS = {"bearded": (0.2877, 0.6262), "leopard": (0.5853, 0.6964), "crested": (0.6845, 0.4548)}   # CafeStage.swift の Stage.spot
 
 
 def near(model, path):
@@ -43,7 +43,8 @@ def med(d, x, y, r=4):
 
 
 def far_map(n):
-    wall, lip = med(n, 0.5, 0.3), med(n, 0.5, 0.635)
+    # パック9の板（12/14）：壁＝棚の奥の板（右の棚の中、何も置いていない所）、手前＝カウンターの手前（足元より下）
+    wall, lip = med(n, 0.92, 0.38), med(n, 0.5, 0.72)
     f = np.clip((lip - n) / (lip - wall), 0, 1)          # 1 = 奥（壁）、0 = 手前
     im = Image.fromarray((f * 255).astype(np.uint8)).resize(SIZE, Image.BILINEAR)
     im = im.filter(ImageFilter.MinFilter(5))             # 手前（小さい値）を太らせる
