@@ -5,12 +5,12 @@ import CoreGraphics
 enum StageDepth {
     static func foot(_ sp: Species, night: Bool) -> CGFloat {
         switch (sp, night) {
-        case (.bearded, false): 0.486
-        case (.bearded, true): 0.514
-        case (.leopard, false): 0.208
-        case (.leopard, true): 0.22
-        case (.crested, false): 0.49
-        case (.crested, true): 0.471
+        case (.bearded, false): 0.298
+        case (.bearded, true): 0.298
+        case (.leopard, false): 0.188
+        case (.leopard, true): 0.188
+        case (.crested, false): 0.549
+        case (.crested, true): 0.549
         }
     }
 }

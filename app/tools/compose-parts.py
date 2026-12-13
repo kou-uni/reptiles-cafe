@@ -163,10 +163,34 @@ def top_anchor(im):
     xs = np.where(a[y])[0]; return float(xs.mean()), y
 
 
-def build(base, hang_name, spot_name, actors=True, night=False):
+# 部品ごとの深さ（1 = 窓の外、0 = カウンターの手前の縁。ずれ 0 は Parallax.z0 = 0.3）。3匹は乗っている物と同じ深さ
+DEPTH = {'view': 0.86, 'wall': 0.78, 'shelf': 0.74, 'hang': 0.62, 'branch': 0.55, 'monstera': 0.5, 'spot': 0.45,
+         'shelter': 0.36, 'stage': 0.3, 'lamp': 0.3, 'aloe': 0.04}
+COUNTER = (1160, 1310, 0.62)   # カウンターの天板：奥の縁の y・手前の縁の y・奥の縁の深さ（frame-3 で測った）
+
+
+def base_depth(window):
+    """部屋の深さ：窓の外＝1、壁と棚＝wall、カウンターの天板は奥から手前へ平らに下がる面、その下（天板の前の面）は 0。"""
+    H, W = window.shape; y = np.arange(H, dtype=np.float32)[:, None]
+    y0, y1, v0 = COUNTER
+    D = np.where(y >= y0, v0 * np.clip((y1 - y) / (y1 - y0), 0, 1), DEPTH['wall']) * np.ones((1, W), np.float32)
+    return np.where(window > 0.5, DEPTH['view'], D).astype(np.float32)
+
+
+def build(base, hang_name, spot_name, actors=True, night=False, depth=None):
     """部屋に部品を置いた板（切らない、1008×1792）と、3匹の居場所（板の比）を返す。
     actors=False はアプリの板（3匹はアプリが動画で重ねる）。night=True は消灯（B2・S2）と夜の色。"""
     P = base.copy(); d = ImageDraw.Draw(P); spots = {}
+    BK = base.copy()   # 奥の板：部屋と接地の影だけ（部品なし）。アプリは部品の後ろから出てくる所をここから描く
+    # 奥行き（1 = 窓の外、0 = カウンターの手前の縁）。部品ごとに1つの深さで塗る（12/14 本人「ジャイロで背景が歪む。窓のフレームとか、上のライトとか」：
+    # 推定した深さはなめらかで、まっすぐな物（窓枠・コード・灯具の軸）が深さの坂をまたいで曲がった。物ごとに平らな深さなら、物は形のまま動く）
+    D = depth.copy() if depth is not None else np.zeros(P.size[::-1], np.float32)
+    def stamp(im, x0, y0, v):
+        a = np.asarray(im.getchannel('A')) > 128; H, W = D.shape
+        ys, xs = slice(max(0, y0), min(H, y0 + a.shape[0])), slice(max(0, x0), min(W, x0 + a.shape[1]))
+        sub = a[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0]; D[ys, xs][sub] = v
+    def stamp_line(x, y0, y1, w, v):
+        D[max(0, int(y0)):int(y1) + 1, max(0, int(x - w / 2 - 1)):int(x + w / 2 + 2)] = v
     g = night_grade if night else (lambda im: im)
     S = Image.new('L', P.size, 0); sd = ImageDraw.Draw(S)   # 接地の影（あとでぼかして、物の下に敷く）
     def shadow(cx, y, w, h, v):
@@ -174,20 +198,24 @@ def build(base, hang_name, spot_name, actors=True, night=False):
     def flush_shadow(blur):
         nonlocal S, sd
         m = np.asarray(S.filter(ImageFilter.GaussianBlur(blur))).astype(float) / 255
-        a = np.asarray(P).astype(float); a[..., :3] *= (1 - 0.55 * m[..., None])
-        P.paste(Image.fromarray(a.clip(0, 255).astype(np.uint8)))
+        for T in (P, BK):
+            a = np.asarray(T).astype(float); a[..., :3] *= (1 - 0.55 * m[..., None])
+            T.paste(Image.fromarray(a.clip(0, 255).astype(np.uint8)))
         S = Image.new('L', P.size, 0); sd = ImageDraw.Draw(S)
-    def ceiling(im, x0, y0, width=3):
+    def ceiling(im, x0, y0, width=3, v=0.45):
         """吊るすものの上端から、天井（絵の上の外）までコードを伸ばす。"""
         ax, ay = top_anchor(im); d.line([(x0 + ax, 0), (x0 + ax, y0 + ay + 2)], fill=(22, 22, 24, 255), width=width)
-    put = lambda im, cx, foot: P.alpha_composite(g(im), (round(cx - im.width / 2), round(foot - im.height)))
-    hang = lambda im, cx, top: P.alpha_composite(g(im), (round(cx - im.width / 2), round(top)))
+        stamp_line(x0 + ax, 0, y0 + ay + 2, width, v)
+    def put(im, cx, foot, v):
+        x0, y0 = round(cx - im.width / 2), round(foot - im.height); P.alpha_composite(g(im), (x0, y0)); stamp(im, x0, y0, v)
+    def hang(im, cx, top, v):
+        x0, y0 = round(cx - im.width / 2), round(top); P.alpha_composite(g(im), (x0, y0)); stamp(im, x0, y0, v)
     # 奥から：棚の上の鉢（おぼろの後ろは棚の濃い木のまま空ける）
     # 12/14 本人：下の段の2鉢（shade-1・dry-2）と窓の隅のサボテン（dry-1）は外す
     # 棚の板（上の面 y582。目の高さ y860 より上なので、板の上の面は見えない）に、鉢の底を合わせる（垂れたつるは板の前に下がる）
-    pot = fit(cut['plant-shade-2'], h=150); P.alpha_composite(g(pot), (round(790 - pot.width / 2), 584 - body_bottom(pot)))
+    pot = fit(cut['plant-shade-2'], h=150); P.alpha_composite(g(pot), (round(790 - pot.width / 2), 584 - body_bottom(pot))); stamp(pot, round(790 - pot.width / 2), 584 - body_bottom(pot), DEPTH['shelf'])
     # カウンターの奥：右端のモンステラ（12/14 本人「もう少し大きく」330→430）
-    put(fit(cut['plant-shade-3'], h=430), 815, 1225)
+    put(fit(cut['plant-shade-3'], h=430), 815, 1225, DEPTH['monstera'])
     # 止まり木（おぼろ）：横枝だけの棒。左の先 TIP から、右の切り口 EDGE（見える範囲 837 の外）まで
     # 3匹は 12/13 の仮置きの 1.3 倍（本人「キャラクターを今の1.3倍に。小さい」）。台・枝・シェルター・ライトもそれに合わせた
     # 12/14 本人「枝をもう少し上に、そして太く」→ 2回目「太くしすぎてぼやける。最初とのあいだ」：BY 835→785、太さ ×1.3（縦だけ伸ばす）
@@ -195,7 +223,7 @@ def build(base, hang_name, spot_name, actors=True, night=False):
     br = fit(stick(cut['tree-b']), w=EDGE - TIP); br = br.resize((br.width, round(br.height * THICK)), Image.LANCZOS)
     al = np.asarray(br.getchannel('A')) > 60
     top = int(np.median([np.argmax(al[:, c]) for c in range(CX - TIP - 50, CX - TIP + 50)]))
-    P.alpha_composite(g(br), (TIP, BY - top))
+    P.alpha_composite(g(br), (TIP, BY - top)); stamp(br, TIP, BY - top, DEPTH['branch'])
     # ステージ（とろび）とシェルター（かすれ）：入口が、かすれの背中に来る大きさ
     # 12/14 本人「シェルターをもっと右に、もう少しだけ小さく（右が見切れてもOK）」「フトアゴがもう少しだけ上に」
     # 12/14 3回目（本人「ここ明らかにおかしい」）：かすれの後ろ足がシェルターの縁に乗り、しっぽがドームに乗っていた。
@@ -205,9 +233,9 @@ def build(base, hang_name, spot_name, actors=True, night=False):
     SHX, SHY = 765, 1212           # シェルターの真ん中と底
     st = fit(cut['stage'], w=450); sh = fit(cut['shelter'], w=340)
     shadow(SX, SY - 6, 470, 34, 200); shadow(SHX, SHY - 4, 350, 30, 210); flush_shadow(9)
-    put(sh, SHX, SHY); put(st, SX, SY)
+    put(sh, SHX, SHY, DEPTH['shelter']); put(st, SX, SY, DEPTH['stage'])
     shadow(190, 1286, 120, 16, 180); flush_shadow(5)
-    put(fit(cut['plant-dry-3'], h=105), 190, 1288)
+    put(fit(cut['plant-dry-3'], h=105), 190, 1288, DEPTH['aloe'])
     # 3匹
     # 足を枝に少し沈める（12/14 本人「浮いてる」。縁に乗せるだけだと浮いて見える）
     foot = SY - st.height + st.height * 0.36; bd = actor('bearded', 260); lp = actor('leopard', 230)
@@ -229,16 +257,18 @@ def build(base, hang_name, spot_name, actors=True, night=False):
     if cxs.size:
         cx = LX - lamp.width / 2 + cxs.mean()
         d.line([(cx, 0), (cx, top + 3)], fill=(20, 20, 22, 255), width=max(2, cxs.size // 2))
-    hang(lamp, LX, top)
+        stamp_line(cx, 0, top + 3, max(2, cxs.size // 2), DEPTH['lamp'])
+    hang(lamp, LX, top, DEPTH['lamp'])
     # 12/14 本人「スポットは上が見切れていいから、もう少し上に。もっと大きく」：h 115→175、上端 350→250
     # 3回目：灯具の上の軸が宙で切れていたので、天井（絵の上の外）まで伸ばす
     sp = fit(cut[spot_name], h=175)
     if night: sp = spot_off(sp)
     for x in (230, 520, 770):
-        x0 = round(x - sp.width / 2); ceiling(sp, x0, 250, width=8); hang(sp, x, 250)
+        x0 = round(x - sp.width / 2); ceiling(sp, x0, 250, width=8, v=DEPTH['spot']); hang(sp, x, 250, DEPTH['spot'])
     # 吊るす鉢：左上（ライトとかぶる）は 12/14 本人の指示で外し、右の1つだけ。吊り紐も天井まで伸ばす
-    hp = fit(cut[f'{hang_name}-2'], h=260); x0 = round(640 - hp.width / 2); ceiling(hp, x0, 280, width=2); hang(hp, 640, 280)
-    return P.convert('RGB'), spots
+    hp = fit(cut[f'{hang_name}-2'], h=260); x0 = round(640 - hp.width / 2); ceiling(hp, x0, 280, width=2, v=DEPTH['hang']); hang(hp, 640, 280, DEPTH['hang'])
+    build.back = BK.convert('RGB')
+    return P.convert('RGB'), spots, D
 
 
 def preview(P):
@@ -254,23 +284,30 @@ def night_room(day, nightview):
     m = Image.fromarray(m).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.5))
     m = (np.asarray(m).astype(float) / 255)[..., None]
     room = np.asarray(night_grade(day.convert('RGBA')).convert('RGB')).astype(float)
-    return Image.fromarray((room * (1 - m) + n * m).clip(0, 255).astype(np.uint8)).convert('RGBA')
+    return Image.fromarray((room * (1 - m) + n * m).clip(0, 255).astype(np.uint8)).convert('RGBA'), m[..., 0]
 
 
 with tempfile.TemporaryDirectory() as tmp:
     base = room_base(tmp)
-    base_n = night_room(base, room_base(tmp, 'view-1-ny-night.jpg'))
+    base_n, window = night_room(base, room_base(tmp, 'view-1-ny-night.jpg'))
+D0 = base_depth(window)
 OUT.mkdir(parents=True, exist_ok=True)
-day, spots = build(base, 'plant-hang-a', 'spot-a')
+day, spots, _ = build(base, 'plant-hang-a', 'spot-a')
 preview(day).save(OUT / 'preview-parts-room.jpg', quality=90)
 print(OUT / 'preview-parts-room.jpg')
 if '--stage' in sys.argv:   # アプリの板（3匹なし）を Assets に書き、居場所を板の比で出す（CafeStage.swift の Stage.spot へ）
-    nt, _ = build(base_n, 'plant-hang-a', 'spot-a', night=True)
+    nt, _, _ = build(base_n, 'plant-hang-a', 'spot-a', night=True)
     preview(nt).save(OUT / 'preview-parts-room-night.jpg', quality=90)
     A = R / 'app/Resources/Assets.xcassets'
     for part, b in (('day', base), ('night', base_n)):
-        im, _ = build(b, 'plant-hang-a', 'spot-a', actors=False, night=part == 'night')
+        im, _, D = build(b, 'plant-hang-a', 'spot-a', actors=False, night=part == 'night', depth=D0)
         im.save(A / f'stage-{part}.imageset/stage-{part}.jpg', quality=90)
+        # 深さの絵：半分の大きさ。手前（小さい値）を1画素太らせ、引き伸ばしが物ではなく奥の側に出るように（ぼかしは最小）
+        dm = Image.fromarray((D * 255).clip(0, 255).astype(np.uint8)).resize((504, 896), Image.BOX)
+        dm.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7)).save(R / f'app/Resources/Depth/stage-{part}-depth.png', optimize=True)
+        # 奥の板と、その深さ（部品の後ろ）。傾けて部品がずれたとき、後ろから出てくる所を、部品の写しでなく部屋で埋める
+        build.back.save(R / f'app/Resources/Depth/stage-{part}-back.jpg', quality=88)
+        Image.fromarray((D0 * 255).astype(np.uint8)).resize((504, 896), Image.BOX).save(R / f'app/Resources/Depth/stage-{part}-backdepth.png', optimize=True)
     W, H = base.size
     for k, (x, f, h) in spots.items():
         print(f'{k}: x {x / W:.4f} foot {f / H:.4f} height {h / H:.4f}')

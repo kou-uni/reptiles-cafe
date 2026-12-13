@@ -57,6 +57,8 @@ final class PlateView: MTKView, MTKViewDelegate {
     private var cache: CVMetalTextureCache?
     private var still: MTLTexture?
     private var depthTex: MTLTexture?
+    private var backTex: MTLTexture?        // 奥の板（部品なし）。部品がずれて後ろが見えた所を、これで埋める
+    private var backDepthTex: MTLTexture?
     private var frameTex: MTLTexture?
     private var frameCV: CVMetalTexture?
     private var part: DayPart?
@@ -126,6 +128,12 @@ final class PlateView: MTKView, MTKViewDelegate {
         }
         if let url = Bundle.main.url(forResource: "\(name)-depth", withExtension: "png") {
             depthTex = try? loader?.newTexture(URL: url, options: [.SRGB: false])
+        }
+        if let url = Bundle.main.url(forResource: "\(name)-back", withExtension: "jpg") {
+            backTex = try? loader?.newTexture(URL: url, options: [.SRGB: false])
+        }
+        if let url = Bundle.main.url(forResource: "\(name)-backdepth", withExtension: "png") {
+            backDepthTex = try? loader?.newTexture(URL: url, options: [.SRGB: false])
         }
         stopVideo()
         if m, let video = Stage.video(p), let url = Bundle.main.url(forResource: video, withExtension: "mp4") {
@@ -229,6 +237,8 @@ final class PlateView: MTKView, MTKViewDelegate {
         enc.setRenderPipelineState(pipeline)
         enc.setFragmentTexture(src, index: 0)
         enc.setFragmentTexture(depthTex, index: 1)
+        enc.setFragmentTexture(backTex ?? src, index: 2)
+        enc.setFragmentTexture(backDepthTex ?? depthTex, index: 3)
         enc.setFragmentBytes(&u, length: MemoryLayout<PlateUniforms>.stride, index: 0)
         enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         enc.endEncoding()
@@ -509,15 +519,33 @@ vertex PlateIn plate_vertex(uint vid [[vertex_id]]) {
 fragment half4 plate_fragment(PlateIn in [[stage_in]],
                               texture2d<half> color [[texture(0)]],
                               texture2d<half> depth [[texture(1)]],
+                              texture2d<half> back [[texture(2)]],
+                              texture2d<half> backDepth [[texture(3)]],
                               constant PlateU &u [[buffer(0)]]) {
     constexpr sampler lin(filter::linear, address::clamp_to_edge);
     float2 p = (in.uv - u.origin) / u.size;
     float2 q = p;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 6; i++) {
         float d = depth.sample(lin, q).r;
         q = p - u.shift * (d - u.z0);
     }
+    // 部品（ランプ・コード・枝・台…）の上に着地し、繰り返しが落ち着いたときだけ、その色を使う。
+    // それ以外は、部品の無い奥の板を、奥の深さで同じように引く（細いものの二重写りと、直線の曲がりを出さない）
+    float dq = depth.sample(lin, q).r;
+    float gap = length(q - (p - u.shift * (dq - u.z0))) / max(length(u.shift), 1e-5);
+    // 深さの絵は1画素太らせてあるので、物の脇の窓枠まで物と一緒に動いてしまう。奥の板と色が同じ所は部品ではない
     half4 c = color.sample(lin, q);
+    half3 dc = abs(c.rgb - back.sample(lin, q).rgb);
+    bool prop = (float(backDepth.sample(lin, q).r) - dq) > 0.02 && gap < 0.02 && max(dc.r, max(dc.g, dc.b)) > 0.035h;
+    if (!prop) {
+        float2 b = p;
+        for (int i = 0; i < 4; i++) {
+            float d = backDepth.sample(lin, b).r;
+            b = p - u.shift * (d - u.z0);
+        }
+        c = back.sample(lin, b);
+        q = b;
+    }
     if (u.blur > 0.001) {
         // ピントの外ほど大きくぼかす。足もとの深さの近くはぼかさない（その子の乗っている岩・枝まで見える）。
         // 粗い段（ミップマップ）から2つの輪で拾うので、点を増やさずに二重写りにならない
