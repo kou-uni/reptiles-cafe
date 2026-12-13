@@ -1,15 +1,18 @@
 """パック9のパーツを部屋に仮置きして並べる（12/13。置き場所はまだ仮）。
 
 Grok が1枚ずつ描いたパーツ（art/grok/pack9/parts/grok-*.jpg）の背景（マゼンタ／緑）を抜き、
-昼のニューヨークを窓にはめた部屋（frame-2 + view-1-ny-d、compose-view.py の --fit 140,348,564,1143）へ
+昼のニューヨークを窓にはめた部屋（frame-3 + view-1-ny-d、compose-view.py の --fit 140,348,564,1143）へ
 3匹といっしょに置く。アプリで見える範囲（140,192,837,1285）で切り、上の見出しの帯は暗くする。
 
-並べるのは2通り：a（W1 の木 a・吊り鉢 a・スポット a）と b（それぞれ b）。
-下の段に、木 a の横枝のアップ（Grok が枝の上に小さなトカゲを描いていた所）を付ける。
+おぼろの止まり木は、W1 の木 b から横枝だけを切り出した棒（12/13 本人「部屋の奥の方から伸びてきている棒」
+「根元なしでいい」）。切り口は見える範囲の右の外に置く。吊り鉢とスポットは a。
+本人の指示（12/13）で3つ塗り替える：バスクライトの笠を黒に、シェルターを少し暗く（×0.78）、
+窓の真ん中の桟を無くす（frame-3 = frame-2 の桟を open-sash.py で窓ガラスにしたもの）。
+（木 a・b を鉢ごと置いて並べた前の版 compare-parts-room.jpg は、コミット 0a99948 のこの道具で作った）
 
   uv run -q --with numpy --with pillow --with scipy python -I app/tools/compose-parts.py [出力先]
 
-出力先（既定 art/grok/pack9）に compare-parts-room.jpg を書く。
+出力先（既定 art/grok/pack9）に preview-parts-room.jpg を書く。
 抜いたパーツの PNG は書かない（アプリへの取り込みは、置き場所が決まってから）。
 """
 import subprocess, sys, tempfile
@@ -68,6 +71,28 @@ for name, (f, bg, n) in SRC.items():
         cut[name if n == 1 else f'{name}-{j + 1}'] = p
 
 
+def lamp_black(im):
+    """バスクライトの笠（赤橙）を、つやのある黒にする。明るさの濃淡は残す。中の光と電球はそのまま。"""
+    a = np.asarray(im).astype(float); rgb = a[..., :3] / 255
+    mx, mn = rgb.max(-1), rgb.min(-1); sat = (mx - mn) / (mx + 1e-6)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    hue = np.degrees(np.arctan2(np.sqrt(3) * (g - b), 2 * r - g - b)) % 360
+    shade = ((hue < 26) | (hue > 345)) & (sat > 0.35) & (mx > 0.1)
+    L = (0.299 * r + 0.587 * g + 0.114 * b) * 255
+    v = 0.05 + 0.40 * np.clip((L - 40) / 130, 0, 1) ** 1.6
+    a[..., :3] = np.where(shade[..., None], (v[..., None] * np.array([0.95, 0.97, 1.05]) * 255).clip(0, 255), a[..., :3])
+    return Image.fromarray(a.astype(np.uint8))
+
+
+def darker(im, k):
+    a = np.asarray(im).astype(float); a[..., :3] *= k
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
+cut['lamp-on'] = lamp_black(cut['lamp-on'])
+cut['shelter'] = darker(cut['shelter'], 0.78)
+
+
 def fit(im, w=None, h=None):
     s = (w / im.width) if w else (h / im.height)
     return im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
@@ -81,12 +106,22 @@ def actor(sp, h):
 def room_base(tmp):
     out = Path(tmp) / 'room-ny-day.jpg'
     subprocess.run([sys.executable, '-I', str(R / 'app/tools/compose-view.py'),
-                    str(R / 'art/grok/pack9/frame-2.jpg'), str(R / 'art/grok/pack9/view-1-ny-d.jpg'), str(out),
+                    str(R / 'art/grok/pack9/frame-3.jpg'), str(R / 'art/grok/pack9/view-1-ny-d.jpg'), str(out),
                     '--fit', '140,348,564,1143'], check=True, stdout=subprocess.DEVNULL)
     return Image.open(out).convert('RGBA')
 
 
-def build(base, tree_name, hang_name, spot_name):
+def stick(t, x1=0.25, y0=0.22, y1=0.42):
+    """木の横枝だけを切り出す。葉が始まる手前（幅の x1）までの、いちばん大きな塊。"""
+    W, H = t.size; a = np.asarray(t).copy()
+    win = np.zeros(a.shape[:2], bool); win[int(H * y0):int(H * y1), :int(W * x1)] = True
+    al = (a[..., 3] > 20) & win
+    lab, n = ndi.label(al); big = 1 + int(np.argmax(ndi.sum(al, lab, range(1, n + 1))))
+    a[..., 3] = np.where(ndi.binary_dilation(lab == big, iterations=2) & win, a[..., 3], 0)
+    im = Image.fromarray(a); return im.crop(im.getchannel('A').getbbox())
+
+
+def build(base, hang_name, spot_name):
     P = base.copy(); d = ImageDraw.Draw(P)
     put = lambda im, cx, foot: P.alpha_composite(im, (round(cx - im.width / 2), round(foot - im.height)))
     hang = lambda im, cx, top: P.alpha_composite(im, (round(cx - im.width / 2), round(top)))
@@ -97,17 +132,18 @@ def build(base, tree_name, hang_name, spot_name):
     # カウンターの奥：窓の隅のサボテン、右端のモンステラ
     put(fit(cut['plant-dry-1'], h=300), 175, 1215)
     put(fit(cut['plant-shade-3'], h=330), 850, 1225)
-    # 木（おぼろ）：鉢を右の端に寄せ、横枝を棚の前に出す。枝の上面は左寄りの列のいちばん上の画素
-    tree = fit(cut[tree_name], h=600); tx, tf = 815, 1258; put(tree, tx, tf)
-    al = np.asarray(tree.getchannel('A')) > 60; H, W = al.shape
-    tops = [np.argmax(al[:, c]) for c in range(int(W * 0.04), int(W * 0.22)) if al[:, c].any()]
-    bx = tx - W / 2 + W * 0.15; branch_y = tf - H + int(np.median(tops))
+    # 止まり木（おぼろ）：横枝だけの棒。左の先 TIP から、右の切り口 EDGE（見える範囲 837 の外）まで
+    TIP, EDGE, CX, BY = 600, 850, 705, 812   # CX：おぼろの真ん中、BY：その下の枝の上面（フレームの y）
+    br = fit(stick(cut['tree-b']), w=EDGE - TIP)
+    al = np.asarray(br.getchannel('A')) > 60
+    top = int(np.median([np.argmax(al[:, c]) for c in range(CX - TIP - 50, CX - TIP + 50)]))
+    P.alpha_composite(br, (TIP, BY - top))
     # ステージ（とろび）とシェルター（かすれ）：入口が、かすれの背中に来る大きさ
     st = fit(cut['stage'], w=380); put(st, 290, 1262)
     put(fit(cut['shelter'], w=300), 560, 1266)
     put(fit(cut['plant-dry-3'], h=105), 205, 1288)
     # 3匹
-    put(actor('crested', 200), bx + 45, branch_y + 8)
+    put(actor('crested', 200), CX, BY + 8)
     put(actor('bearded', 200), 290, 1262 - st.height + st.height * 0.40)
     put(actor('leopard', 165), 565, 1284)
     # 上から下がるもの：バスクライト（コードを上まで伸ばす）、スポット3灯、吊るす鉢
@@ -127,16 +163,6 @@ def build(base, tree_name, hang_name, spot_name):
 
 with tempfile.TemporaryDirectory() as tmp:
     base = room_base(tmp)
-ra, rb = build(base, 'tree-a', 'plant-hang-a', 'spot-a'), build(base, 'tree-b', 'plant-hang-b', 'spot-b')
-
-# 下の段：木 a の横枝のアップ（白地）
-t = cut['tree-a']; W, H = t.size
-z = t.crop((0, int(H * 0.26), int(W * 0.60), int(H * 0.42)))
-zb = Image.new('RGB', z.size, (250, 250, 250)); zb.paste(z, (0, 0), z)
-gap = 12; sw = ra.width * 2 + gap
-zb = fit(zb, w=sw)
-sheet = Image.new('RGB', (sw, ra.height + gap + zb.height), 'white')
-sheet.paste(ra, (0, 0)); sheet.paste(rb, (ra.width + gap, 0)); sheet.paste(zb, (0, ra.height + gap))
 OUT.mkdir(parents=True, exist_ok=True)
-sheet.save(OUT / 'compare-parts-room.jpg', quality=88)
-print(OUT / 'compare-parts-room.jpg', sheet.size)
+build(base, 'plant-hang-a', 'spot-a').save(OUT / 'preview-parts-room.jpg', quality=90)
+print(OUT / 'preview-parts-room.jpg')
