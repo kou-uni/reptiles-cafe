@@ -3,7 +3,7 @@
 2026-12-13 本人：「もう少し寄りたい」「背景は、ちょっとログハウス的な感じになっているが、もっとモダンでオシャレなのに。観葉植物が多くあり、窓をもっと大きくして、外は都会の高層マンションみたいに」
 「クレスは高いところ、レオパはシェルターの近く、フトアゴはライトの下というのはすごくいい」
 
-**使い方。** P1〜P4 を上から順に、1本ずつやる。プロンプトはどれも全文が1つの枠に入っている。枠ごとコピーして貼るだけで足りる（後ろに付け足すものは無い）。
+**使い方。** 1回目の昼の絵がある今は、**P1b → P2 → P3 → P4** の順に1本ずつやる（P1 は、一から作り直すときだけ）。プロンプトはどれも全文が1つの枠に入っている。枠ごとコピーして貼るだけで足りる（後ろに付け足すものは無い）。
 添える絵は、プロンプトのすぐ上の直リンクから開いて保存する。
 できたら、気に入った1枚（1本）ごとに Grok の共有リンクを送る。取り込み・立ち位置・寄り・奥行きの作り直しは、こちらでやる。
 
@@ -27,9 +27,10 @@
 
 | 高さ | 置くもの | アプリで重なるもの |
 |---|---|---|
-| 0–9% | 白い天井、細い黒のライトレール、左右の隅から垂れるポトス | 上の帯（時計・見出し） |
-| 9–57% | 左から 62% まで、床から天井までの大きな窓。右側は濃いウォルナットの棚と植物の壁 | — |
-| 34% | 右（58〜88%）に、壁に渡した太い木の枝。上は空ける → **おぼろ** | — |
+| 0–9% | 白い天井、左右の隅から垂れるポトス | 上の帯（時計・見出し） |
+| 9–57% | 左から 62% まで、床から天井までの大きな窓。外は高い階から見た高層マンションの上の方と空。右側は濃いウォルナットの棚と植物の壁 | — |
+| 30% | 天井から細いワイヤーで吊った黒いレールと、3つのスポットライト（石・シェルター・枝へ向ける） | — |
+| 44% | 右の棚から左へ伸びる太い木の枝（48〜80%）。左端は窓の前で、後ろに濃い緑のポトスが垂れる。上は空ける → **おぼろ** | — |
 | 57% | 横いっぱいの低いカウンターの天板（明るいオーク） | — |
 | 57% の左 27% | 平たいスレートの石と、その上の黒いドームのヒートランプ → **とろび** | — |
 | 57% の中央 52% | コルクのシェルター。入口はこちら向き、前を空ける → **かすれ** | — |
@@ -57,9 +58,10 @@ Background plate for a mobile game home screen, vertical 9:16, straight front vi
 CAMERA: close and tight. The long counter and the three resting spots are large and fill the middle of the picture; the room continues past every edge.
 
 LAYOUT (percent of the image, from the top and from the left):
-- 0–9% from the top: a flat white ceiling with a slim matte-black light rail, and trailing pothos plants hanging down in the far left and far right corners. Keep it calm – the app's top bar covers it.
-- back wall, 9–57% from the top: a HUGE floor-to-ceiling window with thin matte-black steel frames and slim mullions, covering the back wall from the left edge to about 62% of the width. Outside: a modern city of tall high-rise apartment towers at different distances, clean glass and white balconies, under a clear blue sky with a few soft white clouds. A generic city: no famous landmarks, no signs. Bright daylight pours in and falls on the counter as large hard-edged, window-shaped light patches.
-- right part of the back wall, from 62% to 100% of the width: a tall dark-walnut shelf wall covered with lush deep-green plants (pothos, ferns, philodendron). On it, at about 34% from the top and from 58% to 88% of the width, a thick natural wood branch mounted horizontally, flat and wide on top – a high perch. Keep the space ABOVE the branch completely empty.
+- 0–9% from the top: a flat white ceiling with trailing pothos plants hanging down in the far left and far right corners. Keep it calm – the app's top bar covers it.
+- a slim matte-black light rail hangs from the ceiling on two thin black cables at about 30% from the top, in front of the upper part of the window, with three small black spotlights angled toward the stone, the hide and the branch.
+- back wall, 9–57% from the top: a HUGE floor-to-ceiling window with thin matte-black steel frames and slim mullions, covering the back wall from the left edge to about 62% of the width. Outside: we are on a very high floor, about the 40th floor – straight across we see only the UPPER floors and rooftops of other high-rise apartment towers, clean glass and white balconies, with lots of open clear blue sky and a few soft white clouds. No trees and no ground. Keep the towers simple, with few window lines. A generic city: no famous landmarks, no signs. Bright daylight pours in and falls on the counter as large hard-edged, window-shaped light patches.
+- right part of the back wall, from 62% to 100% of the width: a tall dark-walnut shelf wall covered with lush deep-green plants (pothos, ferns, philodendron). From it, at about 44% from the top, a thick natural wood branch is mounted horizontally and reaches left, so that it runs from about 48% to 80% of the width and its left end sits in front of the right part of the window – a high perch, flat and wide on top. Behind its left end, a curtain of dark-green pothos vines hangs down in front of the glass. Keep the space ABOVE the branch completely empty.
 - at about 57% from the top: the top surface of a long low counter in light oak, running across the whole width.
   - on the LEFT, centered at about 27% of the width: a wide flat slate basking stone, right under a sleek matte-black dome heat lamp on a slim black arm (lamp head at about 40% from the top). Keep the space ABOVE the stone completely empty.
   - in the CENTER, at about 52% of the width: a rounded cork-bark hide with its dark entrance facing the viewer, and a small flat clear area right in front of it. Keep the space ABOVE and IN FRONT of the hide completely empty.
@@ -73,27 +75,60 @@ STYLE: original hand-drawn Japanese mobile-game background art, crisp cel shadin
 
 ---
 
-## P2　夜の板（P1 の絵を夜にする）
+## 1回目の昼の絵を見て（12/13）
 
-1. P1 と **同じチャットで続ける**。比率は **9:16**
-2. P1 で選んだ昼の絵を添える（その絵を開いて「編集」、または保存して添付）。この絵には直リンクが無い（まだリポジトリに無いため）
+1回目（P1 の前の版で作った絵）に3匹を立ち位置どおりに重ね、アプリと同じ式で切り取って見た。
+
+- **切り取り。** 本人の見立て「たかだかこの辺」は合っている。見出しと記録の札の間に見えるのは、絵の横 8〜65%・縦 26〜69%（寄り 1.4倍）。画面全体では縦 19〜89% まで。シェルターの右は少し見切れる（本人「ちょっとくらい見切れてていい」）
+- **トーンは合う。** 線と平塗りの型が同じ。3匹は線が太く色が暖かいぶん、前に出る。とろびは青い空の前で、いちばん映える
+- **おぼろが入らない。** 枝が高く右寄り（縦 35%・横 53% から右）なので、頭が見出しの下に隠れ、右端も切れる。立つ所の後ろは白いマンションで、白い体が溶ける
+- **スポットライトが入らない。** 天井（縦 0〜10%）は切り取りの外
+- **街の描き込みが細かい。** 窓の格子とバルコニーが、3匹より細かい。高い階からの眺めにすると空が増えて、描き込みが減る
+- この寄りでは、絵を画面で約2.1倍に伸ばす。取り込みで、アニメ絵向けの拡大（線を保つもの）をかけてから使う（まだ試していない）
+
+## P1b　1回目の昼の絵を直す（おすすめ）
+
+とろびの場所（石とランプ）は本人「いい感じ」なので、作り直さずに直す。
+
+1. 1回目の昼の絵を Grok で開いて **「編集」**（または保存して添付）。比率は **9:16**
+2. 下の枠をコピーして貼り、送る
+3. 見るところ：石・ランプ・シェルター・カウンターが変わっていない／窓の外に木と地面が無く、空が多い／スポットライトが窓の上の方に下りている／枝が低くなり、左端が窓の前、その後ろが濃い緑
+4. 選んだ1枚の共有リンクを送る。P2 はこの絵から作る
+
+添える絵 → 1回目の昼の絵（本人の Grok にある。リポジトリには無い）
+
+```
+Edit this image. Keep the drawing style, the camera, the colors, the counter, the slate stone, the black lamp, the cork hide and all the plants exactly the same, and change only these three things:
+1) the view outside the window: we are on a much higher floor, about the 40th floor. Straight across we see only the UPPER floors and rooftops of the other high-rise apartment towers, with much more open blue sky and a few soft white clouds. No trees and no ground are visible. Keep the towers simple, with fewer window lines.
+2) the three black spotlights: take them down from the ceiling and hang the slim black rail on two thin black cables at about 30% from the top, in front of the upper part of the window. Angle the three spotlights toward the slate stone, the cork hide and the wooden branch.
+3) the wooden branch: move it lower, to about 44% from the top, and make it reach further left, so that its left end sits in front of the right part of the window, above the cork hide. Behind its left end, add a curtain of dark-green pothos vines hanging down in front of the glass, so the area behind the branch is dark. Keep the top of the branch flat and wide, and keep the space above it completely empty.
+No characters, no animals, no people, no text.
+```
+
+---
+
+## P2　夜の板（昼の絵を夜にする）
+
+1. 昼の絵と **同じチャットで続ける**。比率は **9:16**
+2. 選んだ昼の絵（P1b の絵。作り直したときは P1 の絵）を添える（その絵を開いて「編集」、または保存して添付）。この絵には直リンクが無い（まだリポジトリに無いため）
 3. 下の枠をコピーして貼り、送る
 4. 昼の絵と交互に見比べて、物の位置が動いていない1枚を選ぶ。ランプが消えていて、枝とシェルターの後ろが暗いこと
 5. 選んだ1枚の共有リンクを送る
 
-添える絵 → P1 で選んだ昼の絵
+添える絵 → 選んだ昼の絵（P1b の絵）
 
 ```
-Edit this image. Keep the camera, the layout, every object, every outline and every position exactly the same – the stone, the heat lamp, the hide, the branch, the plants, the window frames and the towers do not move. Change only the time of day to a calm night:
+Edit this image. Keep the camera, the layout, every object, every outline and every position exactly the same – the stone, the heat lamp, the hide, the branch, the spotlights, the plants, the window frames and the towers do not move. Change only the time of day to a calm night:
 1) outside the window: a deep navy night sky with a thin crescent moon and a few small stars; the high-rise apartment towers become dark blue silhouettes with many small flat lit windows in warm yellow and a few in cool white, and a small red aviation light on top of each tall tower;
 2) the heat lamp is switched OFF – its dome is dark and there is no light under it;
-3) the room is dim: a warm amber strip light glows under the walnut shelf, and a small warm pool of light lies on the counter around the hide and on the top of the branch, drawn as flat hard-edged light shapes; the wall directly behind the hide and behind the branch stays dark, so small white animals placed there later will stand out;
+3) the room is dim: the spotlight aimed at the hide and the spotlight aimed at the branch are ON and cast hard-edged cones of warm light onto the hide and onto the top of the branch; the spotlight aimed at the stone is OFF; a warm amber strip light glows under the walnut shelf; the wall and the pothos directly behind the hide and behind the branch stay dark, so small white animals placed there later will stand out;
 4) cool blue moonlight from the big window falls on the counter as large hard-edged, window-shaped patches;
 5) the plants become darker green with a thin cool-blue rim on their edges.
 No characters, no animals, no people, no text. Same drawing style: outlines in a darker shade of each shape's own color, flat cel shading with one hard-edged shadow tone, light as flat hard-edged shapes, NO soft gradients, NO glow, NO bokeh.
 ```
 
 ヒートランプを消すのは、本物のフトアゴが夜は消灯して寝るため（[grok-pack-6.md](grok-pack-6.md) の動きの約束と揃える）。
+夜のスポットライトは、夜に起きている2匹（かすれ・おぼろ）の場所だけ灯す。寝ているとろびの場所は暗いまま。
 
 ---
 
@@ -119,12 +154,12 @@ Very subtle ambient loop of this night scene: a few of the small lit windows in 
 参考の札は、待っている間も絵がずっと動いている（[staging-reference.md](staging-reference.md) の4）。窓の外の雲が流れるだけで足りる。
 アプリはいま昼を止め絵で出している。この動画が来たら、昼も動画の板にする。
 
-1. P1 で選んだ昼の絵を開き、**「動画にする」**。長さ **6秒**
+1. 選んだ昼の絵（P1b の絵）を開き、**「動画にする」**。長さ **6秒**
 2. 下の枠をコピーして貼り、送る
 3. カメラが動かず、部屋の物が動かず、何も現れない1本を選ぶ
 4. 共有リンクを送る
 
-添える絵 → P1 で選んだ昼の絵
+添える絵 → 選んだ昼の絵（P1b の絵）
 
 ```
 Very subtle ambient loop of this day scene: soft white clouds drift slowly behind the towers, the hanging plants and the big leaves sway a tiny bit, a few dust motes float in the sunlight patches. Camera locked. The room, the counter, the stone, the heat lamp, the hide and the branch do not move. No characters appear. Seamless loop. Keep the flat cel shading.
@@ -136,7 +171,7 @@ Very subtle ambient loop of this day scene: soft white clouds drift slowly behin
 
 | 来るもの | 置き場 | あとでやること |
 |---|---|---|
-| P1 | `Assets.xcassets/stage-day` | 立ち位置（`Stage.spot`）を絵に合わせて測り直す。寄り（`Stage.zoom`・`anchor`）を合わせ直す |
+| P1b（または P1） | `Assets.xcassets/stage-day` | アニメ絵向けの拡大をかけてから入れる。立ち位置（`Stage.spot`）を測り直す。寄りは 1.4倍、見えるのは横 8〜65%・縦 26〜69%（`Stage.zoom`・`anchor`） |
 | P2 | `Assets.xcassets/stage-night` | P1 と重ねて、ずれを測る |
 | P3 | `Resources/Video/stage-night.mp4` | 止め絵 `stage-night` は動画の最初のコマにする |
 | P4 | `Resources/Video/stage-day.mp4` | 昼も動画の板にする（アプリ側を足す） |
