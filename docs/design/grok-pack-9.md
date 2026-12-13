@@ -11,7 +11,7 @@
 
 **絵は1枚ずつ別に描き、合成はこちらでやる。** 景色は景色だけ、パーツはマゼンタの上に1つだけの絵にする。描けたらここに貼ってくれれば、こちらでフレームにはめ、色をフレームに合わせて見せる。**描き方は2つ。** 窓の外は、3匹の絵柄（淡い水彩の上にやわらかい色鉛筆・細い茶色の線）に寄せ、色は明るく開放的にする（12/13 まで「少しくすんだ暖かい色」だった。本人「実際の写真よりも明るく開放的な雰囲気に」で変えた）。部屋とパーツは、フレームと同じアニメの背景画の言葉（線は各色の濃い色・影ははっきりした形）でそろえる。窓の外の直しが描けたら3匹と並べて見て、パーツも3匹の絵柄に寄せるかを決める。
 
-**使い方。** どれも新しいチャットで1つずつ作る。絵を添えるのは、窓の外の直し（描いた絵）・写真から（写真。ニューヨークは今の絵も）・R2（フレーム）だけ。どれも、プロンプトのすぐ上に絵の直リンクがある。同じチャットで続けるのは、O2（選んだ直しの絵から）、B2（B1 から）、S2（S1 から）だけ。
+**使い方。** どれも新しいチャットで1つずつ作る。絵を添えるのは、窓の外の直し（描いた絵）・写真から（ニューヨークは今の絵と写真、ほかは白い縦長の紙と写真）・R2（フレーム）だけ。どれも、プロンプトのすぐ上に絵の直リンクがある。同じチャットで続けるのは、O2（選んだ直しの絵から）、B2（B1 から）、S2（S1 から）だけ。
 
 **順番。** ① 窓の外：4つ描けた → 直しも描けた（取り込み済み・3通りの置き方で並べた）→ 写真を下敷きに描き直す（候補を3枚ずつ並べた → 写真を選んだ → **いまはここ：§1「写真から」の4本を描く**）　② 選んだ景色の夜を描く　③ 光・3匹の場所・植物（どの順でもよい。描けたものから、こちらではめていく）。
 
@@ -20,7 +20,7 @@
 | O-1〜O-4 | 窓の外の4案（景色だけ）— 描けた | なし |
 | O-1〜O-4 直し | 4案の直し（建物を減らし、3匹の絵柄に寄せる）— 描けた | 描いた絵（直リンクあり） |
 | O-3 直し2 | ハワイの太陽を消す | 直したハワイの絵（直リンクあり） |
-| O-1〜O-4 写真から | 写真を手がかりに、明るく開放的に描き直す — いまはここ | 写真（ニューヨークは今の絵も。直リンクあり） |
+| O-1〜O-4 写真から | 写真を手がかりに、明るく開放的に描き直す — いまはここ | 写真（ニューヨークは今の絵も、ほかは白い縦長の紙も。直リンクあり） |
 | O2 | 選んだ景色の夜 | 選んだ直しの絵 |
 | R2 | 部屋・夜 | フレーム |
 | B1・B2 | バスクライト（点いている・消えている） | なし → B1 の絵 |
@@ -72,6 +72,8 @@
 
 写真の候補と出典は [view-references.md](view-references.md)。写真は角度と中身の手がかりにだけ使い、写さずに、明るく開放的に描き直してもらう。どれも高い所から見下ろす角度で、地平線は上から3〜4割に置く（アプリの窓は縦長の帯なので、空から足もとまで縦に積める）。色は3匹より明るくなる。並べて強すぎたら、はめるときにこちらで彩度を少し落とす。H1・G1 の写真は CC BY 2.0 なので、使ったらアプリのクレジットに作者名を載せる。
 
+**仕上がりの縦横は、1枚目に添えた絵に合わせて出る**（xAI の説明書「By default, the output aspect ratio follows the first input image」。アプリでも同じかは未確認）。写真はどれも横長なので、アラブ・ハワイ・ギリシャは1枚目に**白い縦長の紙**を添える。ニューヨークは1枚目の今の絵が縦長なので要らない。
+
 #### O-1 写真から　ニューヨーク — N2 の角度で、いろいろな建物を混ぜる
 
 <img src="https://images.pexels.com/photos/13713060/pexels-photo-13713060.jpeg?auto=compress&cs=tinysrgb&w=640" width="200" alt="N2"> <img src="../../art/grok/pack9/view-1-ny-b.jpg" width="76" alt="今のニューヨーク">
@@ -80,7 +82,7 @@
 2. すぐ下のリンクの絵を2枚とも保存して、1枚目・2枚目の順に添える
 3. プロンプトを貼って送る
 4. 見るところ：エンパイア・ステートがまん中より少し左の中景にある／見下ろす角度で、屋根の上面が見える／となり合う建物が似ていない（れんが・給水塔・緑の銅屋根・教会の尖塔・ガラスの塔・屋上の庭）／空が青く明るい／色鉛筆と淡い水彩の絵柄のまま／縦長／窓・枠・文字・人が無い
-5. 描けたら、ここに貼る
+5. 描けたら、共有リンクをこちらのチャットに貼る（こちらで取り込み、窓にはめて並べる）
 
 添える絵 1枚目（今の絵。絵柄と街の土台） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/view-1-ny-b.jpg
 
@@ -103,15 +105,17 @@ Draw it in a gentle storybook style: light watercolor washes with soft colored-p
 <img src="https://images.pexels.com/photos/29763202/pexels-photo-29763202.jpeg?auto=compress&cs=tinysrgb&w=640" width="200" alt="A3">
 
 1. 新しいチャットを開く
-2. すぐ下のリンクの写真を保存して、添える
+2. すぐ下のリンクの絵を2枚とも保存して、1枚目・2枚目の順に添える（1枚目は白い縦長の紙。仕上がりを縦長にするため）
 3. プロンプトを貼って送る
-4. 見るところ：椰子の形の島が、緑の公園と池・噴水のオアシスになっている／未来の塔に緑のテラスがある／砂や土の色が少ない（砂漠は地平線の細い線だけ）／空が青く明るい／色鉛筆と淡い水彩の絵柄／縦長／窓・枠・文字・人が無い
-5. 描けたら、ここに貼る
+4. 見るところ：椰子の形の島が、緑の公園と池・噴水のオアシスになっている／未来の塔に緑のテラスがある／砂や土の色が少ない（砂漠は地平線の細い線だけ）／空が青く明るい／色鉛筆と淡い水彩の絵柄／縦長で、端まで絵がある（白い余白が無い）／窓・枠・文字・人が無い
+5. 描けたら、共有リンクをこちらのチャットに貼る（こちらで取り込み、窓にはめて並べる）
 
-添える絵（A3。角度と配置だけ） → https://images.pexels.com/photos/29763202/pexels-photo-29763202.jpeg?auto=compress&cs=tinysrgb&w=1280
+添える絵 1枚目（白い縦長の紙。縦長にするため） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/canvas-9x16.png
+
+添える絵 2枚目（A3。角度と配置だけ） → https://images.pexels.com/photos/29763202/pexels-photo-29763202.jpeg?auto=compress&cs=tinysrgb&w=1280
 
 ```
-A tall vertical illustration (9:16) of the view from a high floor of an ultra-luxury hotel in a dreamlike Arabian city of the future. Use the attached photo only for the camera angle and the layout. Do not copy it: make the place a bright fantasy.
+A tall vertical illustration (9:16) of the view from a high floor of an ultra-luxury hotel in a dreamlike Arabian city of the future. I am attaching two pictures. The first is only a blank tall sheet that sets the tall vertical shape: paint the new illustration over the whole of it, edge to edge, with no margins and no border. Use the second, a photo, only for the camera angle and the layout. Do not copy it: make the place a bright fantasy.
 
 We look down from very high, as in the photo. Below us, a palm-shaped island spreads its curving fronds into a calm turquoise sea. The island is a lush garden oasis: every frond is a green park with groves of palm trees, flower gardens, fountains, winding paths and shining blue lagoons, with a few small white villas half hidden among the trees. Across the water, along the coast, stand gleaming futuristic towers of glass and white metal with sculptural, twisting and sail-like shapes, with green terraces and hanging gardens on their sides and sky bridges between them. Between the towers run wide boulevards lined with palms, with parks and blue pools. Little white boats rest in a round marina. The sea stretches to a level horizon about a third of the way down from the top. Only far away, a thin, pale golden line of desert touches the horizon.
 
@@ -125,17 +129,19 @@ Draw it in a gentle storybook style: light watercolor washes with soft colored-p
 <img src="https://images.pexels.com/photos/4319881/pexels-photo-4319881.jpeg?auto=compress&cs=tinysrgb&w=640" width="200" alt="H2"> <img src="https://api.openverse.org/v1/images/57533da0-5adf-4568-8392-e3ad46fcb58f/thumb/" width="200" alt="H1">
 
 1. 新しいチャットを開く
-2. すぐ下のリンクの写真を2枚とも保存して、1枚目・2枚目の順に添える
+2. すぐ下のリンクの絵を3枚とも保存して、1枚目・2枚目・3枚目の順に添える（1枚目は白い縦長の紙。仕上がりを縦長にするため）
 3. プロンプトを貼って送る
-4. 見るところ：左にホテルの列／椰子のある海沿いの通りと遊歩道、店の日よけ／浜にパラソル／エメラルドの海と真っ青な空／奥にダイヤモンドヘッド／椰子が等間隔に並んでいない／太陽の円が無い／色鉛筆と淡い水彩の絵柄／縦長／窓・枠・文字・人が無い
-5. 描けたら、ここに貼る
+4. 見るところ：左にホテルの列／椰子のある海沿いの通りと遊歩道、店の日よけ／浜にパラソル／エメラルドの海と真っ青な空／奥にダイヤモンドヘッド／椰子が等間隔に並んでいない／太陽の円が無い／色鉛筆と淡い水彩の絵柄／縦長で、端まで絵がある（白い余白が無い）／窓・枠・文字・人が無い
+5. 描けたら、共有リンクをこちらのチャットに貼る（こちらで取り込み、窓にはめて並べる）
 
-添える絵 1枚目（H2。色・角度・浜） → https://images.pexels.com/photos/4319881/pexels-photo-4319881.jpeg?auto=compress&cs=tinysrgb&w=1280
+添える絵 1枚目（白い縦長の紙。縦長にするため） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/canvas-9x16.png
 
-添える絵 2枚目（H1。通りとホテル） → https://api.openverse.org/v1/images/57533da0-5adf-4568-8392-e3ad46fcb58f/thumb/
+添える絵 2枚目（H2。色・角度・浜） → https://images.pexels.com/photos/4319881/pexels-photo-4319881.jpeg?auto=compress&cs=tinysrgb&w=1280
+
+添える絵 3枚目（H1。通りとホテル） → https://api.openverse.org/v1/images/57533da0-5adf-4568-8392-e3ad46fcb58f/thumb/
 
 ```
-A tall vertical illustration (9:16) of the ocean view from a high floor of a resort hotel on Waikiki Beach in Honolulu. I am attaching two photos. Use the first for the colors, the camera angle and the beach, and the second for the seaside avenue and the hotels along the shore. Do not copy either photo: make it brighter and more open.
+A tall vertical illustration (9:16) of the ocean view from a high floor of a resort hotel on Waikiki Beach in Honolulu. I am attaching three pictures. The first is only a blank tall sheet that sets the tall vertical shape: paint the new illustration over the whole of it, edge to edge, with no margins and no border. The second and third are photos: use the second for the colors, the camera angle and the beach, and the third for the seaside avenue and the hotels along the shore. Do not copy either photo: make it brighter and more open.
 
 We look down and along the shore from high up. On the left, a row of tall, pale hotels with balconies curves away along the coast. In front of them runs a wide seaside avenue with a few small cars, and beside it a promenade for walking and jogging, with low shops and cafes under colorful awnings. Tall coconut palms stand along the avenue and the beach in loose groups of different heights, never in an even row. Between the promenade and the sea, a bright white-sand beach is dotted with rows of turquoise and white beach umbrellas. The water is clear emerald green near the shore over the pale reef, turning deep blue farther out, with soft lines of small white waves. A white catamaran with a yellow sail floats near the beach. At the far end of the shore, the green volcanic crater of Diamond Head rises from the sea. The ocean meets a level horizon about a third of the way down from the top.
 
@@ -149,21 +155,23 @@ Draw it in a gentle storybook style: light watercolor washes with soft colored-p
 <img src="https://api.openverse.org/v1/images/4e9e7034-2d70-4e4c-b312-b90d363b8c6e/thumb/" width="200" alt="G1"> <img src="https://images.pexels.com/photos/15238314/pexels-photo-15238314.jpeg?auto=compress&cs=tinysrgb&w=640" width="200" alt="G3">
 
 1. 新しいチャットを開く
-2. すぐ下のリンクの写真を2枚とも保存して、1枚目・2枚目の順に添える
+2. すぐ下のリンクの絵を3枚とも保存して、1枚目・2枚目・3枚目の順に添える（1枚目は白い縦長の紙。仕上がりを縦長にするため）
 3. プロンプトを貼って送る
-4. 見るところ：白い家がぎっしり並ぶ町／家の間に緑（オリーブ・糸杉・ブーゲンビリア）／風車／三本マストの帆船／絶壁が無く、ゆるい坂で海へ下りる／明るい白とターコイズの海（G3 の色）／色鉛筆と淡い水彩の絵柄／縦長／窓・枠・文字・人が無い
-5. 描けたら、ここに貼る
+4. 見るところ：白い家がぎっしり並ぶ町／家の間に緑（オリーブ・糸杉・ブーゲンビリア）／風車／三本マストの帆船／絶壁が無く、ゆるい坂で海へ下りる／明るい白とターコイズの海（G3 の色）／色鉛筆と淡い水彩の絵柄／縦長で、端まで絵がある（白い余白が無い）／窓・枠・文字・人が無い
+5. 描けたら、共有リンクをこちらのチャットに貼る（こちらで取り込み、窓にはめて並べる）
 
-添える絵 1枚目（G1。配置・船・緑） → https://api.openverse.org/v1/images/4e9e7034-2d70-4e4c-b312-b90d363b8c6e/thumb/
+添える絵 1枚目（白い縦長の紙。縦長にするため） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/canvas-9x16.png
 
-添える絵 2枚目（G3。色だけ） → https://images.pexels.com/photos/15238314/pexels-photo-15238314.jpeg?auto=compress&cs=tinysrgb&w=1280
+添える絵 2枚目（G1。配置・船・緑） → https://api.openverse.org/v1/images/4e9e7034-2d70-4e4c-b312-b90d363b8c6e/thumb/
+
+添える絵 3枚目（G3。色だけ） → https://images.pexels.com/photos/15238314/pexels-photo-15238314.jpeg?auto=compress&cs=tinysrgb&w=1280
 
 ```
-A tall vertical illustration (9:16) of the view from a terrace on a hill above a Greek island town by the sea. I am attaching two photos. Use the first for the layout, the sailing ship and the green between the houses, and the second only for the colors. Do not copy either photo: make it brighter and more open.
+A tall vertical illustration (9:16) of the view from a terrace on a hill above a Greek island town by the sea. I am attaching three pictures. The first is only a blank tall sheet that sets the tall vertical shape: paint the new illustration over the whole of it, edge to edge, with no margins and no border. The second and third are photos: use the second for the layout, the sailing ship and the green between the houses, and the third only for the colors. Do not copy either photo: make it brighter and more open.
 
 Below us, a whole town of white cubic houses with flat roofs spreads down a gentle slope to the harbor, many houses close together, with blue doors and shutters, a few little chapels with blue or red domes, and a row of white windmills on a low ridge to one side. Green grows between the houses: olive trees, tall cypresses, a few palms and bushes of pink bougainvillea, so the white town is mixed with fresh green. No tall cliffs: the land slopes gently down to the water. In the calm bay floats a large old sailing ship with three masts, with a few small white boats. Small rocky islands lie on the sea farther out. The sea meets a level horizon a little less than halfway down from the top.
 
-Use the colors of the second photo: bright, clean whites, clear turquoise water near the shore turning deeper blue farther out, and a light, clear blue sky with a few soft white clouds. Fresh sunlight from the left, with light blue-grey shadows on the walls. The sun itself is outside the picture.
+Use the colors of the third picture: bright, clean whites, clear turquoise water near the shore turning deeper blue farther out, and a light, clear blue sky with a few soft white clouds. Fresh sunlight from the left, with light blue-grey shadows on the walls. The sun itself is outside the picture.
 
 Draw it in a gentle storybook style: light watercolor washes with soft colored-pencil strokes on top, thin warm brown pencil outlines and a fine paper grain. Bright, clear, fresh colors, full of daylight, with light, clean shadows; far things fade into a light, clean haze. Only the scenery: no window, no window frame, no room, no glass. No people close enough to see, no animals, no text, no signs, no logos. No sun disc, no glow, no bloom, no lens flare, no sun rays, no blur.
 ```
@@ -569,4 +577,4 @@ Nothing else in the picture: no ceiling, no hook, no wall, no animals, no text. 
 
 直しの4枚は本人が描いた。共有リンクに出た8枚を取り、元の4枚と一致しない4枚を新しいものとして view-n-…-b に置いた。3通りの置き方（A・B・C）は compose-view.py で作った。部屋の目の高さ（y860）は、棚の板の明るさを行ごとに測って推定した（板の裏・上の面が見える厚みから。線を引いて消失点を求めてはいない）。地平線の高さは、絵の行ごとの青みの変わり目から測った（ハワイだけ、右側の海で測り直した）。
 
-「写真から」の4本は、本人が選んだ写真（[view-references.md](view-references.md)）と本人の言葉から、1本ずつ書いた。写真の中身は縮小（幅600〜640）を見て書いた。絵柄の段落は4本とも同じ文で、明るく開放的にするため「少しくすんだ暖かい色」「低いコントラスト」を外した。Grok に通してはいない。
+「写真から」の4本は、本人が選んだ写真（[view-references.md](view-references.md)）と本人の言葉から、1本ずつ書いた。写真の中身は縮小（幅600〜640）を見て書いた。絵柄の段落は4本とも同じ文で、明るく開放的にするため「少しくすんだ暖かい色」「低いコントラスト」を外した。Grok に通してはいない。12/13、写真がどれも横長と分かり、アラブ・ハワイ・ギリシャの1枚目に白い縦長の紙を足した（紙は 1008×1792 の白一色、こちらで作った）。API で描く道具（app/tools/grok-draw.py）も作ったが、API は Grok の契約と別払いなので、手で描く。

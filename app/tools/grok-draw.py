@@ -29,12 +29,13 @@ DOC = REPO / 'docs/design/grok-pack-9.md'
 REFS = Path.home() / 'Library/Caches/reptiles-cafe/view-refs'
 OUT = REPO / 'art/grok/pack9/api'
 LAST = Path.home() / 'Library/Caches/reptiles-cafe/grok-draw-last.json'  # 走り終わった印（鍵は書かない）
+CANVAS = REPO / 'art/grok/pack9/canvas-9x16.png'  # 白い縦長の紙（手で描くとき、仕上がりを縦長にするため。プロンプトが1枚目に数える）
 MODEL, ASPECT, RES = 'grok-imagine-image-2.0', '9:16', '1k'
 JOBS = [
     ('O-1', 'view-1-ny-api', [REPO / 'art/grok/pack9/view-1-ny-b.jpg', REFS / 'N2.jpg']),
-    ('O-2', 'view-2-arab-api', [REFS / 'A3.jpg']),
-    ('O-3', 'view-3-hawaii-api', [REFS / 'H2.jpg', REFS / 'H1.jpg']),
-    ('O-4', 'view-4-greece-api', [REFS / 'G1.jpg', REFS / 'G3.jpg']),
+    ('O-2', 'view-2-arab-api', [CANVAS, REFS / 'A3.jpg']),
+    ('O-3', 'view-3-hawaii-api', [CANVAS, REFS / 'H2.jpg', REFS / 'H1.jpg']),
+    ('O-4', 'view-4-greece-api', [CANVAS, REFS / 'G1.jpg', REFS / 'G3.jpg']),
 ]
 ORD = ['first', 'second', 'third', 'fourth', 'fifth']
 
@@ -48,7 +49,8 @@ def prompt_for(code):
 
 
 def data_url(p):
-    return 'data:image/jpeg;base64,' + base64.b64encode(p.read_bytes()).decode()
+    mime = 'image/png' if p.suffix == '.png' else 'image/jpeg'
+    return f'data:{mime};base64,' + base64.b64encode(p.read_bytes()).decode()
 
 
 def draw(code, name, refs, key, dry):
