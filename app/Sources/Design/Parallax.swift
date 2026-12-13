@@ -37,13 +37,14 @@ struct ParallaxBox<Content: View>: View {
 /// 動画は AVPlayerItemVideoOutput からいまのコマを受け取り、Metal で描く（AVPlayerLayer はずらせないため）
 struct ParallaxPlate: UIViewRepresentable {
     var part: DayPart
+    var scenery: Scenery
     var moving: Bool
     @Environment(Tilt.self) private var tilt
     @Environment(Watch.self) private var watch
 
     func makeUIView(context: Context) -> PlateView { PlateView(tilt: tilt, watch: watch) }
 
-    func updateUIView(_ v: PlateView, context: Context) { v.show(part, moving: moving) }
+    func updateUIView(_ v: PlateView, context: Context) { v.show(part, scenery, moving: moving) }
 
     static func dismantleUIView(_ v: PlateView, coordinator: ()) { v.stopVideo() }
 }
@@ -62,6 +63,7 @@ final class PlateView: MTKView, MTKViewDelegate {
     private var frameTex: MTLTexture?
     private var frameCV: CVMetalTexture?
     private var part: DayPart?
+    private var scenery: Scenery?
     private var moving = false
     private var player: AVQueuePlayer?
     private var looper: AVPlayerLooper?
@@ -139,12 +141,13 @@ final class PlateView: MTKView, MTKViewDelegate {
         return t
     }
 
-    func show(_ p: DayPart, moving m: Bool) {
-        guard p != part || m != moving else { return }
+    func show(_ p: DayPart, _ s: Scenery, moving m: Bool) {
+        guard p != part || s != scenery || m != moving else { return }
         part = p
+        scenery = s
         moving = m
         let name = p == .night ? "stage-night" : "stage-day"
-        if let url = Bundle.main.url(forResource: "\(name)-back", withExtension: "jpg") {
+        if let url = Bundle.main.url(forResource: "\(s.plate(p))-back", withExtension: "jpg") {
             backTex = try? loader?.newTexture(URL: url, options: [.SRGB: false, .textureStorageMode: MTLStorageMode.private.rawValue,
                                                                  .allocateMipmaps: true, .generateMipmaps: true])
         }

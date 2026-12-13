@@ -86,6 +86,10 @@ struct HomeView: View {
                 try? await Task.sleep(for: .milliseconds(900))
                 picked = store.animals.first { $0.id == "bearded" }
             }
+            if args.contains("-settings") {   // 試し撮り：設定のシートを開いた所
+                try? await Task.sleep(for: .milliseconds(900))
+                settings = true
+            }
         }
         #endif
         .sheet(item: $picked) { a in AnimalSheet(animal: a) }
@@ -325,6 +329,8 @@ struct AwayToggle: View {
 /// おるすばん中のいちばん上：3匹がそろって留守番している絵と、家は だいじょうぶ？の答え
 struct AwayScene: View {
     @Environment(Store.self) private var store
+    @AppStorage(Scenery.key) private var stored = Scenery.ny.rawValue
+    @AppStorage(Scenery.dailyKey) private var daily = false
 
     var body: some View {
         let st = store.status
@@ -367,7 +373,7 @@ struct AwayScene: View {
         let plateH = width / Stage.aspect
         let top = plateH * 0.20
         return ZStack(alignment: .topLeading) {
-            if let ui = Stage.image(DayPart()) {
+            if let ui = Stage.image(DayPart(), Scenery.current(stored, daily: daily)) {
                 Image(uiImage: ui).resizable().frame(width: width, height: plateH).offset(y: -top)
             }
             ForEach(Species.allCases.sorted { Stage.spot($0).foot < Stage.spot($1).foot }) { sp in

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 母艦の住所だけ
+/// 窓の外の景色と、母艦の住所と、ボタンの音
 struct SettingsSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -9,7 +9,10 @@ struct SettingsSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 18) {
+            ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                // いちばん上：開いた半分のシートの上に、うしろの店が見えているうちに選べる
+                SceneryPicker()
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Mac の住所").font(Fonts.maru(15)).foregroundStyle(Palette.ink)
                     TextField("http://100.x.x.x:8831", text: $draft)
@@ -35,9 +38,9 @@ struct SettingsSheet: View {
                 }
                 .font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft)
                 .labelStyle(SmallIconLabel())
-                Spacer()
             }
             .padding(20)
+            }
             .background(Palette.sky.ignoresSafeArea())
             .navigationTitle("設定")
             .navigationBarTitleDisplayMode(.inline)
@@ -53,6 +56,84 @@ struct SettingsSheet: View {
             }
         }
         .onAppear { draft = store.server }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
+    }
+}
+
+/// 窓の外を選ぶ。押すとすぐ、うしろの店の窓が入れ替わる（シートは半分なので、上に店が見えている）。
+/// 見本は、3匹のいる昼の店。選んだ1枚だけ枠と印が付き、少し前に出る
+struct SceneryPicker: View {
+    @AppStorage(Scenery.key) private var stored = Scenery.ny.rawValue
+    @AppStorage(Scenery.dailyKey) private var daily = false
+
+    var body: some View {
+        let now = Scenery.current(stored, daily: daily)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("まどのそと").font(Fonts.maru(15)).foregroundStyle(Palette.ink)
+                Spacer()
+                Text(daily ? "きょうは \(now.label)" : now.label)
+                    .font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft)
+                    .contentTransition(.opacity)
+            }
+            HStack(spacing: 10) {
+                ForEach(Scenery.allCases) { s in card(s, on: s == now) }
+            }
+            Toggle(isOn: Binding(get: { daily }, set: { v in
+                UISelectionFeedbackGenerator().selectionChanged()
+                withAnimation(.easeInOut(duration: 0.35)) { daily = v }
+            })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("毎日 かわる").font(Fonts.maru(15)).foregroundStyle(Palette.ink)
+                    Text("日づけが かわると、となりの けしきへ").font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft)
+                }
+            }
+            .tint(Palette.go)
+            // 描き直す手がかりにした写真のクレジット（CC BY 2.0 は表示が条件。docs/design/view-references.md）
+            Text("ハワイと エーゲ海の けしきは、写真を もとに 描きなおしました。ハワイ：[Prayitno](https://www.flickr.com/photos/34128007@N04/15625051226)／エーゲ海：[L’Orso Sul Monociclo](https://www.flickr.com/photos/45398432@N03/5543774891)（[CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)）")
+                .font(Fonts.maru(11)).foregroundStyle(Palette.inkSoft)
+                .tint(Palette.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func card(_ s: Scenery, on: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return Button {
+            guard !on || daily else { return }
+            UISelectionFeedbackGenerator().selectionChanged()
+            withAnimation(.spring(duration: 0.4, bounce: 0.25)) {
+                daily = false
+                stored = s.rawValue
+            }
+        } label: {
+            VStack(spacing: 6) {
+                Color.clear
+                    .aspectRatio(360.0 / 564.0, contentMode: .fit)
+                    .overlay { Image(s.thumb).resizable().scaledToFill() }
+                    .clipShape(shape)
+                    .overlay { shape.strokeBorder(on ? Palette.go : Palette.ink.opacity(0.1), lineWidth: on ? 3 : 1) }
+                    .overlay(alignment: .topTrailing) {
+                        if on {
+                            Image(systemName: daily ? "calendar" : "checkmark")
+                                .font(.system(size: 11, weight: .heavy))
+                                .foregroundStyle(.white)
+                                .frame(width: 22, height: 22)
+                                .background(Palette.go, in: Circle())
+                                .padding(6)
+                                .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+                    .shadow(color: .black.opacity(on ? 0.22 : 0.08), radius: on ? 8 : 3, y: on ? 4 : 2)
+                    .scaleEffect(on ? 1 : 0.94)
+                    .opacity(on ? 1 : 0.82)
+                Text(s.label)
+                    .font(Fonts.maru(13))
+                    .foregroundStyle(on ? Palette.ink : Palette.inkSoft)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("まどのそと \(s.label)")
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

@@ -309,38 +309,62 @@ def preview(P):
     return Image.fromarray(a.astype(np.uint8))
 
 
-def night_room(day, nightview):
-    """R2：夜の部屋。窓の外は夜景（make-night.py）、部屋の中は昼の部屋を夜の色に。窓は2枚の差で見分ける。"""
+def night_room(day, nightview, mask=None):
+    """R2：夜の部屋。窓の外は夜景（make-night.py）、部屋の中は昼の部屋を夜の色に。窓は2枚の差で見分ける（mask を渡せばそれを使う）。"""
     a, n = np.asarray(day.convert('RGB')).astype(float), np.asarray(nightview.convert('RGB')).astype(float)
-    m = (np.abs(a - n).sum(-1) > 40).astype(np.uint8) * 255
-    m = Image.fromarray(m).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.5))
-    m = (np.asarray(m).astype(float) / 255)[..., None]
+    if mask is None:
+        m = (np.abs(a - n).sum(-1) > 40).astype(np.uint8) * 255
+        m = Image.fromarray(m).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.5))
+        m = (np.asarray(m).astype(float) / 255)[..., None]
+    else:
+        m = mask[..., None]
     room = np.asarray(night_grade(day.convert('RGBA')).convert('RGB')).astype(float)
     return Image.fromarray((room * (1 - m) + n * m).clip(0, 255).astype(np.uint8)).convert('RGBA'), m[..., 0]
 
 
+# 窓の外（12/14 本人「背景を設定画面から変更できるように」）。昼の絵と、夜の絵（make-night.py）。アプリの Stage.View と同じ名前
+VIEWS = {'ny': ('view-1-ny-d.jpg', 'view-1-ny-night.jpg'),
+         'hawaii': ('view-3-hawaii-d.jpg', 'view-3-hawaii-night.jpg'),
+         'greece': ('view-4-greece-c.jpg', 'view-4-greece-night.jpg')}
 with tempfile.TemporaryDirectory() as tmp:
-    base = room_base(tmp)
-    base_n, window = night_room(base, room_base(tmp, 'view-1-ny-night.jpg'))
+    rooms = {k: (room_base(tmp, d), room_base(tmp, n)) for k, (d, n) in VIEWS.items()}
+base = rooms['ny'][0]
+base_n, window = night_room(base, rooms['ny'][1])
 D0 = base_depth(window)
 OUT.mkdir(parents=True, exist_ok=True)
 day, spots, _ = build(base, 'plant-hang-a', 'spot-a')
 preview(day).save(OUT / 'preview-parts-room.jpg', quality=90)
 print(OUT / 'preview-parts-room.jpg')
+
+
+def imageset(name, im, quality=90):
+    d = R / f'app/Resources/Assets.xcassets/{name}.imageset'; d.mkdir(exist_ok=True)
+    im.save(d / f'{name}.jpg', quality=quality)
+    (d / 'Contents.json').write_text(json.dumps({'images': [{'filename': f'{name}.jpg', 'idiom': 'universal'}],
+                                                 'info': {'author': 'xcode', 'version': 1}}, indent=2))
+
+
 if '--stage' in sys.argv:   # アプリの板（3匹なし）を Assets に書き、居場所を板の比で出す（CafeStage.swift の Stage.spot へ）
     nt, _, _ = build(base_n, 'plant-hang-a', 'spot-a', night=True)
     preview(nt).save(OUT / 'preview-parts-room-night.jpg', quality=90)
-    A = R / 'app/Resources/Assets.xcassets'
-    for part, b in (('day', base), ('night', base_n)):
-        im, _, D = build(b, 'plant-hang-a', 'spot-a', actors=False, night=part == 'night', depth=D0)
-        im.save(A / f'stage-{part}.imageset/stage-{part}.jpg', quality=90)
-        # 深さの絵：半分の大きさ。手前（小さい値）を1画素太らせ、引き伸ばしが物ではなく奥の側に出るように（ぼかしは最小）
-        dm = Image.fromarray((D * 255).clip(0, 255).astype(np.uint8)).resize((504, 896), Image.BOX)
-        dm.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7)).save(R / f'app/Resources/Depth/stage-{part}-depth.png', optimize=True)
-        # 奥の板と、その深さ（部品の後ろ）。傾けて部品がずれたとき、後ろから出てくる所を、部品の写しでなく部屋で埋める
-        build.back.save(R / f'app/Resources/Depth/stage-{part}-back.jpg', quality=88)
-        atlas(build.layers, part)
-        Image.fromarray((D0 * 255).astype(np.uint8)).resize((504, 896), Image.BOX).save(R / f'app/Resources/Depth/stage-{part}-backdepth.png', optimize=True)
+    for v, (bd, bn) in rooms.items():
+        # 夜の窓は、どの景色でも同じ窓の形（ニューヨークの昼と夜の差で見分けた形）を使う。景色ごとの差だと、暗い海が窓から漏れる
+        bn = night_room(bd, bn, window)[0]
+        for part, b in (('day', bd), ('night', bn)):
+            im, _, D = build(b, 'plant-hang-a', 'spot-a', actors=False, night=part == 'night', depth=D0)
+            imageset(f'stage-{v}-{part}', im)
+            # 奥の板（部屋と接地の影。部品なし）。景色ごとに1枚。部品の層と深さは景色によらない
+            build.back.save(R / f'app/Resources/Depth/stage-{v}-{part}-back.jpg', quality=88)
+            if v == 'ny':
+                # 深さの絵：半分の大きさ。手前（小さい値）を1画素太らせる（stage-depth.py --feet が読む）
+                dm = Image.fromarray((D * 255).clip(0, 255).astype(np.uint8)).resize((504, 896), Image.BOX)
+                dm.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7)).save(R / f'app/Resources/Depth/stage-{part}-depth.png', optimize=True)
+                atlas(build.layers, part)
+                Image.fromarray((D0 * 255).astype(np.uint8)).resize((504, 896), Image.BOX).save(R / f'app/Resources/Depth/stage-{part}-backdepth.png', optimize=True)
+            # 設定の見本：3匹のいる昼の店を、アプリで見える範囲で（夜の見本は暗くて見分けられなかった。うしろの店が本物の夜を見せる）
+            if part == 'day':
+                full, _, _ = build(b, 'plant-hang-a', 'spot-a')
+                th = full.crop(CROP); imageset(f'window-{v}', th.resize((360, round(360 * th.height / th.width)), Image.LANCZOS), 85)
     W, H = base.size
     for k, (x, f, h) in spots.items():
         print(f'{k}: x {x / W:.4f} foot {f / H:.4f} height {h / H:.4f}')

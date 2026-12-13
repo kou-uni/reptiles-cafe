@@ -78,15 +78,22 @@ struct GameGround: View {
     /// なかまの舞台：キャラのいない背景の板（stage-day/night）を先に使う
     var stage = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(Scenery.key) private var stored = Scenery.ny.rawValue
+    @AppStorage(Scenery.dailyKey) private var daily = false
+
+    private var scenery: Scenery { Scenery.current(stored, daily: daily) }
 
     var body: some View {
         let night = part == .night
         ZStack {
             if stage, Stage.hasPlate {
                 // なかまの舞台：深さでずらす板（傾けると奥行きが出る）。夜は動く板も同じ板の上で流す
-                ParallaxPlate(part: part, moving: !reduceMotion)
+                // 景色を変えたら、新しい板を上に重ねて溶かす（設定のシートの上から、店が入れ替わるのが見える）
+                ParallaxPlate(part: part, scenery: scenery, moving: !reduceMotion)
                     .modifier(WatchCamera(frame: CGRect(origin: .zero, size: UIScreen.main.bounds.size)))
-            } else if let ui = Stage.image(part) {
+                    .id(scenery)
+                    .transition(.opacity)
+            } else if let ui = Stage.image(part, scenery) {
                 // 絵は画面に合わせて敷くだけ。scaledToFill のままだと、絵の幅が画面の幅を押し広げる
                 Color.clear.overlay {
                     Image(uiImage: ui).resizable().scaledToFill()
@@ -107,6 +114,7 @@ struct GameGround: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .animation(.spring(duration: 0.5), value: counter)
+        .animation(.easeInOut(duration: 0.7), value: scenery)
     }
 }
 

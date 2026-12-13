@@ -40,8 +40,8 @@ enum Stage {
                       width: w * zoom, height: h * zoom)
     }
 
-    static func image(_ part: DayPart) -> UIImage? {
-        UIImage(named: part == .night ? "stage-night" : "stage-day")
+    static func image(_ part: DayPart, _ scenery: Scenery = .current()) -> UIImage? {
+        UIImage(named: scenery.plate(part))
     }
 
     static var hasPlate: Bool { image(.day) != nil }
