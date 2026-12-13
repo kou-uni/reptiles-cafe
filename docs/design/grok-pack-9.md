@@ -13,7 +13,7 @@
 
 **使い方。** どれも新しいチャットで1つずつ作る。絵を添えるのは、窓の外の直し（描いた絵）・写真から（ニューヨークは今の絵と写真、ほかは白い縦長の紙と写真）だけ。どれも、プロンプトのすぐ上に絵の直リンクがある。夜（O2・R2）と、消えている灯り（B2・S2）は Grok に描かせず、こちらで作る（同じものの別の状態を Grok に描かせると、形ごと変わるため。12/13）。
 
-**順番。** ① 窓の外：4つ描けた → 直しも描けた（取り込み済み・3通りの置き方で並べた）→ 写真を下敷きに描き直す（候補を3枚ずつ並べた → 写真を選んだ → 3枚描けた。アラブはやめた）　② 選んだ3枚の夜：昼の絵からこちらで作った（§2。12/13 本人「この夜でok」）　③ **いまはここ：** 光・3匹の場所・植物の8本（B1・S1・T1・H1・W1・P1〜P3。どれも絵を添えない。どの順でもよい。描けたものから、こちらではめていく）。
+**順番。** ① 窓の外：4つ描けた → 直しも描けた（取り込み済み・3通りの置き方で並べた）→ 写真を下敷きに描き直す（候補を3枚ずつ並べた → 写真を選んだ → 3枚描けた。アラブはやめた）　② 選んだ3枚の夜：昼の絵からこちらで作った（§2。12/13 本人「この夜でok」）　③ 光・3匹の場所・植物の8本：描けた（12/13。11枚を部屋に仮に置いて並べた → [はめた絵](../../art/grok/pack9/compare-parts-room.jpg)）　④ **いまはここ：** W1 だけ描き直す（§5。盆栽に見え、a は枝にトカゲが描かれていた）。
 
 | 記号 | 何を描くか | 添える絵 |
 |---|---|---|
@@ -23,12 +23,12 @@
 | O-1〜O-4 写真から | 写真を手がかりに、明るく開放的に描き直す — 描けた（ニューヨーク・ハワイ・ギリシャ。アラブはやめた） | 写真（ニューヨークは今の絵も、ほかは白い縦長の紙も。直リンクあり） |
 | O2 | 選んだ3枚の夜（ニューヨーク・ハワイ・ギリシャ）— 昼の絵からこちらで作った（Grok には描かせない） | — |
 | R2 | 部屋・夜 — Grok には描かせない（フレームからこちらで作る） | — |
-| B1・B2 | バスクライト（点いている・消えている）— B2 は B1 からこちらで作る | なし |
-| S1・S2 | スポットライト1灯（点いている・消えている）— S2 は S1 からこちらで作る | なし |
-| T1 | とろびのステージ | なし |
-| H1 | かすれのシェルター | なし |
-| W1 | おぼろの木 | なし |
-| P1・P2・P3 | 観葉植物（日なたの鉢・日かげの鉢・吊るす鉢） | なし |
+| B1・B2 | バスクライト（点いている・消えている）— B1 描けた。B2 は B1 からこちらで作る | なし |
+| S1・S2 | スポットライト1灯（点いている・消えている）— S1 描けた（2枚。a を使う）。S2 は S1 からこちらで作る | なし |
+| T1 | とろびのステージ — 描けた | なし |
+| H1 | かすれのシェルター — 描けた | なし |
+| W1 | おぼろの木 — 描き直す（12/13 の2枚は盆栽に見えた） | なし |
+| P1・P2・P3 | 観葉植物（日なたの鉢・日かげの鉢・吊るす鉢）— 描けた（P3 は2枚。a を使う） | なし |
 
 ## 3匹の場所をこう決めた
 
@@ -588,11 +588,23 @@ On that green background, draw only a hide for a leopard gecko, standing in the 
 Nothing else in the picture: no ground, no shadow on the ground, no sand, no plants, no animals, no text. No green anywhere on the hide.
 ```
 
-### W1　おぼろの木
+### W1　おぼろの木（描き直し）
+
+**12/13 描き直す。** 描けた2枚（[a](../../art/grok/pack9/parts/grok-w1-tree-a.jpg)・[b](../../art/grok/pack9/parts/grok-w1-tree-b.jpg)）は、S字にうねる幹と艶のある丸い鉢で、盆栽に見えた。a は横枝の上に、樹皮と同じ色の小さなトカゲが描かれていた（前のプロンプトの「a perch for a small gecko」を描いたとみる）。下のプロンプトは、幹をまっすぐ、鉢を背の高い円筒、木を人の背丈の観葉植物にし、gecko の語を外した。描けるまでは b を仮に使う。
 
 1. 新しいチャットを開く（絵は添えない）
 2. プロンプトを貼って送る
-3. 見るところ：背景がマゼンタ一色／横枝が左へほぼ水平に伸び、上が平ら／鉢が青緑／葉の固まりが右上にある
+3. 見るところ：背景がマゼンタ一色／幹がまっすぐ立っている／鉢が背の高い円筒で、青緑のつや消し／横枝が左へほぼ水平に伸び、上が平ら／枝にも葉にも生き物がいない
+
+```
+A single picture on a flat, solid magenta background (#FF00FF), edge to edge, in the style of a Japanese TV anime background painting: crisp clean outlines in a darker shade of each shape's own color, cel shading with clear hard-edged shadow shapes, natural surface textures. We see it from the front and slightly from above, the way we see the top of a counter.
+
+On that magenta background, draw only one ordinary potted indoor tree, the kind that stands on the floor of a café, about as tall as a person, filling most of the picture's height. At the bottom, a tall, plain cylindrical planter with a matte deep teal finish (#2F6F6A), about one quarter of the tree's height, filled with dark soil. From it rises one straight, upright trunk with dark brown bark. A little above the middle of the tree's height, one thick branch, almost as thick as the trunk, grows out sideways to the LEFT and runs almost level for a good distance; its top side is fairly flat and wide. The branch is bare bark along its whole length, with nothing on it. Above it, a full, natural crown of glossy deep-green leaves fills the upper right, with a few leaves hanging down past the branch. The leaves are simple oval shapes, each with one hard-edged darker tone.
+
+Nothing else in the picture: no ground, no shadow on the ground, no saucer, no animals, no text. No magenta or pink anywhere on the tree or the pot.
+```
+
+<details><summary>12/13 に描いた W1 のプロンプト（盆栽に見え、a は枝にトカゲ。使わない）</summary>
 
 ```
 A single picture on a flat, solid magenta background (#FF00FF), edge to edge, in the style of a Japanese TV anime background painting: crisp clean outlines in a darker shade of each shape's own color, cel shading with clear hard-edged shadow shapes, natural surface textures. We see it from the front and slightly from above, the way we see the top of a counter.
@@ -601,6 +613,8 @@ On that magenta background, draw only one small indoor tree in a pot, filling mo
 
 Nothing else in the picture: no ground, no shadow on the ground, no saucer, no animals, no text. No magenta or pink anywhere on the tree or the pot.
 ```
+
+</details>
 
 ## 6. 観葉植物
 
@@ -666,6 +680,10 @@ Nothing else in the picture: no ceiling, no hook, no wall, no animals, no text. 
 | P1〜P3 | `part-plant-dry-1`〜`3`・`part-plant-shade-1`〜`3`・`part-plant-hang-1`〜`2` | 1枚を鉢ごとに切り分ける |
 
 - **はめた絵は、描けたものから順にこちらで作って見せる。** 景色の4案は、4つ並べて出す
+- **12/13 パーツ11枚を部屋に仮に置いた**（[compose-parts.py](../../app/tools/compose-parts.py)、昼のニューヨーク、アプリで見える範囲）。左が a（木 a・吊り鉢 a・スポット a）、右が b、下の段は木 a の横枝のアップ（小さなトカゲ）。とろびはランプの下のステージ、かすれはシェルターの入口の前、おぼろは棚の前に出した横枝の上
+
+<img src="../../art/grok/pack9/compare-parts-room.jpg" width="420" alt="パーツを部屋に仮に置いた絵">
+
 - **抜く道具は、[fill-frame.py](../../app/tools/fill-frame.py) のマゼンタの見分け方で作る。** 暗い影の中のマゼンタも拾えた（フレームの棚の奥で確かめた）
 - **置き場所と大きさは、パーツがそろってから、はめた絵を見て決める。** 前の指摘（シェルターを大きく、かすれを左へ、おぼろを低く、ランプを高く）は、そのとき数字にする
 - **景色が決まったら、[art-direction.md](art-direction.md) の「外は高層マンション」を書き換える**
@@ -679,3 +697,5 @@ Nothing else in the picture: no ceiling, no hook, no wall, no animals, no text. 
 直しの4枚は本人が描いた。共有リンクに出た8枚を取り、元の4枚と一致しない4枚を新しいものとして view-n-…-b に置いた。3通りの置き方（A・B・C）は compose-view.py で作った。部屋の目の高さ（y860）は、棚の板の明るさを行ごとに測って推定した（板の裏・上の面が見える厚みから。線を引いて消失点を求めてはいない）。地平線の高さは、絵の行ごとの青みの変わり目から測った（ハワイだけ、右側の海で測り直した）。
 
 「写真から」の4本は、本人が選んだ写真（[view-references.md](view-references.md)）と本人の言葉から、1本ずつ書いた。写真の中身は縮小（幅600〜640）を見て書いた。絵柄の段落は4本とも同じ文で、明るく開放的にするため「少しくすんだ暖かい色」「低いコントラスト」を外した。Grok に通してはいない。12/13、写真がどれも横長と分かり、アラブ・ハワイ・ギリシャの1枚目に白い縦長の紙を足した（紙は 1008×1792 の白一色、こちらで作った）。API で描く道具（app/tools/grok-draw.py）も作ったが、API は Grok の契約と別払いなので、手で描く。O2 の3本（12/13）は、選んだ3枚の昼の絵を見て1本ずつ書いた。本人が Grok で描くと景色が変わったので、夜は make-night.py で昼の絵から作った。色味は Grok の夜の平均と散らばりに合わせ、窓の灯り・星・月の模様は乱数の種 7 で決めた。灯りがヤシや浜に付いたので、ハワイはホテルの並びだけに絞った（窓にはめた絵と拡大を見て、3回直した）。昼と夜の線の重なりは、明るさの順位で揃えた絵の輪郭（上位12%）が、3画素以内で重なる割合で測った。
+
+パーツの11枚（12/13）は本人が描いた。共有リンクから取り、art/grok/pack9/parts/ に記号の名前で置いた。[compose-parts.py](../../app/tools/compose-parts.py) で背景を抜き、部屋に仮に置いた。置き場所は、3匹それぞれの後ろが何になるかを見て2回動かした（数字は仮）。抜いた縁は2倍に拡大して見た（ステージ・シェルター・枝）。木 a の枝のトカゲは、この拡大で見つけた。W1 の描き直しは、盆栽に見える言葉（sculptural・curves gently・small・丸い艶の鉢）と gecko を外して一度に書いた。Grok で試していない。
