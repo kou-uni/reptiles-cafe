@@ -133,27 +133,30 @@ def build(base, hang_name, spot_name):
     put(fit(cut['plant-dry-1'], h=300), 175, 1215)
     put(fit(cut['plant-shade-3'], h=330), 850, 1225)
     # 止まり木（おぼろ）：横枝だけの棒。左の先 TIP から、右の切り口 EDGE（見える範囲 837 の外）まで
-    TIP, EDGE, CX, BY = 600, 850, 705, 812   # CX：おぼろの真ん中、BY：その下の枝の上面（フレームの y）
+    # 3匹は 12/13 の仮置きの 1.3 倍（本人「キャラクターを今の1.3倍に。小さい」）。台・枝・シェルター・ライトもそれに合わせた
+    TIP, EDGE, CX, BY = 530, 850, 690, 835   # CX：おぼろの真ん中、BY：その下の枝の上面（フレームの y）
     br = fit(stick(cut['tree-b']), w=EDGE - TIP)
     al = np.asarray(br.getchannel('A')) > 60
     top = int(np.median([np.argmax(al[:, c]) for c in range(CX - TIP - 50, CX - TIP + 50)]))
     P.alpha_composite(br, (TIP, BY - top))
     # ステージ（とろび）とシェルター（かすれ）：入口が、かすれの背中に来る大きさ
-    st = fit(cut['stage'], w=380); put(st, 290, 1262)
-    put(fit(cut['shelter'], w=300), 560, 1266)
-    put(fit(cut['plant-dry-3'], h=105), 205, 1288)
+    SX, LEO = 320, 660   # とろびの台の真ん中、かすれの真ん中
+    st = fit(cut['stage'], w=450); put(st, SX, 1262)
+    put(fit(cut['shelter'], w=380), LEO - 5, 1268)
+    put(fit(cut['plant-dry-3'], h=105), 190, 1288)
     # 3匹
-    put(actor('crested', 200), CX, BY + 8)
-    put(actor('bearded', 200), 290, 1262 - st.height + st.height * 0.40)
-    put(actor('leopard', 165), 565, 1284)
-    # 上から下がるもの：バスクライト（コードを上まで伸ばす）、スポット3灯、吊るす鉢
-    lamp = fit(cut['lamp-on'], w=150); top = 760 - lamp.height; LX = 290
+    put(actor('crested', 260), CX, BY + 8)
+    foot = 1262 - st.height + st.height * 0.40; bd = actor('bearded', 260)
+    put(bd, SX, foot)
+    put(actor('leopard', 215), LEO, 1284)
+    # 上から下がるもの：バスクライト（とろびの頭の少し上。コードを上まで伸ばす）、スポット3灯、吊るす鉢
+    lamp = fit(cut['lamp-on'], w=195); top = foot - bd.height - 95 - lamp.height; LX = SX
     cxs = np.where((np.asarray(lamp.getchannel('A'))[:6] > 100).any(0))[0]
     if cxs.size:
         cx = LX - lamp.width / 2 + cxs.mean()
         d.line([(cx, 0), (cx, top + 3)], fill=(20, 20, 22, 255), width=max(2, cxs.size // 2))
     hang(lamp, LX, top)
-    sp = fit(cut[spot_name], h=95)
+    sp = fit(cut[spot_name], h=115)
     for x in (230, 520, 770): hang(sp, x, 350)
     for j, (x, t) in enumerate(((185, 300), (640, 280))):
         hang(fit(cut[f'{hang_name}-{j + 1}'], h=300 if j == 0 else 260), x, t)
