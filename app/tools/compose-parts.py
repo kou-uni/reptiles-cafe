@@ -18,7 +18,7 @@ Grok が1枚ずつ描いたパーツ（art/grok/pack9/parts/grok-*.jpg）の背�
 import subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as ndi
 
 R = Path(__file__).resolve().parents[2]
@@ -121,13 +121,38 @@ def stick(t, x1=0.25, y0=0.22, y1=0.42):
     im = Image.fromarray(a); return im.crop(im.getchannel('A').getbbox())
 
 
+def body_bottom(im, frac=0.5):
+    """鉢の底の高さ（上から）。垂れたつるは細いので、幅が最大の frac 以上ある最後の行を底とみなす。"""
+    w = (np.asarray(im.getchannel('A')) > 100).sum(1)
+    return int(np.where(w >= w.max() * frac)[0].max()) + 1
+
+
+def top_anchor(im):
+    """吊るすものの、いちばん上の不透明の点の x（コード・軸を天井まで伸ばす起点）。"""
+    a = np.asarray(im.getchannel('A')) > 100; y = int(np.argmax(a.any(1)))
+    xs = np.where(a[y])[0]; return float(xs.mean()), y
+
+
 def build(base, hang_name, spot_name):
     P = base.copy(); d = ImageDraw.Draw(P)
+    S = Image.new('L', P.size, 0); sd = ImageDraw.Draw(S)   # 接地の影（あとでぼかして、物の下に敷く）
+    def shadow(cx, y, w, h, v):
+        sd.ellipse((cx - w / 2, y - h / 2, cx + w / 2, y + h / 2), fill=v)
+    def flush_shadow(blur):
+        nonlocal S, sd
+        m = np.asarray(S.filter(ImageFilter.GaussianBlur(blur))).astype(float) / 255
+        a = np.asarray(P).astype(float); a[..., :3] *= (1 - 0.55 * m[..., None])
+        P.paste(Image.fromarray(a.clip(0, 255).astype(np.uint8)))
+        S = Image.new('L', P.size, 0); sd = ImageDraw.Draw(S)
+    def ceiling(im, x0, y0, width=3):
+        """吊るすものの上端から、天井（絵の上の外）までコードを伸ばす。"""
+        ax, ay = top_anchor(im); d.line([(x0 + ax, 0), (x0 + ax, y0 + ay + 2)], fill=(22, 22, 24, 255), width=width)
     put = lambda im, cx, foot: P.alpha_composite(im, (round(cx - im.width / 2), round(foot - im.height)))
     hang = lambda im, cx, top: P.alpha_composite(im, (round(cx - im.width / 2), round(top)))
     # 奥から：棚の上の鉢（おぼろの後ろは棚の濃い木のまま空ける）
     # 12/14 本人：下の段の2鉢（shade-1・dry-2）と窓の隅のサボテン（dry-1）は外す
-    put(fit(cut['plant-shade-2'], h=150), 790, 590)
+    # 棚の板（上の面 y582。目の高さ y860 より上なので、板の上の面は見えない）に、鉢の底を合わせる（垂れたつるは板の前に下がる）
+    pot = fit(cut['plant-shade-2'], h=150); P.alpha_composite(pot, (round(790 - pot.width / 2), 584 - body_bottom(pot)))
     # カウンターの奥：右端のモンステラ（12/14 本人「もう少し大きく」330→430）
     put(fit(cut['plant-shade-3'], h=430), 815, 1225)
     # 止まり木（おぼろ）：横枝だけの棒。左の先 TIP から、右の切り口 EDGE（見える範囲 837 の外）まで
@@ -140,17 +165,24 @@ def build(base, hang_name, spot_name):
     P.alpha_composite(br, (TIP, BY - top))
     # ステージ（とろび）とシェルター（かすれ）：入口が、かすれの背中に来る大きさ
     # 12/14 本人「シェルターをもっと右に、もう少しだけ小さく（右が見切れてもOK）」「フトアゴがもう少しだけ上に」
-    SX, LEO, SY = 320, 615, 1240   # とろびの台の真ん中、かすれの真ん中、台の下端
-    st = fit(cut['stage'], w=450); put(st, SX, SY)
-    put(fit(cut['shelter'], w=340), 765, 1268)
+    # 12/14 3回目（本人「ここ明らかにおかしい」）：かすれの後ろ足がシェルターの縁に乗り、しっぽがドームに乗っていた。
+    # 足元の y が奥行き。かすれ（1248）をシェルターの底（1212）より手前に置く。シェルターは返さない（入口は真ん中、つやは左＝窓の側）。
+    # とろびの台は 320→290：バスクライトのコードがエンパイア・ステートの尖塔に重なって1本に見えていた
+    SX, LEO, SY = 290, 590, 1240   # とろびの台の真ん中、かすれの真ん中、台の下端
+    SHX, SHY = 765, 1212           # シェルターの真ん中と底
+    st = fit(cut['stage'], w=450); sh = fit(cut['shelter'], w=340)
+    shadow(SX, SY - 6, 470, 34, 200); shadow(SHX, SHY - 4, 350, 30, 210); flush_shadow(9)
+    put(sh, SHX, SHY); put(st, SX, SY)
+    shadow(190, 1286, 120, 16, 180); flush_shadow(5)
     put(fit(cut['plant-dry-3'], h=105), 190, 1288)
     # 3匹
     # 足を枝に少し沈める（12/14 本人「浮いてる」。縁に乗せるだけだと浮いて見える）
+    foot = SY - st.height + st.height * 0.36; bd = actor('bearded', 260); lp = actor('leopard', 230)
+    shadow(CX, BY + 22, 230, 18, 150); shadow(SX, foot - 4, 250, 26, 190); shadow(LEO + 10, 1244, 250, 26, 210); flush_shadow(6)
     put(actor('crested', 260), CX, BY + 30)
-    foot = SY - st.height + st.height * 0.36; bd = actor('bearded', 260)
     put(bd, SX, foot)
     # かすれはシェルターの前で、左上へ（12/14 本人「端っこに追いやらない。レオパが目立ってない」）
-    put(actor('leopard', 230), LEO, 1240)
+    put(lp, LEO, 1248)
     # 上から下がるもの：バスクライト（とろびの頭の少し上。コードを上まで伸ばす）、スポット3灯、吊るす鉢
     lamp = fit(cut['lamp-on'], w=195); top = foot - bd.height - 95 - lamp.height; LX = SX
     cxs = np.where((np.asarray(lamp.getchannel('A'))[:6] > 100).any(0))[0]
@@ -159,10 +191,12 @@ def build(base, hang_name, spot_name):
         d.line([(cx, 0), (cx, top + 3)], fill=(20, 20, 22, 255), width=max(2, cxs.size // 2))
     hang(lamp, LX, top)
     # 12/14 本人「スポットは上が見切れていいから、もう少し上に。もっと大きく」：h 115→175、上端 350→250
+    # 3回目：灯具の上の軸が宙で切れていたので、天井（絵の上の外）まで伸ばす
     sp = fit(cut[spot_name], h=175)
-    for x in (230, 520, 770): hang(sp, x, 250)
-    # 吊るす鉢：左上（ライトとかぶる）は 12/14 本人の指示で外し、右の1つだけ
-    hang(fit(cut[f'{hang_name}-2'], h=260), 640, 280)
+    for x in (230, 520, 770):
+        x0 = round(x - sp.width / 2); ceiling(sp, x0, 250, width=8); hang(sp, x, 250)
+    # 吊るす鉢：左上（ライトとかぶる）は 12/14 本人の指示で外し、右の1つだけ。吊り紐も天井まで伸ばす
+    hp = fit(cut[f'{hang_name}-2'], h=260); x0 = round(640 - hp.width / 2); ceiling(hp, x0, 280, width=2); hang(hp, 640, 280)
     a = np.asarray(P.convert('RGB').crop(CROP)).astype(float); a[:HEADER] *= 0.55
     return Image.fromarray(a.astype(np.uint8))
 
