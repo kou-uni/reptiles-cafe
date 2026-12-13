@@ -132,23 +132,25 @@ def build(base, hang_name, spot_name):
     put(fit(cut['plant-shade-3'], h=430), 815, 1225)
     # 止まり木（おぼろ）：横枝だけの棒。左の先 TIP から、右の切り口 EDGE（見える範囲 837 の外）まで
     # 3匹は 12/13 の仮置きの 1.3 倍（本人「キャラクターを今の1.3倍に。小さい」）。台・枝・シェルター・ライトもそれに合わせた
-    # 12/14 本人「枝をもう少し上に、そして太く」：BY 835→770、太さ ×1.6（縦だけ伸ばす）
-    TIP, EDGE, CX, BY, THICK = 520, 850, 690, 770, 1.6
+    # 12/14 本人「枝をもう少し上に、そして太く」→ 2回目「太くしすぎてぼやける。最初とのあいだ」：BY 835→785、太さ ×1.3（縦だけ伸ばす）
+    TIP, EDGE, CX, BY, THICK = 520, 850, 690, 785, 1.3
     br = fit(stick(cut['tree-b']), w=EDGE - TIP); br = br.resize((br.width, round(br.height * THICK)), Image.LANCZOS)
     al = np.asarray(br.getchannel('A')) > 60
     top = int(np.median([np.argmax(al[:, c]) for c in range(CX - TIP - 50, CX - TIP + 50)]))
     P.alpha_composite(br, (TIP, BY - top))
     # ステージ（とろび）とシェルター（かすれ）：入口が、かすれの背中に来る大きさ
     # 12/14 本人「シェルターをもっと右に、もう少しだけ小さく（右が見切れてもOK）」「フトアゴがもう少しだけ上に」
-    SX, LEO, SY = 320, 715, 1240   # とろびの台の真ん中、かすれの真ん中、台の下端
+    SX, LEO, SY = 320, 615, 1240   # とろびの台の真ん中、かすれの真ん中、台の下端
     st = fit(cut['stage'], w=450); put(st, SX, SY)
-    put(fit(cut['shelter'], w=340), LEO + 30, 1268)
+    put(fit(cut['shelter'], w=340), 765, 1268)
     put(fit(cut['plant-dry-3'], h=105), 190, 1288)
     # 3匹
-    put(actor('crested', 260), CX, BY + 8)
+    # 足を枝に少し沈める（12/14 本人「浮いてる」。縁に乗せるだけだと浮いて見える）
+    put(actor('crested', 260), CX, BY + 30)
     foot = SY - st.height + st.height * 0.36; bd = actor('bearded', 260)
     put(bd, SX, foot)
-    put(actor('leopard', 215), LEO, 1284)
+    # かすれはシェルターの前で、左上へ（12/14 本人「端っこに追いやらない。レオパが目立ってない」）
+    put(actor('leopard', 230), LEO, 1240)
     # 上から下がるもの：バスクライト（とろびの頭の少し上。コードを上まで伸ばす）、スポット3灯、吊るす鉢
     lamp = fit(cut['lamp-on'], w=195); top = foot - bd.height - 95 - lamp.height; LX = SX
     cxs = np.where((np.asarray(lamp.getchannel('A'))[:6] > 100).any(0))[0]
