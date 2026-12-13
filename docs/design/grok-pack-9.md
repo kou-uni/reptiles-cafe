@@ -1,330 +1,334 @@
-# Grok パック9 — 舞台を全部パーツに分ける
+# Grok パック9 — 決まったフレームから、全部を描き分ける
 
-2026-12-13 本人（2回目の昼の絵を切り貼りした、仮のはめ込みを見て）：「もう少しシェルターを工夫（もう少し大きく？）あと、レオパをもう少し左に配置」「クレスはもう少し下に配置するために、木は下の方か？」「フトアゴがライトにかかっているからライトを上のほうにしたい」「パーツ分けて、部屋、部屋の外の風景、バスクライト、およびステージ、シェルター、レオパが宿る木、スポットライト、観葉植物、全て分けよう。」
+> 「パーツ分けて、部屋、部屋の外の風景、バスクライト、およびステージ、シェルター、レオパが宿る木、スポットライト、観葉植物、全て分けよう。」
+> 「今にこだわりすぎ。ゼロクリで考えてよ。僕の好みの背景を２、３。なお、絵のトーンを合わせることは必須」
+> 「フレームのはじめはこれで良い」
 
-**使い方。** どれも **新しいチャット** で1つずつ作る。続けて作るのは3組だけ：R2 は R1 の絵から、O2 は O1 の絵から、B2 は B1 の絵から（同じチャットで「編集」）。動画 O3・O4 は、O1・O2 が決まってから。
-プロンプトはどれも全文が1つの枠に入っている。枠ごとコピーして貼るだけで足りる（後ろに付け足すものは無い）。添える絵は、プロンプトのすぐ上の直リンクから開いて保存する。
-できたら、気に入った1枚（1本）ごとに Grok の共有リンクを送る。抜く・並べる・大きさを決めるのは、こちらでやる。
+<img src="../../art/grok/pack9/frame-2.jpg" width="240" alt="土台のフレーム">
 
-| 記号 | パーツ | 元にする絵 |
+**土台は、このフレーム1枚。** 本人が良いとした空の部屋（[元の絵](../../art/grok/pack9/frame-1.jpg)）に、こちらで2か所だけ手を入れた。棚の下2段の奥を、上の段と同じ濃い木にした（かすれ・おぼろは白いので、後ろを暗くする）。窓の上の壁を、濃い壁の色にした（ヘッダーの下に隠れる）。マゼンタは窓ガラスだけ。
+
+**トーンは、このフレームでそろえる。** どの絵も、このフレームを添えて「編集」で描く。景色は窓にはめた姿で描き、パーツは部屋をマゼンタで塗りつぶしてから描く。線・色・影・角度が、部屋と同じになる。
+
+**使い方。** どれも新しいチャットで1つずつ作る。同じチャットで続けるのは、O2・O3（選んだ景色の絵から）、B2（B1 から）、S2（S1 から）だけ。
+
+**順番。** ① 窓の外を3つ描き、部屋にはめた姿で比べて1つ選ぶ → ② 選んだ景色を仕上げる → ③ 光・3匹の場所・植物（どの順でもよい）。
+
+| 記号 | 何を描くか | 添える絵 |
 |---|---|---|
-| R1・R2 | 部屋（昼・夜）。物も植物も無い、空の部屋 | 2回目の昼の絵 → R1 |
-| O1〜O4 | 窓の外（昼・夜・昼の動画・夜の動画） | 2回目の昼の絵（絵柄だけ） → O1 → O2 |
-| S1 | スポットライト（天井のレール） | 2回目の昼の絵（絵柄だけ） |
-| B1・B2 | バスクライト（点いている・消えている） | 2回目の昼の絵（絵柄だけ） → B1 |
-| T1 | とろびのステージ（石） | 2回目の昼の絵（石をそのまま抜き出す） |
-| H1 | かすれのシェルター | 2回目の昼の絵（絵柄だけ） |
-| W1 | おぼろの木 | 2回目の昼の絵（絵柄だけ） |
-| P1〜P3 | 観葉植物（垂れるポトス・大きいモンステラ・棚に置く小さい鉢4つ） | 2回目の昼の絵（絵柄だけ） |
+| O-A・O-B・O-C | 窓の外の3案（部屋にはめた姿） | フレーム |
+| O2・O3 | 選んだ景色だけ（昼）・夜 | 選んだ案の絵 |
+| R2 | 部屋・夜 | フレーム |
+| B1・B2 | バスクライト（点いている・消えている） | フレーム → B1 の絵 |
+| S1・S2 | スポットライト1灯（点いている・消えている） | フレーム → S1 の絵 |
+| T1 | とろびのステージ | フレーム |
+| H1 | かすれのシェルター | フレーム |
+| W1 | おぼろの木 | フレーム |
+| P1・P2・P3 | 観葉植物（日なたの鉢・日かげの鉢・吊るす鉢） | フレーム |
 
-## 全部分ける理由
+## 3匹の場所をこう決めた
 
-- **置き場所と大きさが、アプリの数字になる。** 今回の4つ（シェルターを大きく・かすれを左へ・おぼろを下へ・ライトを上へ）は、描き直さずに数字で動く
-- **1つずつ描き直せる。** 気に入らないパーツだけ、そのチャットでやり直せばよい
-- **夜の絵は、部屋と窓の外だけ。** パーツは昼の1枚を、アプリが暗くする。バスクライトだけ、点いた形と消えた形の2枚
-- **床の影は、アプリが描く**（平たい楕円）。だから、パーツには影を描かせない
+- **とろび（火）は、窓の前のステージの上。** 赤茶の体は、明るい窓の前でいちばん映える。真上にバスクライト。ランプの傘はテラコッタで、とろびのカードの色
+- **かすれ（墨）は、シェルターの入口の前。** 白と黒の体は、入口の暗がりを背にすると浮かぶ。シェルターは大きくし、入口を広くした。釉薬は墨にすみれを混ぜた色で、かすれのカードの色
+- **おぼろ（朧）は、木の横枝の上。** 白い体の後ろに、棚の濃い木が来る。枝は木の真ん中より少し上。鉢は青緑で、おぼろのカードの色
+- **植物は、日なたから日かげへ。** 窓の側（とろび）は乾いた土地の鉢、棚の側（おぼろ）は森の鉢。吊るす鉢で、画面の上の縁を飾る
+- **光の形はアプリが描く。** バスクライトとスポットライトは器具だけ描き、光の当たる形・床の影はアプリで重ねる（固い形で、ぼかさない）
 
-**抜き色はマゼンタ（#FF00FF）。** パーツの背景と、部屋の窓ガラスをマゼンタ一色で塗ってもらい、こちらで抜く。緑は葉と混ざるので使わない。パーツそのものには、マゼンタやピンクを使わせない。抜けるかどうかは、まだ試していない。
+## 1. 窓の外 — 3つ描いて、部屋にはめた姿で比べる
 
-## パーツの形をこう決めた
+- **A 雲の上。** 「高層ビルのもっと上」を、そのまま雲の上まで。雲の海に浮かぶカフェ。昼は青空と雲の海、夜は月と星
+- **B 湾岸の街。** 都会の高い階から、海と橋と街を見下ろす。夜は街と船の灯りが水に映り、「あかりの灯るカフェ」に合う
+- **C 火・墨・朧の山。** 3匹の属性の国。遠くに火の山、重なる墨色の峰、峰のあいだに朧の霧。夜は朧月
 
-- **バスクライトは、天井から吊るす形。** 傘の高さはコードの長さで決まるので、とろびの頭の上のどこにでも置ける。コードの上の方はアプリが伸ばす
-- **シェルターは、墨色の陶器のドーム。** 白いかすれが前に立つと映える（白い子には暗い背景。[art-direction.md](art-direction.md)）。石のステージと見分けがつくよう、丸く、なめらかにした。入口は大きく、上に苔とシダ
-- **おぼろの木は、カウンターから立つ流木。** 枝の高さを数字で下げられる。根元はシェルターの後ろに隠れる。おぼろ（クレス）の止まり木として描く
-- **観葉植物は3つに分ける。** 目立つ2つ（垂れるポトス・大きいモンステラ）は1鉢ずつ、棚に並べる小さい鉢は4つを1枚に。棚には、向きと大きさを変えて何度も置く
+### O-A　雲の上
 
----
+1. 新しいチャットを開き、下のフレームを添える
+2. プロンプトを貼って送る
+3. 見るところ：窓ガラスの中だけが景色になっている／窓枠・棚・カウンターが元のまま／雲の線と影が部屋と同じ描き方（ぼかし・光の輪が無い）／建物・人・動物・文字が無い／マゼンタが残っていない
 
-## R1　部屋・昼（2回目の絵から、物を全部どける）
-
-1. 下の絵（2回目の昼の絵）を保存する
-2. Grok で **新しいチャット** を開き、保存した絵を添える。比率は **9:16**
-3. 下の枠をコピーして貼り、送る
-4. 見るところ：植物・鉢・ランプ・石・シェルター・枝・天井のレールが無い／棚は空のまま残っている／窓ガラスの部分が全部マゼンタ一色／窓枠・カウンター・棚の位置が元の絵と同じ（交互に見比べる）
-5. 窓がマゼンタにならなかった絵が気に入ったときは、その絵を開いて **「編集」** し、2つめの枠を送る
-6. 選んだ1枚の共有リンクを送る。R2 はこの絵から作る
-
-添える絵 → [day-try2.jpg（2回目の昼の絵）](https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack7/day-try2.jpg)
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/frame-2.jpg
 
 ```
-Edit this image. Keep the drawing style, the camera and the room exactly the same: the ceiling, the walls, the big window with its black frames and mullions, the wooden counter with its slatted front, and the dark walnut shelf wall on the right with all of its shelves. Make the room completely EMPTY by removing all of these things, as if they were never there:
-1) every plant, every leaf, every vine and every pot – on the shelves, on the counter, on the floor and beside the window;
-2) the black lamp, the slate stone, the cork hide and the wooden branch;
-3) the black light rail, its cables and its three spotlights.
-The shelves stay, empty and clean. Where things are removed, continue the wall, the shelves and the counter naturally.
-Fill all of the window glass – everything seen through the window: the sky, the clouds, the towers and the trees – with one flat, solid, pure magenta color (#FF00FF), with no texture, no shading and no reflections. Keep the black window frames and mullions.
-No characters, no animals, no people, no text.
+Edit this picture. Keep the room exactly as it is: the dark wall, the big window with its black frames and mullions, the dark walnut shelf on the right with all of its compartments, the light wooden counter and its slatted front. Keep the camera, the drawing style and every line of the room unchanged.
+
+Replace only the flat magenta inside the window glass with the view outside. The cafe floats high above a sea of clouds. Through the glass we see a clear, bright blue sky in the upper part. Below it, a wide, calm sea of white clouds stretches to a straight, level horizon about two thirds of the way down the glass. The clouds are big rounded shapes, drawn the same way as the room: clean outlines in a darker shade of each cloud's own color, flat white fills with one hard-edged shadow tone of soft blue-grey. A few small clouds float in the sky. The sun is out of view, high on the left, so the cloud tops are lit from the left.
+
+The view is far away, so draw it a little lighter and simpler than the room. No glow, no bloom, no lens flare, no sun rays, no blur, no soft gradients. No buildings, no people, no animals, no birds, no text. Leave no magenta anywhere in the picture.
 ```
 
-2つめの枠（窓だけマゼンタにする。5 のときだけ使う）：
+### O-B　湾岸の街
+
+1. 新しいチャットを開き、下のフレームを添える
+2. プロンプトを貼って送る
+3. 見るところ：窓ガラスの中だけが景色になっている／窓枠・棚・カウンターが元のまま／橋と街が平らな色の段で描かれている（細かすぎる窓・もや・ぼかしが無い）／人・文字・看板が無い／マゼンタが残っていない
+
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/frame-2.jpg
 
 ```
-Edit this image. Keep everything exactly the same. Change only this: fill all of the window glass – everything seen through the window: the sky, the clouds and the towers – with one flat, solid, pure magenta color (#FF00FF), with no texture, no shading and no reflections. Keep the black window frames and mullions. No characters, no animals, no people, no text.
+Edit this picture. Keep the room exactly as it is: the dark wall, the big window with its black frames and mullions, the dark walnut shelf on the right with all of its compartments, the light wooden counter and its slatted front. Keep the camera, the drawing style and every line of the room unchanged.
+
+Replace only the flat magenta inside the window glass with the view outside. The cafe is on a high floor of a tower by the sea. Through the glass we look out and down over a calm blue bay. In the distance, a long white suspension bridge crosses the water from left to right. Beyond it, a low skyline of modern city buildings in pale warm greys and soft whites sits on a straight, level horizon at about the middle of the glass, under a clear blue sky with a few flat clouds. Near the bottom of the glass we see the rooftops of nearby lower buildings and a strip of waterfront with one small boat. Draw it the same way as the room: clean outlines in a darker shade of each shape's own color, flat fills with one hard-edged shadow tone, windows as small flat rectangles, no tiny noisy details. Far things are paler, in flat steps. The sun is high on the left.
+
+The view is far away, so draw it a little lighter and simpler than the room. No glow, no bloom, no lens flare, no blur, no soft gradients, no haze. No people, no animals, no text, no logos, no signs. Leave no magenta anywhere in the picture.
 ```
 
----
+### O-C　火・墨・朧の山
 
-## R2　部屋・夜（R1 の絵を夜にする）
+1. 新しいチャットを開き、下のフレームを添える
+2. プロンプトを貼って送る
+3. 見るところ：窓ガラスの中だけが景色になっている／窓枠・棚・カウンターが元のまま／峰が1枚ずつ平らな色で、遠いほど淡い／火口の溶岩が平らな形（光っていない）／霧が固い縁の帯／マゼンタが残っていない
 
-1. R1 と **同じチャットで続ける**。R1 で選んだ絵を開いて **「編集」**
-2. 下の枠をコピーして貼り、送る
-3. 見るところ：窓ガラスがマゼンタのまま／窓枠・カウンター・棚の位置が R1 と同じ（交互に見比べる）／何も増えていない／光が固い形（ぼかし・光の輪が無い）
-4. 選んだ1枚の共有リンクを送る
-
-添える絵 → R1 で選んだ絵（Grok の中にある。まだリポジトリに無い）
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/frame-2.jpg
 
 ```
-Edit this image. Keep the camera, the layout, every outline and every position exactly the same. The magenta window glass does not change at all: it stays flat, solid, pure bright magenta (#FF00FF). The room stays empty: add nothing. Change only the time of day to a calm night inside the room:
-1) the room is dim: the ceiling, the walls, the counter and the shelf wall become darker and cooler, with a thin cool-blue rim of moonlight on the edges that face the window;
-2) a warm amber LED strip under each walnut shelf lights the shelf below it as one flat, hard-edged amber band;
-3) cool blue moonlight from the window falls on the counter as large hard-edged, window-shaped patches.
-No lamps, no lights hanging from the ceiling, no plants. No characters, no animals, no people, no text. Same drawing style: outlines in a darker shade of each shape's own color, flat cel shading with one hard-edged shadow tone, light as flat hard-edged shapes, NO soft gradients, NO glow, NO bokeh.
+Edit this picture. Keep the room exactly as it is: the dark wall, the big window with its black frames and mullions, the dark walnut shelf on the right with all of its compartments, the light wooden counter and its slatted front. Keep the camera, the drawing style and every line of the room unchanged.
+
+Replace only the flat magenta inside the window glass with the view outside. The cafe sits high on a mountainside. Through the glass we see layers of mountain ridges going back into the distance, each ridge one flat color and paler the farther it is: near ridges in deep blue-green, middle ridges in muted ink blue-grey, far ridges in pale grey-blue. Far away on the left stands one tall volcano with a flat-topped peak; a thin, calm terracotta-orange lava shape sits in its crater, flat and not glowing. Long bands of white mist lie level between the ridges, drawn as flat shapes with crisp edges. Above, a clear pale-blue sky; the horizon is at about the middle of the glass. Draw it the same way as the room: clean outlines in a darker shade of each shape's own color, flat fills with one hard-edged shadow tone.
+
+The view is far away, so draw it a little lighter and simpler than the room. No glow, no bloom, no blur, no soft gradients, no sun rays. No buildings, no people, no animals, no text. Leave no magenta anywhere in the picture.
 ```
 
----
+## 2. 選んだ景色を仕上げる
 
-## O1　窓の外・昼
+### O2　景色だけにする（選んだ案の絵から）
 
-1. Grok で **新しいチャット** を開き、下の絵を添える（絵柄と街の感じを揃えるためだけ）。比率は **9:16**
-2. 下の枠をコピーして貼り、送る
-3. 見るところ：窓枠・部屋が無い／下半分にマンションの上の方、上半分が空／木と地面が無い／線と塗りが部屋と同じ型
-4. 選んだ1枚の共有リンクを送る。O2 はこの絵から作る
+1. 選んだ案と **同じチャットで続ける**。選んだ絵を開いて **「編集」**
+2. プロンプトを貼って送る
+3. 見るところ：壁・窓枠・棚・カウンターが消え、景色が絵の端から端までつながっている／地平線の高さと景色の中身が、選んだ絵と同じ／マゼンタが無い
 
-添える絵 → [day-try2.jpg（2回目の昼の絵）](https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack7/day-try2.jpg)
-
-```
-Background art for a mobile game, vertical 9:16, in exactly the drawing style of the attached image. Draw ONLY the city view outside its window: NO window, NO window frame, NO room, NO plants. Use the attached image only for the drawing style and for the kind of city.
-The view from a very high floor, about the 40th floor, looking straight across a modern city on a bright sunny day. In the lower half of the picture: the UPPER floors and rooftops of several high-rise apartment towers, with clean glass and white balconies. The nearest tower stands on the right and is a little bigger; the others get smaller and paler toward the horizon. In the upper half: lots of open clear blue sky with a few soft white clouds. No trees and no ground. Keep the towers simple, with few window lines. A generic city: no famous landmarks, no signs.
-STYLE: original hand-drawn Japanese mobile-game background art, crisp cel shading. Every shape has a clean outline drawn in a darker shade of its own color – never black. Flat colors with exactly one hard-edged shadow tone per area. NO watercolor, NO airbrush, NO soft gradients, NO glow, NO bokeh, NO glossy 3D render. No characters, no people, no birds, no text, no letters, no logo, no watermark, no border.
-```
-
----
-
-## O2　窓の外・夜（O1 の絵を夜にする）
-
-1. O1 と **同じチャットで続ける**。O1 で選んだ絵を開いて **「編集」**
-2. 下の枠をコピーして貼り、送る
-3. 見るところ：マンションの形と位置が O1 と同じ／窓の灯りが小さく、平らな色
-4. 選んだ1枚の共有リンクを送る。O4 はこの絵から作る
-
-添える絵 → O1 で選んだ絵（Grok の中にある。まだリポジトリに無い）
+添える絵 → O-A〜O-C で選んだ絵（Grok の中にある。まだリポジトリに無い）
 
 ```
-Edit this image. Keep the camera, the towers, their shapes and their positions exactly the same. Change only the time to a calm night: a deep navy night sky with a thin crescent moon and a few small stars; the towers become dark blue silhouettes with many small flat lit windows in warm yellow and a few in cool white, and a small red aviation light on top of each tall tower. No characters, no people, no text. Same drawing style: outlines in a darker shade of each shape's own color, flat cel shading, hard-edged shapes, NO soft gradients, NO glow, NO bokeh.
+Edit this picture. Remove the whole room: the wall, the window frames and mullions, the walnut shelf and the wooden counter. Continue the view outside so that it fills the entire picture from edge to edge, as if we were standing at the same spot with no window at all. Keep the view itself the same: the same scenery, the same horizon height, the same colors and the same drawing style (clean outlines in a darker shade of each shape's own color, flat fills with one hard-edged shadow tone). Where the room was, continue the scenery naturally: more sky at the top, more of the same scenery at the bottom and on the right. No window frame, no room, no glass reflections, no people, no animals, no text, no glow, no blur.
 ```
 
----
+### O3　夜にする（O2 の絵から）
 
-## O3　窓の外・昼の動画（O1 が決まってから）
+1. O2 と **同じチャットで続ける**。O2 で選んだ絵を開いて **「編集」**
+2. 選んだ案のプロンプト（O3-A・O3-B・O3-C のどれか1つ）を貼って送る
+3. 見るところ：景色の形と地平線が O2 と同じ／月・灯りが固い縁の平らな形（光の輪・ぼかしが無い）／空が平らな色の2〜3段
 
-部屋は止め絵のまま、窓の外だけを動かす。
+添える絵 → O2 で選んだ絵（Grok の中にある。まだリポジトリに無い）
 
-1. O1 で選んだ絵を開き、**「動画にする」**。長さ **6秒**
-2. 下の枠をコピーして貼り、送る
-3. カメラと建物が動かず、何も現れない1本を選ぶ。最初と最後のコマが同じに見えること
-4. 共有リンクを送る
-
-添える絵 → O1 で選んだ絵
+O3-A（雲の上を選んだとき）
 
 ```
-Very subtle ambient loop of this sky view: soft white clouds drift slowly from left to right behind the towers. The towers do not move. Camera locked. No characters, no birds, no airplanes. Seamless loop. Keep the flat cel shading.
+Edit this picture. Make it night and keep everything else the same: the same scenery, the same horizon, the same shapes and the same drawing style. The sky becomes a deep, dark ink blue, a little darker toward the top in two or three flat steps, with no gradient. A large full moon in pale cream sits high on the left, drawn as a flat disc with a crisp edge and no halo. Sparse small stars as tiny flat dots and a few small four-pointed sparkles. The sea of clouds turns dark blue-grey, and the cloud tops facing the moon get crisp, pale moonlit edges drawn as hard-edged shapes. No glow, no bloom, no blur, no light rays, no people, no animals, no text.
 ```
 
----
-
-## O4　窓の外・夜の動画（O2 が決まってから）
-
-1. O2 で選んだ絵を開き、**「動画にする」**。長さ **6秒**
-2. 下の枠をコピーして貼り、送る
-3. カメラと建物が動かず、何も現れない1本を選ぶ。最初と最後のコマが同じに見えること
-4. 共有リンクを送る
-
-添える絵 → O2 で選んだ絵
+O3-B（湾岸の街を選んだとき）
 
 ```
-Very subtle ambient loop of this night view: a few of the small lit windows in the towers switch on and off slowly, the red aviation lights on top of the towers blink slowly, one tiny airplane light crosses the sky far away. The towers do not move. Camera locked. Seamless loop. Keep the flat cel shading.
+Edit this picture. Make it night and keep everything else the same: the same scenery, the same horizon, the same buildings and bridge, and the same drawing style. The sky becomes a deep, dark ink blue, a little darker toward the top in two or three flat steps, with no gradient, and a thin crescent moon high on the left as a flat pale-cream shape. Many of the city's windows light up as small flat rectangles of warm amber and cream, but not all of them. A row of small warm lights runs along the bridge's cables and deck as tiny flat dots. The water turns dark blue, and the lights reflect on it as short, crisp, horizontal strokes of amber. No halos around lights, no glow, no bloom, no blur, no people, no animals, no text.
 ```
 
----
-
-## S1　スポットライト（天井のレール）
-
-1. Grok で **新しいチャット** を開き、下の絵を添える（絵柄を揃えるためだけ）。比率は **16:9**
-2. 下の枠をコピーして貼り、送る
-3. 見るところ：背景がマゼンタ一色／レールが絵の横の真ん中3分の1ほど／ライトが3つで、消えている／光の筋が無い
-4. 選んだ1枚の共有リンクを送る
-
-添える絵 → [day-try2.jpg（2回目の昼の絵）](https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack7/day-try2.jpg)
+O3-C（火・墨・朧の山を選んだとき）
 
 ```
-A single game sprite on a flat, solid, pure magenta background (#FF00FF), with no texture, no shadow and no floor. Horizontal 16:9. A slim matte-black ceiling light rail seen straight from the front, running horizontally across the middle of the picture, hanging from two thin black cables that go straight up to the top edge. The rail is small: it spans only the middle third of the picture's width. Three small modern black spotlights hang from the rail, evenly spaced and switched off: the left one points straight down, the middle one points down and to the right, the right one points to the right. Same drawing style as the attached image: clean outlines in a darker shade of each shape's own color, flat cel shading with one hard-edged shadow tone and one small hard highlight. Nothing else in the picture: no ceiling, no wall, no light beams, no text.
+Edit this picture. Make it night and keep everything else the same: the same scenery, the same ridges, the same volcano, the same horizon and the same drawing style. The sky becomes a deep ink blue with a hint of violet, a little darker toward the top in two or three flat steps, with no gradient. A large full moon in pale cream sits high on the left behind thin mist: the moon is a flat disc with a crisp edge, and two or three flat, hard-edged bands of pale grey-blue mist cross in front of it — a hazy moon made of flat shapes, not a blur. The ridges turn into dark ink-blue silhouettes, nearer ones darker, with crisp pale moonlit edges along their tops. The lava in the volcano's crater stays a flat terracotta-orange shape, a little brighter than by day, with no glow around it. The mist bands between the ridges turn pale blue-grey. No glow, no bloom, no blur, no light rays, no people, no animals, no text.
 ```
 
-光の向きは、ライトの位置から見た3匹の場所に合わせた（左＝石、真ん中＝シェルター、右＝木）。見出しのすぐ下に置き、夜は光の筋をアプリが描く。
+窓の外を動かす動画は、景色と夜が決まってから次のパックで足す。
 
----
+## 3. 部屋・夜
 
-## B1　バスクライト・点いている
+### R2　部屋・夜
 
-1. Grok で **新しいチャット** を開き、下の絵を添える（絵柄を揃えるためだけ）。比率は **9:16**
-2. 下の枠をコピーして貼り、送る
-3. 見るところ：背景がマゼンタ一色／黒い傘が1つ、まっすぐ吊るされている／コードが絵の上の端まで届いている／電球が平らな明るい色（ぼかし・光の輪・光の筋が無い）
-4. 選んだ1枚の共有リンクを送る。B2 はこの絵から作る
+1. 新しいチャットを開き、下のフレームを添える
+2. プロンプトを貼って送る
+3. 見るところ：窓ガラスがマゼンタのまま／窓枠・棚・カウンターの位置がフレームと同じ（交互に見比べる）／棚の各段に琥珀色の帯が1本ずつ、固い縁で／物・植物・ランプが増えていない
 
-添える絵 → [day-try2.jpg（2回目の昼の絵）](https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack7/day-try2.jpg)
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/frame-2.jpg
 
 ```
-A single game prop sprite on a flat, solid, pure magenta background (#FF00FF) that fills the whole picture, with no texture, no gradient, no floor and no shadow. Vertical 9:16.
-A modern reptile basking lamp that hangs from the ceiling, for a stylish plant-filled cafe: a wide matte-black metal dome shade with a short black socket on top, hanging on one thin straight black cable. The cable goes straight up and is cut off by the top edge of the picture; the dome hangs in the lower half of the picture, upright and perfectly still. Seen from the front and slightly from below, so the inside of the dome and the bulb are just visible. The lamp is ON: the bulb is bright warm yellow-white, drawn as one flat hard-edged shape, and the inside of the dome is lit warm orange.
-Same drawing style as the attached picture: clean outlines in a darker shade of each shape's own color, flat cel shading with one hard-edged shadow tone and one small hard highlight. NO glow, NO light beam, NO halo, NO lens flare. Nothing else in the picture: no ceiling, no wall, no table, no animals, no text. No magenta or pink anywhere on the lamp.
+Edit this picture. Make it night inside this room and keep everything else exactly the same: the camera, the drawing style, the wall, the big window with its black frames and mullions, the walnut shelf with all of its compartments, the light wooden counter and its slatted front. Keep the window glass flat solid magenta, exactly as it is, and draw nothing in it.
+
+Night lighting: the wall, the shelf and the counter become darker and slightly cooler. Along the window frame, and on the edges of the counter and the shelf that face the window, add a thin, crisp rim of cool pale-blue moonlight. Under each shelf board, a warm amber LED strip lights the compartment below it as one flat, hard-edged band of amber across the back panel; the rest of each compartment stays dark. The counter top stays evenly dim: one flat color with one hard-edged shadow. No glow, no bloom, no blur, no light rays. No objects, no plants, no lamps, no animals, no text.
 ```
 
----
+## 4. 光
 
-## B2　バスクライト・消えている（B1 の絵から）
+### B1　バスクライト・点いている
+
+1. 新しいチャットを開き、下のフレームを添える
+2. プロンプトを貼って送る
+3. 見るところ：背景がマゼンタ一色（部屋が残っていない）／黒いコードが絵の上の端まで続いている／傘がテラコッタで、縁の内側に電球の面が見える／光の筋・光の輪が無い
+
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/frame-2.jpg
+
+```
+Edit this picture. Replace the whole room — the wall, the window, the shelf and the counter — with one flat, solid magenta background (#FF00FF), edge to edge. Keep the drawing style of the room: clean outlines in a darker shade of each shape's own color, flat fills with one hard-edged shadow tone.
+
+On that magenta background, draw only one pendant lamp that is also a reptile basking lamp, hanging in the upper middle of the picture. A long, thin black fabric cord comes straight down from the top edge of the picture to a small black ceramic socket cap, which holds a wide dome shade of glossy terracotta-orange enamel (#B5523B), smooth and round like a bowl turned upside down, about one third as wide as the picture. We see it from slightly below, so a sliver of the inside of the shade shows at its rim, and the round face of the bulb shows just inside the rim. The lamp is ON: the bulb face is a flat warm yellow-white shape, and the inside of the shade is a flat bright amber. The outside of the shade has one hard-edged highlight on the left and one hard-edged shadow on the right.
+
+Nothing else in the picture: no light beam, no light pool, no glow, no halo, no rays, no ceiling, no hook, no animals, no text. No magenta or pink anywhere on the lamp or the cord.
+```
+
+### B2　バスクライト・消えている（B1 の絵から）
 
 1. B1 と **同じチャットで続ける**。B1 で選んだ絵を開いて **「編集」**
-2. 下の枠をコピーして貼り、送る
-3. 見るところ：形・大きさ・位置が B1 と同じ（交互に見比べる）／電球が灰色で、傘の中が暗い
-4. 選んだ1枚の共有リンクを送る
+2. プロンプトを貼って送る
+3. 見るところ：ランプの形・大きさ・位置が B1 と同じ（交互に見比べる）／電球の面が灰色がかったクリーム色／背景がマゼンタのまま
 
 添える絵 → B1 で選んだ絵（Grok の中にある。まだリポジトリに無い）
 
 ```
-Edit this image. Keep the lamp's shape, size, position, outline and the flat magenta background (#FF00FF) exactly the same. Change only this: the lamp is switched OFF – the bulb is pale grey and unlit, and the inside of the dome is dark grey. NO glow, NO light beam. Nothing else changes.
+Edit this picture. Turn the lamp OFF and keep everything else exactly the same: the same lamp, the same cord, the same size and position, and the same flat magenta background. The bulb face becomes a flat pale grey-cream, and the inside of the shade becomes a flat dark terracotta shadow. No glow anywhere. No other changes.
 ```
 
-夜は B2 に替える。本物のフトアゴは夜は消灯して寝るため（[grok-pack-6.md](grok-pack-6.md) の動きの約束と揃える）。
+### S1　スポットライト・点いている
 
----
+1. 新しいチャットを開き、下のフレームを添える
+2. プロンプトを貼って送る
+3. 見るところ：背景がマゼンタ一色／器具が1灯だけで、真下を向いている／下の口が白い楕円で、光の筋が無い
 
-## T1　とろびのステージ（石）
-
-1. Grok で **新しいチャット** を開き、下の絵を添える。比率は **16:9**
-2. 下の枠をコピーして貼り、送る
-3. 見るところ：背景がマゼンタ一色／2回目の絵の石と同じ形と色／上の平らな面が見えている／影が無い
-4. 選んだ1枚の共有リンクを送る
-
-添える絵 → [day-try2.jpg（2回目の昼の絵）](https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack7/day-try2.jpg)
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/frame-2.jpg
 
 ```
-A single game prop sprite on a flat, solid, pure magenta background (#FF00FF) that fills the whole picture, with no texture, no gradient, no floor and no cast shadow. Horizontal 16:9.
-Draw ONLY the flat slate stone from the attached picture – the wide dark stone slab lying on the counter under the black lamp, on the left – alone, with the same shape, the same colors and the same drawing style. It is a wide, thick, flat slab of dark grey slate, roughly oval, with natural chipped edges and thin layer lines on its side. Seen from the front and slightly from above, at the same angle as in the attached picture, so the flat top surface shows as a wide oval. Nothing on top of it. The whole stone is inside the picture with magenta space all around it.
-Clean outlines in a darker shade of each shape's own color, flat cel shading with one hard-edged shadow tone. NO soft gradients, NO glow. Nothing else in the picture: no counter, no lamp, no plants, no animals, no text. No magenta or pink anywhere on the stone.
+Edit this picture. Replace the whole room — the wall, the window, the shelf and the counter — with one flat, solid magenta background (#FF00FF), edge to edge. Keep the drawing style of the room: clean outlines in a darker shade of each shape's own color, flat fills with one hard-edged shadow tone.
+
+On that magenta background, draw only one small ceiling track spotlight, large and centered in the picture: a short black adapter block at the top, a short black stem with a round pivot joint, and a black cylindrical spotlight head pointing straight down, with a thin brass ring around its open bottom end. We see it from the front and slightly from below, so the bottom opening shows as a thin flat ellipse. The light is ON: that ellipse is a flat warm white. One hard-edged highlight runs down the left side of the cylinder.
+
+Nothing else in the picture: no rail, no ceiling, no light beam, no light cone, no glow, no halo, no animals, no text. No magenta or pink anywhere on the spotlight.
 ```
 
----
+### S2　スポットライト・消えている（S1 の絵から）
 
-## H1　かすれのシェルター
+1. S1 と **同じチャットで続ける**。S1 で選んだ絵を開いて **「編集」**
+2. プロンプトを貼って送る
+3. 見るところ：器具の形・大きさ・位置が S1 と同じ／下の口が暗い灰色／背景がマゼンタのまま
 
-1. Grok で **新しいチャット** を開き、下の絵を添える（絵柄と角度を揃えるためだけ）。比率は **16:9**
-2. 下の枠をコピーして貼り、送る
-3. 見るところ：背景がマゼンタ一色／黒に近い墨色の、丸い陶器のドーム／入口が大きく、中が暗い／上に苔と小さいシダ／影が無い
-4. 選んだ1枚の共有リンクを送る
-
-添える絵 → [day-try2.jpg（2回目の昼の絵）](https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack7/day-try2.jpg)
+添える絵 → S1 で選んだ絵（Grok の中にある。まだリポジトリに無い）
 
 ```
-A single game prop sprite on a flat, solid, pure magenta background (#FF00FF) that fills the whole picture, with no texture, no gradient, no floor and no cast shadow. Horizontal 16:9.
-A modern handmade ceramic cave hide for a small gecko, for a stylish plant-filled cafe: a low rounded dome, about one and a half times as wide as it is tall, with a matte deep charcoal-grey glaze like sumi ink and a few subtle darker speckles. A big round entrance at the front, a little left of center, about half as tall as the dome; the inside of the entrance is very dark. A small cushion of fresh green moss and one tiny fern grow on top. Seen from the front and slightly from above, at the same angle as the counter in the attached picture. The whole hide is inside the picture with magenta space all around it.
-Same drawing style as the attached picture: clean outlines in a darker shade of each shape's own color, flat cel shading with one hard-edged shadow tone and one small hard highlight. NO soft gradients, NO glow. Nothing else in the picture: no counter, no stones, no animals, no text. No magenta or pink anywhere on the hide.
+Edit this picture. Turn the spotlight OFF and keep everything else exactly the same: the same spotlight, the same size and position, and the same flat magenta background. The ellipse at the bottom opening becomes a flat dark grey. No glow anywhere. No other changes.
 ```
 
----
+## 5. 3匹の場所
 
-## W1　おぼろの木
+### T1　とろびのステージ
 
-1. Grok で **新しいチャット** を開き、下の絵を添える（絵柄と角度を揃えるためだけ）。比率は **9:16**
-2. 下の枠をコピーして貼り、送る
-3. 見るところ：背景がマゼンタ一色／幹が右寄りに立ち、絵の下の端で切れている／真ん中あたりから太い枝が左へほぼ水平に伸び、上が平ら／鉢と影が無い
-4. 選んだ1枚の共有リンクを送る
+1. 新しいチャットを開き、下のフレームを添える
+2. プロンプトを貼って送る
+3. 見るところ：背景がマゼンタ一色／平たいスレートが3段、上の面が広く見える／下の端が平ら／地面の影・砂・植物が無い
 
-添える絵 → [day-try2.jpg（2回目の昼の絵）](https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack7/day-try2.jpg)
-
-```
-A single game prop sprite on a flat, solid, pure magenta background (#FF00FF) that fills the whole picture, with no texture, no gradient, no floor and no cast shadow. Vertical 9:16.
-A natural driftwood perch tree for a crested gecko, for a stylish plant-filled cafe: one sturdy, smooth, warm dark-brown driftwood trunk stands on the right side and rises from the bottom edge of the picture. At about the middle of the picture, one long thick branch leaves the trunk and goes to the left, almost horizontal, with a fairly flat top wide enough for a small gecko to sit on. A few short thin twigs, a little green moss on the branch, and one small pothos vine with a few heart-shaped leaves winding around the trunk. The trunk is cut off by the bottom edge of the picture; everything else is inside the picture with magenta space around it. Seen from the front, at the same angle as the attached picture.
-Same drawing style as the attached picture: clean outlines in a darker shade of each shape's own color, flat cel shading with one hard-edged shadow tone. NO soft gradients, NO glow. Nothing else in the picture: no pot, no counter, no animals, no text. No magenta or pink anywhere on the tree.
-```
-
----
-
-## P1　観葉植物・垂れるポトス
-
-1. Grok で **新しいチャット** を開き、下の絵を添える（絵柄を揃えるためだけ）。比率は **9:16**
-2. 下の枠をコピーして貼り、送る
-3. 見るところ：背景がマゼンタ一色／白い鉢が上にあり、つるが下3分の1まで垂れている／棚・壁・吊り具が無い
-4. 選んだ1枚の共有リンクを送る
-
-添える絵 → [day-try2.jpg（2回目の昼の絵）](https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack7/day-try2.jpg)
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/frame-2.jpg
 
 ```
-A single game prop sprite on a flat, solid, pure magenta background (#FF00FF) that fills the whole picture, with no texture, no gradient, no floor and no cast shadow. Vertical 9:16.
-A lush golden pothos houseplant in a small round white ceramic pot, seen from the front. The pot sits near the top of the picture, and many long trailing vines with heart-shaped green leaves, some with light yellow streaks, hang down from it, gently curving, some longer and some shorter, the longest reaching the lower third of the picture. Everything is inside the picture with magenta space around it.
-Same drawing style as the attached picture: clean outlines in a darker shade of each shape's own color, flat cel shading with one hard-edged shadow tone. NO soft gradients, NO glow. Nothing else in the picture: no shelf, no wall, no hook, no animals, no text. No magenta or pink anywhere on the plant or the pot.
+Edit this picture. Replace the whole room — the wall, the window, the shelf and the counter — with one flat, solid magenta background (#FF00FF), edge to edge. Keep the drawing style and the camera angle of the room: we look at things from the front and slightly from above, the same way we see the top of the counter. Clean outlines in a darker shade of each shape's own color, flat fills with one hard-edged shadow tone.
+
+On that magenta background, draw only a basking stage for a bearded dragon, standing in the lower middle of the picture: three wide, flat slabs of dark charcoal slate stacked on top of each other, each one a little smaller and set a little off to one side, like a low, wide step pyramid. The top slab is broad and flat, wide enough for a lizard to lie on, and its flat top surface is clearly visible. The slate has a few crisp layered edges and chips, a slightly lighter grey on the top surfaces where the light falls from the upper left, and one hard-edged shadow on the right side of each slab. The whole stage is about two thirds as wide as the picture, and its bottom is flat.
+
+Nothing else in the picture: no counter, no floor, no shadow on the ground, no sand, no plants, no lamp, no animals, no text. No magenta or pink anywhere on the stone.
 ```
 
----
+### H1　かすれのシェルター
 
-## P2　観葉植物・大きいモンステラ
+**背景だけ緑にする。** 釉薬のすみれ色がマゼンタに近いので、抜くときに混ざらないように。
 
-1. Grok で **新しいチャット** を開き、下の絵を添える（絵柄を揃えるためだけ）。比率は **9:16**
-2. 下の枠をコピーして貼り、送る
-3. 見るところ：背景がマゼンタ一色／大きな切れ込みの葉が広がっている／鉢が全部見えている／床と影が無い
-4. 選んだ1枚の共有リンクを送る
+1. 新しいチャットを開き、下のフレームを添える
+2. プロンプトを貼って送る
+3. 見るところ：背景が緑一色／入口が大きく、中が暗い／釉薬が墨とすみれの色（ピンクに寄っていない）／下の端が平ら
 
-添える絵 → [day-try2.jpg（2回目の昼の絵）](https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack7/day-try2.jpg)
-
-```
-A single game prop sprite on a flat, solid, pure magenta background (#FF00FF) that fills the whole picture, with no texture, no gradient, no floor and no cast shadow. Vertical 9:16.
-A large monstera deliciosa houseplant in a simple tall matte white ceramic pot, seen from the front and slightly from above. Big deep-green split leaves on long stems spread wide and high; the plant is about three times as tall as the pot. The whole plant and the whole pot are inside the picture with magenta space around them.
-Same drawing style as the attached picture: clean outlines in a darker shade of each shape's own color, flat cel shading with one hard-edged shadow tone and one small hard highlight on some leaves. NO soft gradients, NO glow. Nothing else in the picture: no floor, no wall, no other plants, no animals, no text. No magenta or pink anywhere on the plant or the pot.
-```
-
----
-
-## P3　観葉植物・棚に置く小さい鉢4つ
-
-1. Grok で **新しいチャット** を開き、下の絵を添える（絵柄を揃えるためだけ）。比率は **16:9**
-2. 下の枠をコピーして貼り、送る
-3. 見るところ：背景がマゼンタ一色／鉢が4つ、横に並び、互いに触れていない／棚と影が無い
-4. 選んだ1枚の共有リンクを送る
-
-添える絵 → [day-try2.jpg（2回目の昼の絵）](https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack7/day-try2.jpg)
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/frame-2.jpg
 
 ```
-Four separate small houseplants in a row, as game prop sprites on a flat, solid, pure magenta background (#FF00FF) that fills the whole picture, with no texture, no gradient, no floor and no cast shadow. Horizontal 16:9. The four plants are about the same size, evenly spaced, and do NOT touch or overlap each other, with magenta space between them and around them. From left to right:
-1) a bushy Boston fern in a terracotta pot;
-2) a round-leaved pilea in a small white pot;
-3) an upright snake plant in a charcoal-grey pot;
-4) a small trailing ivy in a sage-green pot, its vines hanging over the rim.
-All seen from the front and slightly from above, at the same angle as the shelves in the attached picture. Same drawing style as the attached picture: clean outlines in a darker shade of each shape's own color, flat cel shading with one hard-edged shadow tone. NO soft gradients, NO glow. Nothing else in the picture: no shelf, no table, no animals, no text. No magenta or pink anywhere on the plants or the pots.
+Edit this picture. Replace the whole room — the wall, the window, the shelf and the counter — with one flat, solid bright green background (#00FF00), edge to edge. Keep the drawing style and the camera angle of the room: we look at things from the front and slightly from above. Clean outlines in a darker shade of each shape's own color, flat fills with one hard-edged shadow tone.
+
+On that green background, draw only a hide for a leopard gecko, standing in the lower middle of the picture: a handmade ceramic dome, low and wide like a small round hut, with a gently flattened top. Its glaze is a deep indigo-violet, like sumi ink mixed with violet (#4A3F6B), slightly glossy, darker where it pools near the bottom, with a few pale speckles. A big arched doorway faces us, wide and tall — about half as wide as the dome — and the inside of the doorway is one deep, flat dark shadow. The dome is about two thirds as wide as the picture, and its bottom is flat. One hard-edged highlight on the upper left of the dome, one hard-edged shadow on the right.
+
+Nothing else in the picture: no ground, no shadow on the ground, no sand, no plants, no animals, no text. No green anywhere on the hide.
 ```
 
----
+### W1　おぼろの木
+
+1. 新しいチャットを開き、下のフレームを添える
+2. プロンプトを貼って送る
+3. 見るところ：背景がマゼンタ一色／横枝が左へほぼ水平に伸び、上が平ら／鉢が青緑／葉の固まりが右上にある
+
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/frame-2.jpg
+
+```
+Edit this picture. Replace the whole room — the wall, the window, the shelf and the counter — with one flat, solid magenta background (#FF00FF), edge to edge. Keep the drawing style and the camera angle of the room: we look at things from the front and slightly from above. Clean outlines in a darker shade of each shape's own color, flat fills with one hard-edged shadow tone.
+
+On that magenta background, draw only one small indoor tree in a pot, filling most of the picture's height. At the bottom, a round pot with a glossy deep teal glaze (#2F6F6A), about one fifth of the tree's height. From it rises a sculptural trunk with dark brown bark that curves gently. A little above the middle of the tree's height, one thick branch grows out sideways to the LEFT and runs almost level for a good distance, its top side fairly flat — a perch for a small gecko. Above it, a compact, rounded crown of glossy deep-green leaves sits toward the upper right, with a few leaves hanging down past the branch. The leaves are simple oval shapes, each with one hard-edged darker tone.
+
+Nothing else in the picture: no ground, no shadow on the ground, no saucer, no animals, no text. No magenta or pink anywhere on the tree or the pot.
+```
+
+## 6. 観葉植物
+
+### P1　日なたの鉢（窓の側・乾いた土地）
+
+1. 新しいチャットを開き、下のフレームを添える
+2. プロンプトを貼って送る
+3. 見るところ：背景がマゼンタ一色／鉢が3つ、横に並び、互いに触れていない／鉢の底がそろっている
+
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/frame-2.jpg
+
+```
+Edit this picture. Replace the whole room — the wall, the window, the shelf and the counter — with one flat, solid magenta background (#FF00FF), edge to edge. Keep the drawing style and the camera angle of the room: we look at things from the front and slightly from above. Clean outlines in a darker shade of each shape's own color, flat fills with one hard-edged shadow tone.
+
+On that magenta background, draw three potted plants for a sunny, dry corner, standing side by side in a row with clear magenta space between them, so that they do not touch or overlap:
+1) a tall columnar cactus with a few arms, in a plain terracotta pot;
+2) a snake plant with upright, sword-shaped leaves banded in dark and light green with yellow edges, in a smooth white ceramic pot;
+3) a low, wide aloe with thick spiky leaves, in a shallow grey concrete bowl.
+The bottoms of the three pots line up at the same height, and each pot is flat at the bottom.
+
+Nothing else in the picture: no shelf, no table, no ground, no shadow on the ground, no animals, no text. No magenta or pink anywhere on the plants or the pots.
+```
+
+### P2　日かげの鉢（棚の側・森）
+
+1. 新しいチャットを開き、下のフレームを添える
+2. プロンプトを貼って送る
+3. 見るところ：背景がマゼンタ一色／鉢が3つ、横に並び、互いに触れていない／ポトスのつるが鉢の前に垂れている／モンステラがいちばん大きい
+
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/frame-2.jpg
+
+```
+Edit this picture. Replace the whole room — the wall, the window, the shelf and the counter — with one flat, solid magenta background (#FF00FF), edge to edge. Keep the drawing style and the camera angle of the room: we look at things from the front and slightly from above. Clean outlines in a darker shade of each shape's own color, flat fills with one hard-edged shadow tone.
+
+On that magenta background, draw three potted plants for a shady, humid corner, standing side by side in a row with clear magenta space between them, so that they do not touch or overlap:
+1) a Boston fern with many arching, feathery fronds, in a round dark-green ceramic pot;
+2) a pothos in a small round cream pot, with long vines of heart-shaped leaves spilling over the front of the pot and hanging down below it;
+3) a monstera with four or five big, glossy, split leaves on long stems, in a tall dark charcoal pot — the biggest of the three.
+The bottoms of the three pots line up at the same height, and each pot is flat at the bottom; only the pothos vines hang lower than that line. The leaves are simple shapes, each with one hard-edged darker tone.
+
+Nothing else in the picture: no shelf, no table, no ground, no shadow on the ground, no animals, no text. No magenta or pink anywhere on the plants or the pots.
+```
+
+### P3　吊るす鉢（画面の上の縁）
+
+1. 新しいチャットを開き、下のフレームを添える
+2. プロンプトを貼って送る
+3. 見るところ：背景がマゼンタ一色／吊り紐が絵の上の端まで続いている／左の鉢のほうが低く、つるも長い／2つが触れていない
+
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/frame-2.jpg
+
+```
+Edit this picture. Replace the whole room — the wall, the window, the shelf and the counter — with one flat, solid magenta background (#FF00FF), edge to edge. Keep the drawing style and the camera angle of the room. Clean outlines in a darker shade of each shape's own color, flat fills with one hard-edged shadow tone.
+
+On that magenta background, draw two hanging planters side by side, with clear magenta space between them so that they do not touch. Each is a round, matte cream ceramic pot held by three thin black cords that meet at a small black ring, and from the ring one black cord goes straight up to the top edge of the picture. The left planter hangs lower than the right one. Out of each pot, trailing pothos vines with heart-shaped green leaves spill over the rim and hang down well below the pot; the left planter's vines are longer. The leaves are simple shapes, each with one hard-edged darker tone.
+
+Nothing else in the picture: no ceiling, no hook, no wall, no animals, no text. No magenta or pink anywhere on the planters or the plants.
+```
 
 ## 取り込み（こちらでやる）
 
-| 来るもの | 置き場 | やること |
+| 記号 | 入れる先（`Assets.xcassets/`） | すること |
 |---|---|---|
-| R1・R2 | `Assets.xcassets/stage-room-day`・`stage-room-night` | 窓ガラスのマゼンタを抜く（抜く道具を作る） |
-| O1・O2 | `stage-outside-day`・`stage-outside-night` | 部屋の奥に置く。傾けたときの動きを、部屋より小さくする |
-| O3・O4 | `Resources/Video/stage-outside-day.mp4`・`stage-outside-night.mp4` | 窓の外を動画にする（止め絵は動画の最初のコマ） |
-| S1 | `stage-downlights` | 見出しのすぐ下に置く。夜は光の筋をアプリが描く |
-| B1・B2 | `part-basklight-on`・`part-basklight-off` | コードを上へ伸ばす。夜は B2 |
-| T1・H1・W1 | `part-basking-stone`・`part-shelter`・`part-perch-tree` | 置き場所と大きさを数字で持つ。床の影をアプリが描く |
-| P1〜P3 | `part-plant-pothos`・`part-plant-monstera`・`part-plant-small-1`〜`4` | P3 は4つに切り分ける。棚と窓の横に並べる |
-| — | `CafeStage.swift` | 重ねる順：窓の外 → 部屋 → 植物 → 木・シェルター・石・バスクライト → 3匹 → スポットライト。寄りは 1.15倍。夜はパーツに色をかけて暗くする |
+| フレーム・R2 | `stage-room-day`・`stage-room-night` | 窓ガラスのマゼンタを抜く |
+| O2・O3 | `stage-outside-day`・`stage-outside-night` | 部屋の後ろに置き、地平線の高さを窓に合わせる |
+| B1・B2 | `part-lamp-on`・`part-lamp-off` | マゼンタを抜く。コードの長さと、光の当たる形はアプリで描く |
+| S1・S2 | `part-spot-on`・`part-spot-off` | ヘッダーのすぐ下に3つ並べ、それぞれの子へ向ける。レールと光の形はアプリで描く |
+| T1・H1・W1 | `part-stage`・`part-shelter`・`part-tree` | H1 だけ緑を抜く。床の影はアプリで描く |
+| P1〜P3 | `part-plant-dry-1`〜`3`・`part-plant-shade-1`〜`3`・`part-plant-hang-1`〜`2` | 1枚を鉢ごとに切り分ける |
 
-**はじめの置き場**（本人の4つの指摘を数字にしたもの。パーツが届いたら、はめ込みを見て直す）
-
-- かすれ：左へ約20pt
-- シェルター：2回目の絵の約1.3倍
-- おぼろ：止まり木の上を、縦42% から 46% へ（約40pt 下）
-- バスクライト：傘の下の縁を、とろびの頭の約35pt 上に
-
-パック8 の L1〜L7 は、このパックの R1・R2・O1〜O4・S1 に置き換えた（窓の外とスポットライトのプロンプトは、パック8 と同じ）。
+- **抜く道具は、[fill-frame.py](../../app/tools/fill-frame.py) のマゼンタの見分け方で作る。** 暗い影の中のマゼンタも拾えた（フレームの棚の奥で確かめた）
+- **置き場所と大きさは、パーツがそろってから、はめた絵を見て決める。** 前の指摘（シェルターを大きく、かすれを左へ、おぼろを低く、ランプを高く）は、そのとき数字にする
+- **景色が決まったら、[art-direction.md](art-direction.md) の「外は高層マンション」を書き換える**
 
 ## どう作ったか
 
-2回目の昼の絵から天井のライトを切り出して見出しの下へ置き、枝を縦42%へ下げ、3匹を重ねて、寄り 1.15倍の画面にした（`app/tools/stage-preview.py` と同じ式で、切り貼りの仮の絵）。それを本人が見て、4つの指摘と「全部分ける」が出た。パーツの形（吊るすライト・陶器のシェルター・立つ流木・植物を3つに分ける）は、その4つを数字で動かせる形として、こちらで決めた。どのプロンプトも、まだ Grok で試していない。
+このページは一度に書いた。フレームは本人が Grok で作った空の部屋で、会話に貼られた絵をログから取り出した（1008×1792）。棚の下2段の奥と窓の上の壁は [fill-frame.py](../../app/tools/fill-frame.py) で塗った（2段目の奥の木目を写し、マゼンタの濃さから影を移した）。キャラの絵（[とろび](../../art/grok/torobi.jpg)・[かすれ](../../art/grok/kasure.jpg)・[おぼろ](../../art/grok/oboro.jpg)）は、白い2匹の後ろを暗くする判断に使った。プロンプトはどれも、まだ Grok で試していない。前の版（2回目の昼の絵を元にした版）は、コミット daea450 に残っている。
