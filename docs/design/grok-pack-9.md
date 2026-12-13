@@ -13,12 +13,13 @@
 
 **使い方。** どれも新しいチャットで1つずつ作る。絵を添えるのは、窓の外の直し（描いた絵）と R2（フレーム）だけ。どちらも、プロンプトのすぐ上に絵の直リンクがある。同じチャットで続けるのは、O2（選んだ直しの絵から）、B2（B1 から）、S2（S1 から）だけ。
 
-**順番。** ① 窓の外：4つ描けた（取り込み済み）→ **いまはここ：4つの直しを描いて貼る** → こちらでフレームにはめて並べる → 1つ選ぶ　② 選んだ景色の夜を描く　③ 光・3匹の場所・植物（どの順でもよい。描けたものから、こちらではめていく）。
+**順番。** ① 窓の外：4つ描けた → 直しも描けた（取り込み済み・3通りの置き方で並べた）→ **いまはここ：置き方を決め、4つから1つ選ぶ**　② 選んだ景色の夜を描く　③ 光・3匹の場所・植物（どの順でもよい。描けたものから、こちらではめていく）。
 
 | 記号 | 何を描くか | 添える絵 |
 |---|---|---|
 | O-1〜O-4 | 窓の外の4案（景色だけ）— 描けた | なし |
-| O-1〜O-4 直し | 4案の直し（建物を減らし、3匹の絵柄に寄せる） | 描いた絵（直リンクあり） |
+| O-1〜O-4 直し | 4案の直し（建物を減らし、3匹の絵柄に寄せる）— 描けた | 描いた絵（直リンクあり） |
+| O-3 直し2 | ハワイの太陽を消す | 直したハワイの絵（直リンクあり） |
 | O2 | 選んだ景色の夜 | 選んだ直しの絵 |
 | R2 | 部屋・夜 | フレーム |
 | B1・B2 | バスクライト（点いている・消えている） | なし → B1 の絵 |
@@ -49,6 +50,16 @@
 **4つ描けた。** フレームの窓にはめ、アプリで見える範囲だけを切り出して並べた（上の暗い帯はヘッダーがかぶる所）。はめる道具は [compose-view.py](../../app/tools/compose-view.py)。どれも建物が多く、白い太陽の円があり、色が3匹より強い。
 
 **直しで、3つを変える。** 建物は数えるほどにする。地平線を絵の真ん中あたりまで下げ、上半分を空にする。描き方を3匹の絵柄（淡い水彩の上にやわらかい色鉛筆・細い茶色の線・紙の目・少しくすんだ暖かい色）にする。絵柄の言葉は、3匹の絵（[とろび](../../art/grok/torobi.jpg)・[かすれ](../../art/grok/kasure.jpg)・[おぼろ](../../art/grok/oboro.jpg)）を見て選んだ。キャラの絵は添えず、言葉だけで寄せる（添えると、景色の中にキャラが入りこむおそれがある）。
+
+**直しが描けた（4枚）。** [1 ニューヨーク](../../art/grok/pack9/view-1-ny-b.jpg)・[2 アラブ](../../art/grok/pack9/view-2-arab-b.jpg)・[3 ハワイ](../../art/grok/pack9/view-3-hawaii-b.jpg)・[4 ギリシャ](../../art/grok/pack9/view-4-greece-b.jpg)。建物が減り、3匹の絵柄に寄った。画角を見るため、3通りの置き方で窓にはめた。
+
+<img src="../../art/grok/pack9/compare-views-2.jpg" width="640" alt="直しの4枚を3通りの置き方で窓にはめた（アプリで見える範囲）">
+
+- **A 描いたまま**：絵を窓いっぱいに覆う大きさ。アプリは窓の右4分の3しか映さないので、絵の左の主役（ニューヨークの塔・ハワイの岬・アラブの左の塔）が切れる
+- **B 地平線を部屋の目の高さに合わせる**：部屋の目の高さは y860 あたり（棚の板で推定：y600 の板は裏が、y960 の板は上の面が見える）。形としては正しいが、景色が窓の下に沈み、とろびの後ろに隠れる
+- **C 絵をまるごと、アプリで見える窓の部分に収める（これにする）**：絵が全部見え、地平線は見える窓の上から4〜5割。部屋の目の高さにも A より近い。窓の隠れる所（左の端・ヘッダーの下）は、絵の端の色をのばして埋めた
+
+**ハワイは太陽が描かれた。** C では左上に見えるので、下の「O-3 直し2」で消す。ニューヨークは塔が減ったが、低い屋根はまだ多い（選ぶなら、もう一度減らす直しを足す）。
 
 ### O-1 直し　ニューヨーク — 塔を数本にして、空と公園を広く
 
@@ -114,6 +125,22 @@ Remove every building and roof among the trees at the bottom. Keep the curving w
 Take out the white sun disc: the sun is high above, outside the picture, and the daylight is soft and warm.
 
 Redraw everything in a gentle storybook style: light watercolor washes with soft colored-pencil strokes on top, thin warm brown pencil outlines, a fine paper grain, and soft, slightly muted colors with a warm touch and creamy highlights. Keep the whole picture light and airy with low contrast, so it stays quietly in the background; far things fade into a pale, warm haze. Only the scenery: no window, no window frame, no room, no glass. No people close enough to see, no animals, no text, no signs, no logos. No glow, no bloom, no lens flare, no sun rays, no blur.
+```
+
+### O-3 直し2　ハワイ — 太陽を消す
+
+<img src="../../art/grok/pack9/view-3-hawaii-b.jpg" width="160" alt="直したハワイ">
+
+1. 新しいチャットを開く
+2. すぐ下のリンクの絵を保存して、添える
+3. プロンプトを貼って送る
+4. 見るところ：左上の太陽と光の筋が無く、空と雲になっている／ほかは同じ（岬・浅瀬・浜・ヤシ・船・地平線の高さ）／色鉛筆と淡い水彩の絵柄のまま
+5. 描けたら、ここに貼る（このチャットは、夜にするとき O2 で続けて使う）
+
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/view-3-hawaii-b.jpg
+
+```
+Edit this picture. Remove the sun and its rays in the upper left, and fill that part with the same soft, pale sky and a few soft clouds. Keep everything else exactly the same: the same headland, reef, beach, palms and boat, the same horizon, the same tall 9:16 frame, and the same soft colored-pencil and watercolor style. No sun disc, no sun rays, no glow, no lens flare, no text.
 ```
 
 ### O-4 直し　ギリシャ — 家を数軒にして、崖と海を広く
@@ -414,7 +441,7 @@ Nothing else in the picture: no ceiling, no hook, no wall, no animals, no text. 
 | 記号 | 入れる先（`Assets.xcassets/`） | すること |
 |---|---|---|
 | フレーム・R2 | `stage-room-day`・`stage-room-night` | 窓ガラスのマゼンタを抜く |
-| O-1〜O-4 の直し（選んだ1枚）・O2 | `stage-outside-day`・`stage-outside-night` | [compose-view.py](../../app/tools/compose-view.py) で部屋の後ろに置き、窓に合わせて大きさと高さを決める。色をフレームに合わせる |
+| O-1〜O-4 の直し（選んだ1枚）・O2 | `stage-outside-day`・`stage-outside-night` | [compose-view.py](../../app/tools/compose-view.py) で部屋の後ろに置く。置き方は C（`--fit 140,348,564,1143`：アプリで見える窓の部分に絵をまるごと収める）。色をフレームに合わせる |
 | B1・B2 | `part-lamp-on`・`part-lamp-off` | マゼンタを抜く。コードの長さと、光の当たる形はアプリで描く |
 | S1・S2 | `part-spot-on`・`part-spot-off` | ヘッダーのすぐ下に3つ並べ、それぞれの子へ向ける。レールと光の形はアプリで描く |
 | T1・H1・W1 | `part-stage`・`part-shelter`・`part-tree` | H1 だけ緑を抜く。床の影はアプリで描く |
@@ -429,4 +456,6 @@ Nothing else in the picture: no ceiling, no hook, no wall, no animals, no text. 
 
 このページは一度に書いた。フレームは本人が Grok で作った空の部屋で、会話に貼られた絵をログから取り出した（1008×1792）。棚の下2段の奥と窓の上の壁は [fill-frame.py](../../app/tools/fill-frame.py) で塗った（2段目の奥の木目を写し、マゼンタの濃さから影を移した）。キャラの絵（[とろび](../../art/grok/torobi.jpg)・[かすれ](../../art/grok/kasure.jpg)・[おぼろ](../../art/grok/oboro.jpg)）は、白い2匹の後ろを暗くする判断に使った。最初の版は景色を Grok に部屋へはめさせていた。本人の指示（「絵は絵で準備して君が合成するって意味」）で、絵は1枚ずつ描き、合成はこちらでやる形に直した。本人が試したのは3枚（[O-A を部屋にはめた版](../../art/grok/pack9/tried-a-in-room.jpg)・[O-B](../../art/grok/pack9/tried-b-bay.jpg)・[O-C](../../art/grok/pack9/tried-c-mountains.jpg)）。O-B・O-C は平らなポスター風で、部屋の描き方と違ったので、景色とパーツのプロンプトから「平らな塗り」の言葉を外し、アニメの背景画の言葉にした。ほかのプロンプトは、まだ Grok で試していない。前の版（2回目の昼の絵を元にした版）は、コミット daea450 に残っている。
 
-窓の外の4案は本人が描いた。共有リンクから4枚を取り、view-1〜view-4 として置いた（[1](../../art/grok/pack9/view-1-ny.jpg)・[2](../../art/grok/pack9/view-2-arab.jpg)・[3](../../art/grok/pack9/view-3-hawaii.jpg)・[4](../../art/grok/pack9/view-4-greece.jpg)）。[compose-view.py](../../app/tools/compose-view.py) で窓にはめ、アプリで見える範囲（画面 402×874pt・ズーム1.15）を切り出して並べた。直しの4本は、3匹の絵を見て絵柄の言葉を選び、一度に書いた。夜の4本（O2）も、直した景色に合わせて一度に書き直した。直しと夜は、まだ Grok で試していない。
+窓の外の4案は本人が描いた。共有リンクから4枚を取り、view-1〜view-4 として置いた（[1](../../art/grok/pack9/view-1-ny.jpg)・[2](../../art/grok/pack9/view-2-arab.jpg)・[3](../../art/grok/pack9/view-3-hawaii.jpg)・[4](../../art/grok/pack9/view-4-greece.jpg)）。[compose-view.py](../../app/tools/compose-view.py) で窓にはめ、アプリで見える範囲（画面 402×874pt・ズーム1.15）を切り出して並べた。直しの4本は、3匹の絵を見て絵柄の言葉を選び、一度に書いた。夜の4本（O2）も、直した景色に合わせて一度に書き直した。夜は、まだ Grok で試していない。
+
+直しの4枚は本人が描いた。共有リンクに出た8枚を取り、元の4枚と一致しない4枚を新しいものとして view-n-…-b に置いた。3通りの置き方（A・B・C）は compose-view.py で作った。部屋の目の高さ（y860）は、棚の板の明るさを行ごとに測って推定した（板の裏・上の面が見える厚みから。線を引いて消失点を求めてはいない）。地平線の高さは、絵の行ごとの青みの変わり目から測った（ハワイだけ、右側の海で測り直した）。
