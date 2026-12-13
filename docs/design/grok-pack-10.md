@@ -16,11 +16,80 @@
 | L2 | カフェのカップ | 正方形 | アイコン・ステッカー |
 | L3 | まるい窓（窓の外の景色を選べるのと、つながる） | 正方形 | アイコン・バッジ |
 
-**使い方。** どれも新しいチャットで1つずつ作る。添える絵は2枚：1枚目が3匹の見本、2枚目が形を決める白い紙。直リンクはプロンプトのすぐ上にある。何枚か出たら、いちばん良い1枚をここに貼る。
+**使い方。** まず本命の W1・W2 を描く。どれも新しいチャットで1つずつ作る。添える絵は2枚：1枚目が3匹の見本、2枚目が形を決める白い紙。直リンクはプロンプトのすぐ上にある。何枚か出たら、いちばん良い1枚をここに貼る。
 
 <img src="../../art/grok/pack10/ref-trio.png" width="480" alt="3匹の見本">
 
+## 本命：窓の中から、3匹が手を振って呼んでいる（12/14 本人の指示）
+
+> 「三匹が窓の外に向かって笑顔で手を振って呼んでいる感じがいい」
+
+**見る人は窓の外にいる。** 店の前を通りかかった人に、窓の中の3匹が「おいでよ」と手を振る。アプリを開くたびに、3匹のほうから迎えてくれる形にする。3匹とも片方の前足を高く上げて振り、もう片方の前足は窓の下の縁に置く。口を開けて笑い、こちらを見る。手を上げる高さをそろえず、3本の手が頭の間で重ならないようにする（小さくしたとき、手と頭が1つの塊に見えないように）。窓の中は、店の明かりの色（暖かいクリーム）一色にして、3匹を浮かせる。
+
+| 記号 | 窓 | 形 | 向く使い道 |
+|---|---|---|---|
+| W1 | まるい窓 | 正方形 | アイコン・バッジ・ステッカー |
+| W2 | 店の窓と日よけ（上の看板に字をこちらで入れる） | 横長 2:1 | 見出し・ページの上・名刺 |
+
+### W1　まるい窓から手を振る — 正方形
+
+1. 新しいチャットを開く
+2. すぐ下のリンクの絵を2枚とも保存して、添える（1枚目が3匹、2枚目が白い正方形の紙）
+3. プロンプトを貼って送る
+4. 見るところ：3匹とも見本の顔のまま（とろびはオレンジ、かすれは白に黒い丸、おぼろはクリーム色で金色のとげのまつげ）／3匹とも片方の前足を上げて振り、口を開けて笑い、こちらを見ている／上げた手が頭に重なっていない／窓の中は暖かいクリーム一色（家具・景色を描いていない）／窓はまんまる／字が1つも無い／窓の外はマゼンタ一色／正方形
+5. 描けたら、ここに貼る
+
+添える絵 1枚目（3匹の見本） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/ref-trio.png
+
+添える絵 2枚目（白い正方形の紙。正方形にするため） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/canvas-1x1.png
+
+```
+A logo illustration on a flat, solid magenta background (#FF00FF), edge to edge. Use the second picture only for the shape of the frame: make the picture a perfect square, like the second picture.
+
+Draw the three reptile characters from the first picture, keeping their faces, colors and markings exactly, and in exactly their drawing style: thick, even dark-brown outlines, flat clean colors with one hard-edged shadow tone, and one small hard white highlight in each big round eye.
+
+In the middle of the picture is one perfectly round cafe window, seen straight from the front from outside the cafe, filling most of the picture. Its frame is a thick ring of honey-colored wood with a dark walnut-brown outer edge (#4A2E1F), and along the bottom of the circle runs a small flat wooden window sill. The window is open, with no glass and no reflections. Inside the window, the cafe is filled with one flat, warm, glowing cream color (#FFE9C2): no furniture, no lamps, no shelves, no details at all.
+
+The three are inside the cafe, behind the window, seen from the chest up, side by side and close together, leaning toward us. They are calling to someone passing by outside: each one rests one front foot on the window sill and raises the other front foot high, waving at us with the little toes spread wide, mouths open in big happy smiles, eyes looking straight at us.
+- On the left: the orange bearded dragon, with its spiky cream beard and small blue-grey spots, waving its left front foot high beside its head.
+- In the middle, a little higher than the other two: the white leopard gecko with bold round black spots and huge glossy black eyes, waving one front foot just above its head.
+- On the right: the pale cream crested gecko with golden spiky eyelash crests above its brown eyes, waving its right front foot high beside its head.
+The three raised feet are at different heights and never cover a face or another head. The heads are large, with a clear gap between each head, so the three faces and the three waving feet read clearly even when the logo is tiny, like a phone app icon.
+
+Only the round window and the three characters. Outside the wooden ring, nothing but the flat magenta background: no wall, no plants, no shadow, no text, no letters, no numbers, no logos anywhere in the picture. No glow beyond the window, no gradients, no blur, no texture in the background.
+```
+
+### W2　店の窓から手を振る — 横長
+
+1. 新しいチャットを開く
+2. すぐ下のリンクの絵を2枚とも保存して、添える（1枚目が3匹、2枚目が白い横長の紙）
+3. プロンプトを貼って送る
+4. 見るところ：W1 と同じ／窓の上に、テラコッタとクリームのしまの日よけ／日よけの上の看板は何も書いていないクリーム色／字が1つも無い／横長
+5. 描けたら、ここに貼る
+
+添える絵 1枚目（3匹の見本） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/ref-trio.png
+
+添える絵 2枚目（白い横長の紙。横長にするため） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/canvas-2x1.png
+
+```
+A logo illustration on a flat, solid magenta background (#FF00FF), edge to edge. Use the second picture only for the shape of the frame: make the picture wide, twice as wide as it is tall, like the second picture.
+
+Draw the three reptile characters from the first picture, keeping their faces, colors and markings exactly, and in exactly their drawing style: thick, even dark-brown outlines, flat clean colors with one hard-edged shadow tone, and one small hard white highlight in each big round eye.
+
+In the middle of the picture is the front of one small cafe, seen straight on from the street, about three fifths as wide as the picture: no walls beyond it, just this shop front floating on the magenta. At the top is a plain wooden sign board, a long rounded rectangle with a darker-brown rim and a completely blank, flat cream panel (#FFF6E6) inside: no letters, no marks, no pattern on it. Under the sign hangs a short scalloped awning with wide stripes of terracotta (#B5523B) and cream. Under the awning is one wide shop window with a honey-colored wooden frame, a dark walnut-brown outer edge (#4A2E1F) and a flat wooden window sill along the bottom. The window is open, with no glass and no reflections. Inside, the cafe is filled with one flat, warm, glowing cream color (#FFE9C2): no furniture, no lamps, no shelves, no details at all.
+
+The three are inside the cafe, behind the window, seen from the chest up, side by side and close together, leaning toward us. They are calling to someone passing by outside: each one rests one front foot on the window sill and raises the other front foot high, waving at us with the little toes spread wide, mouths open in big happy smiles, eyes looking straight at us.
+- On the left: the orange bearded dragon, with its spiky cream beard and small blue-grey spots, waving its left front foot high beside its head.
+- In the middle, a little higher than the other two: the white leopard gecko with bold round black spots and huge glossy black eyes, waving one front foot just above its head.
+- On the right: the pale cream crested gecko with golden spiky eyelash crests above its brown eyes, waving its right front foot high beside its head.
+The three raised feet are at different heights and never cover a face or another head. The heads are large, with a clear gap between each head.
+
+Only the shop front and the three characters. No door, no plants, no street, no ground, no shadow on the background, no text, no letters, no numbers, no logos anywhere in the picture. No glow beyond the window, no gradients, no blur, no texture in the background.
+```
+
 ---
+
+## はじめの3案（顔を出すだけ。本命が描けなかったときの控え）
 
 ### L1　看板のうえから — 横長
 
