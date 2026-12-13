@@ -9,16 +9,17 @@
 
 **土台は、このフレーム1枚。** 本人が良いとした空の部屋（[元の絵](../../art/grok/pack9/frame-1.jpg)）に、こちらで2か所だけ手を入れた。棚の下2段の奥を、上の段と同じ濃い木にした（かすれ・おぼろは白いので、後ろを暗くする）。窓の上の壁を、濃い壁の色にした（ヘッダーの下に隠れる）。マゼンタは窓ガラスだけ。
 
-**絵は1枚ずつ別に描き、合成はこちらでやる。** 景色は景色だけ、パーツはマゼンタの上に1つだけの絵にする。描けたらここに貼ってくれれば、こちらでフレームにはめ、色をフレームに合わせて見せる。トーンは、どのプロンプトにも同じ描き方の言葉（アニメの背景画・線は各色の濃い色・影ははっきりした形）を入れてそろえる。
+**絵は1枚ずつ別に描き、合成はこちらでやる。** 景色は景色だけ、パーツはマゼンタの上に1つだけの絵にする。描けたらここに貼ってくれれば、こちらでフレームにはめ、色をフレームに合わせて見せる。**描き方は2つ。** 窓の外は、3匹の絵柄（淡い水彩の上にやわらかい色鉛筆・細い茶色の線・少しくすんだ暖かい色）に寄せる。部屋とパーツは、フレームと同じアニメの背景画の言葉（線は各色の濃い色・影ははっきりした形）でそろえる。窓の外の直しが描けたら3匹と並べて見て、パーツも3匹の絵柄に寄せるかを決める。
 
-**使い方。** どれも新しいチャットで1つずつ作る。絵は添えない（R2 だけフレームを添える）。同じチャットで続けるのは、O2（選んだ景色の絵から）、B2（B1 から）、S2（S1 から）だけ。
+**使い方。** どれも新しいチャットで1つずつ作る。絵を添えるのは、窓の外の直し（描いた絵）と R2（フレーム）だけ。どちらも、プロンプトのすぐ上に絵の直リンクがある。同じチャットで続けるのは、O2（選んだ直しの絵から）、B2（B1 から）、S2（S1 から）だけ。
 
-**順番。** ① 窓の外を4つ描いて貼る → こちらでフレームにはめて並べる → 1つ選ぶ　② 選んだ景色の夜を描く　③ 光・3匹の場所・植物（どの順でもよい。描けたものから、こちらではめていく）。
+**順番。** ① 窓の外：4つ描けた（取り込み済み）→ **いまはここ：4つの直しを描いて貼る** → こちらでフレームにはめて並べる → 1つ選ぶ　② 選んだ景色の夜を描く　③ 光・3匹の場所・植物（どの順でもよい。描けたものから、こちらではめていく）。
 
 | 記号 | 何を描くか | 添える絵 |
 |---|---|---|
-| O-1〜O-4 | 窓の外の4案（景色だけ） | なし |
-| O2 | 選んだ景色の夜 | 選んだ案の絵 |
+| O-1〜O-4 | 窓の外の4案（景色だけ）— 描けた | なし |
+| O-1〜O-4 直し | 4案の直し（建物を減らし、3匹の絵柄に寄せる） | 描いた絵（直リンクあり） |
+| O2 | 選んだ景色の夜 | 選んだ直しの絵 |
 | R2 | 部屋・夜 | フレーム |
 | B1・B2 | バスクライト（点いている・消えている） | なし → B1 の絵 |
 | S1・S2 | スポットライト1灯（点いている・消えている） | なし → S1 の絵 |
@@ -41,7 +42,107 @@
 
 前の3案（雲の上・湾岸の街・火・墨・朧の山）は、本人が描いて見たうえで、この4つに替えた。
 
-### O-1　ニューヨークの真ん中の高層アパート
+> 「どれも建物が多すぎるのでそれぞれの図を自然にするように追加プロンプトを作って。さらに、今のキャラクターとトーンを合うようにプロンプトは工夫してください。」
+
+<img src="../../art/grok/pack9/compare-views-1.jpg" width="640" alt="描いた4案を窓にはめた（アプリで見える範囲）">
+
+**4つ描けた。** フレームの窓にはめ、アプリで見える範囲だけを切り出して並べた（上の暗い帯はヘッダーがかぶる所）。はめる道具は [compose-view.py](../../app/tools/compose-view.py)。どれも建物が多く、白い太陽の円があり、色が3匹より強い。
+
+**直しで、3つを変える。** 建物は数えるほどにする。地平線を絵の真ん中あたりまで下げ、上半分を空にする。描き方を3匹の絵柄（淡い水彩の上にやわらかい色鉛筆・細い茶色の線・紙の目・少しくすんだ暖かい色）にする。絵柄の言葉は、3匹の絵（[とろび](../../art/grok/torobi.jpg)・[かすれ](../../art/grok/kasure.jpg)・[おぼろ](../../art/grok/oboro.jpg)）を見て選んだ。キャラの絵は添えず、言葉だけで寄せる（添えると、景色の中にキャラが入りこむおそれがある）。
+
+### O-1 直し　ニューヨーク — 塔を数本にして、空と公園を広く
+
+<img src="../../art/grok/pack9/view-1-ny.jpg" width="160" alt="描いた絵 O-1">
+
+1. 新しいチャットを開く
+2. すぐ下のリンクの絵を保存して、添える
+3. プロンプトを貼って送る
+4. 見るところ：塔が3〜4本だけで、間に空がある／空が上半分／右に公園、奥に川／白い太陽の円が無い／色鉛筆と淡い水彩の絵柄（くっきりしたアニメの塗りが残っていない）／縦長のまま／窓・枠・文字・人が無い
+5. 描けたら、ここに貼る（このチャットは、夜にするとき O2 で続けて使う）
+
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/view-1-ny.jpg
+
+```
+Edit this picture. Keep the same place and the same kind of view from high up in the middle of New York, and keep the tall 9:16 frame. Make it calmer and more natural, with far fewer buildings, and tilt the view up a little so the horizon sits near the middle of the picture and the upper half is open sky.
+
+Keep only a few towers: the slim Art Deco tower with its stepped top and spire, and two or three other tall towers, spaced well apart with sky between them. Everything else drops far below into low, soft rows of rooftops with a few small wooden water towers, fading into the distance. On the right, the big green park opens wide, and beyond it a calm river and the far shore lie along the horizon. A few soft, rounded white clouds.
+
+Take out the white sun disc: the sun is high above, outside the picture, and the daylight is soft and warm.
+
+Redraw everything in a gentle storybook style: light watercolor washes with soft colored-pencil strokes on top, thin warm brown pencil outlines, a fine paper grain, and soft, slightly muted colors with a warm touch and creamy highlights. Keep the whole picture light and airy with low contrast, so it stays quietly in the background; far things fade into a pale, warm haze. Only the scenery: no window, no window frame, no room, no glass. No people close enough to see, no animals, no text, no signs, no logos. No glow, no bloom, no lens flare, no sun rays, no blur.
+```
+
+### O-2 直し　アラブの未来都市 — 塔を4〜5本にして、砂漠と海を広く
+
+<img src="../../art/grok/pack9/view-2-arab.jpg" width="160" alt="描いた絵 O-2">
+
+1. 新しいチャットを開く
+2. すぐ下のリンクの絵を保存して、添える
+3. プロンプトを貼って送る
+4. 見るところ：塔が4〜5本だけで、離れて立つ／右に砂丘、左に青緑の海／道路・橋・プールが無い／白い太陽の円が無い／色鉛筆と淡い水彩の絵柄（くっきりしたアニメの塗りが残っていない）／縦長のまま／窓・枠・文字・人が無い
+5. 描けたら、ここに貼る（このチャットは、夜にするとき O2 で続けて使う）
+
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/view-2-arab.jpg
+
+```
+Edit this picture. Keep the same place and the same kind of view from a very high floor of a luxury hotel in a desert city of the future, and keep the tall 9:16 frame. Make it calmer and more natural, with far fewer buildings, and tilt the view up a little so the horizon sits near the middle of the picture and the upper half is open sky.
+
+Keep only four or five of the white, sail-shaped towers, spaced far apart with wide gaps of sky and sand between them. Remove the crowded blocks, the curving roads, the bridges and the pools. Open up the land: smooth golden sand dunes roll away toward the horizon on the right, and on the left lies a calm turquoise sea with a gently curving pale shoreline. Only a few palm trees and one small green garden at the foot of the towers.
+
+Take out the white sun disc: the sun is high above, outside the picture, and the daylight is soft and warm.
+
+Redraw everything in a gentle storybook style: light watercolor washes with soft colored-pencil strokes on top, thin warm brown pencil outlines, a fine paper grain, and soft, slightly muted colors with a warm touch and creamy highlights. Keep the whole picture light and airy with low contrast, so it stays quietly in the background; far things fade into a pale, warm haze. Only the scenery: no window, no window frame, no room, no glass. No people close enough to see, no animals, no text, no signs, no logos. No glow, no bloom, no lens flare, no sun rays, no blur.
+```
+
+### O-3 直し　ハワイ — 建物を消して、海と空を広く
+
+<img src="../../art/grok/pack9/view-3-hawaii.jpg" width="160" alt="描いた絵 O-3">
+
+1. 新しいチャットを開く
+2. すぐ下のリンクの絵を保存して、添える
+3. プロンプトを貼って送る
+4. 見るところ：建物・屋根が無い／ヤシ・白い浜・青緑の浅瀬・左の岬・白い船が残っている／空が広い／白い太陽の円が無い／色鉛筆と淡い水彩の絵柄（くっきりしたアニメの塗りが残っていない）／縦長のまま／窓・枠・文字・人が無い
+5. 描けたら、ここに貼る（このチャットは、夜にするとき O2 で続けて使う）
+
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/view-3-hawaii.jpg
+
+```
+Edit this picture. Keep the same place and the same ocean view from a high floor of a resort hotel in Hawaii, and keep the tall 9:16 frame. Make it calmer and more natural, and tilt the view up a little so the horizon sits near the middle of the picture, with more open sky.
+
+Remove every building and roof among the trees at the bottom. Keep the curving white-sand beach, a few tall coconut palms leaning gently, the clear turquoise water over the pale reef with soft lines of small white waves, the green volcanic headland on the left, and the one small white catamaran. Let the ocean and the sky take most of the picture, with a few big, soft summer clouds.
+
+Take out the white sun disc: the sun is high above, outside the picture, and the daylight is soft and warm.
+
+Redraw everything in a gentle storybook style: light watercolor washes with soft colored-pencil strokes on top, thin warm brown pencil outlines, a fine paper grain, and soft, slightly muted colors with a warm touch and creamy highlights. Keep the whole picture light and airy with low contrast, so it stays quietly in the background; far things fade into a pale, warm haze. Only the scenery: no window, no window frame, no room, no glass. No people close enough to see, no animals, no text, no signs, no logos. No glow, no bloom, no lens flare, no sun rays, no blur.
+```
+
+### O-4 直し　ギリシャ — 家を数軒にして、崖と海を広く
+
+<img src="../../art/grok/pack9/view-4-greece.jpg" width="160" alt="描いた絵 O-4">
+
+1. 新しいチャットを開く
+2. すぐ下のリンクの絵を保存して、添える
+3. プロンプトを貼って送る
+4. 見るところ：白い家が5〜6軒と、青いドームの礼拝堂が1つだけ／その下は岩の崖とオリーブ／海が広い／白い太陽の円が無い／色鉛筆と淡い水彩の絵柄（くっきりしたアニメの塗りが残っていない）／縦長のまま／窓・枠・文字・人が無い
+5. 描けたら、ここに貼る（このチャットは、夜にするとき O2 で続けて使う）
+
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/view-4-greece.jpg
+
+```
+Edit this picture. Keep the same place and the same kind of view over a Greek island coast, and keep the tall 9:16 frame. Make it calmer and more natural, with far fewer houses, and tilt the view up a little so the horizon sits near the middle of the picture and the upper half is open sky.
+
+Keep only a small cluster of five or six white houses with rounded corners and blue doors, and one little white chapel with a blue dome, on the cliff top at the right. Remove all the other houses and stairways: below them, the cliff becomes natural rock in warm ochre and soft grey, with a few olive trees and one bush of pink bougainvillea. The calm blue sea opens wide across the picture, with a small rocky island and one small white sailing boat.
+
+Take out the white sun disc: the sun is high above, outside the picture, and the daylight is soft and warm.
+
+Redraw everything in a gentle storybook style: light watercolor washes with soft colored-pencil strokes on top, thin warm brown pencil outlines, a fine paper grain, and soft, slightly muted colors with a warm touch and creamy highlights. Keep the whole picture light and airy with low contrast, so it stays quietly in the background; far things fade into a pale, warm haze. Only the scenery: no window, no window frame, no room, no glass. No people close enough to see, no animals, no text, no signs, no logos. No glow, no bloom, no lens flare, no sun rays, no blur.
+```
+
+### 描いた4案の元のプロンプト（描けた）
+
+<details><summary>開く</summary>
+
+#### O-1　ニューヨークの真ん中の高層アパート
 
 1. 新しいチャットを開く（絵は添えない）
 2. プロンプトを貼って送る
@@ -56,7 +157,7 @@ We are high up among the skyscrapers. Around us, at about our height and taller,
 Crisp clean linework, cel shading with clear shadow shapes, rich but natural colors, clean detail. No glow, no bloom, no lens flare, no sun rays, no blur. No text anywhere, no signs or billboards with letters, no logos, no people close enough to see, no animals.
 ```
 
-### O-2　アラブの超高級ホテルから見下ろす未来都市
+#### O-2　アラブの超高級ホテルから見下ろす未来都市
 
 1. 新しいチャットを開く（絵は添えない）
 2. プロンプトを貼って送る
@@ -71,7 +172,7 @@ We look down from very high above a gleaming futuristic city: super-tall towers 
 Crisp clean linework, cel shading with clear shadow shapes, rich but natural colors, clean detail. No glow, no bloom, no lens flare, no sun rays, no blur. No haze. No text anywhere, no signs, no logos, no people close enough to see, no animals.
 ```
 
-### O-3　ハワイのリゾートホテルのオーシャンビュー
+#### O-3　ハワイのリゾートホテルのオーシャンビュー
 
 1. 新しいチャットを開く（絵は添えない）
 2. プロンプトを貼って送る
@@ -86,7 +187,7 @@ Below us, a curving white-sand beach lined with tall coconut palms runs along th
 Crisp clean linework, cel shading with clear shadow shapes, rich but natural colors, clean detail. No glow, no bloom, no lens flare, no sun rays, no blur. No text anywhere, no signs, no logos, no people close enough to see, no animals.
 ```
 
-### O-4　ギリシャの白い家が並ぶ海岸
+#### O-4　ギリシャの白い家が並ぶ海岸
 
 1. 新しいチャットを開く（絵は添えない）
 2. プロンプトを貼って送る
@@ -101,39 +202,41 @@ White cubic houses with rounded corners cascade down a steep cliff toward the se
 Crisp clean linework, cel shading with clear shadow shapes, rich but natural colors, clean detail. No glow, no bloom, no lens flare, no sun rays, no blur. No text anywhere, no signs, no logos, no people close enough to see, no animals.
 ```
 
+</details>
+
 ## 2. 選んだ景色の夜
 
-### O2　夜にする（選んだ景色の絵から）
+### O2　夜にする（選んだ直しの絵から）
 
-1. 選んだ案と **同じチャットで続ける**。選んだ絵を開いて **「編集」**
+1. 選んだ案の **直しを描いたチャットで続ける**。直した絵を開いて **「編集」**
 2. 選んだ案のプロンプト（O2-1〜O2-4 のどれか1つ）を貼って送る
-3. 見るところ：景色の形と地平線が昼の絵と同じ／月・灯りの縁がくっきりしている（光の輪・ぼかしが無い）
+3. 見るところ：景色の形と地平線が昼の絵と同じ／色鉛筆と淡い水彩の絵柄のまま／月・灯りの縁がくっきりしている（光の輪・ぼかしが無い）
 4. 描けたら、ここに貼る
 
-添える絵 → O-1〜O-4 で選んだ絵（Grok の中にある。まだリポジトリに無い）
+添える絵 → 直しで描いた絵のうち、選んだ1枚（そのチャットの中にある。添え直さなくてよい）
 
 O2-1（ニューヨークを選んだとき）
 
 ```
-Edit this picture. Make it night and keep everything else the same: the same towers, the same avenues, the same horizon and the same drawing style. The sky becomes a deep night blue, darker toward the top, with a few stars. Many of the towers' windows light up as small crisp rectangles of warm amber and cream, but not all of them. The tops and spires of the Art Deco towers are lit in warm white and gold with crisp edges. The avenues far below become long lines of tiny warm lights and red tail lights. No halos around lights, no glow, no bloom, no blur, no lens flare, no text, no people, no animals.
+Edit this picture. Make it night and keep everything else the same: the same few towers, the same rooftops far below, the same park and river, the same horizon and the same soft colored-pencil and watercolor drawing style. The sky becomes a deep, soft night blue, darker toward the top, with a few stars. Many of the towers' windows light up as small, clean-edged rectangles of warm amber and cream, but not all of them. The top and spire of the Art Deco tower are lit in warm white and gold. The streets far below become thin lines of tiny warm lights. The park stays dark and quiet, and the river reflects a few lights as short horizontal strokes. No halos around lights, no glow, no bloom, no blur, no lens flare, no text, no people, no animals.
 ```
 
 O2-2（アラブの未来都市を選んだとき）
 
 ```
-Edit this picture. Make it night and keep everything else the same: the same towers, the same sea, the same desert, the same horizon and the same drawing style. The sky becomes a deep night blue, darker toward the top, with a thin crescent moon high on the left and a few stars. The towers light up with crisp lines of warm white and gold light along their edges and floors, and many windows become small crisp rectangles of warm light. The boulevards become lines of tiny lights, and the rooftop pools turn bright turquoise. The desert beyond the city becomes a dark, cool blue under the moon, with pale moonlit edges on the dune crests. No halos around lights, no glow, no bloom, no blur, no lens flare, no text, no people, no animals.
+Edit this picture. Make it night and keep everything else the same: the same few towers, the same sea, the same desert, the same horizon and the same soft colored-pencil and watercolor drawing style. The sky becomes a deep, soft night blue, darker toward the top, with a thin crescent moon high on the left and a few stars. The towers light up with fine lines of warm white and gold light along their edges, and many windows become small, clean-edged rectangles of warm light. The shoreline becomes a thin line of tiny warm lights. The desert becomes a dark, cool blue under the moon, with pale moonlit edges on the dune crests, and the sea shows a few short strokes of moonlight. No halos around lights, no glow, no bloom, no blur, no lens flare, no text, no people, no animals.
 ```
 
 O2-3（ハワイを選んだとき）
 
 ```
-Edit this picture. Make it night and keep everything else the same: the same beach, the same palms, the same headland, the same horizon and the same drawing style. The sky becomes a deep night blue, darker toward the top, with many small stars. A large full moon in pale cream sits high on the left with a crisp edge, and a path of moonlight crosses the ocean toward us as short, crisp horizontal strokes of pale cream. The palms become dark silhouettes against the sky, and warm lights from the resort line the beach as small crisp dots. The white waves on the reef stay faintly visible. No halos around lights, no glow, no bloom, no blur, no lens flare, no text, no people, no animals.
+Edit this picture. Make it night and keep everything else the same: the same beach, the same palms, the same headland, the same horizon and the same soft colored-pencil and watercolor drawing style. The sky becomes a deep, soft night blue, darker toward the top, with many small stars. A large full moon in pale cream sits high on the left with a clean edge, and a path of moonlight crosses the ocean toward us as short horizontal strokes of pale cream. The palms become dark silhouettes against the sky, and a few small warm torch lights stand along the beach. The white waves on the reef stay faintly visible. No buildings. No halos around lights, no glow, no bloom, no blur, no lens flare, no text, no people, no animals.
 ```
 
 O2-4（ギリシャを選んだとき）
 
 ```
-Edit this picture. Make it night and keep everything else the same: the same white houses, the same domes, the same sea, the same horizon and the same drawing style. The sky becomes a deep night blue, darker toward the top, with a few stars and a large pale-cream full moon high on the left with a crisp edge. The white houses turn cool blue-grey in the moonlight, and many of their small windows and doorways glow warm amber as crisp shapes. A few strings of small warm lights run along the terraces. The sea becomes dark blue, with a path of moonlight as short, crisp horizontal strokes. No halos around lights, no glow, no bloom, no blur, no lens flare, no text, no people, no animals.
+Edit this picture. Make it night and keep everything else the same: the same few white houses, the same chapel, the same cliff, the same sea, the same horizon and the same soft colored-pencil and watercolor drawing style. The sky becomes a deep, soft night blue, darker toward the top, with a few stars and a large pale-cream full moon high on the left with a clean edge. The white houses turn soft blue-grey in the moonlight, and their small windows and doorways glow warm amber as clean shapes. A string of small warm lights runs along one terrace. The sea becomes dark blue, with a path of moonlight as short horizontal strokes. No halos around lights, no glow, no bloom, no blur, no lens flare, no text, no people, no animals.
 ```
 
 窓の外を動かす動画は、景色と夜が決まってから次のパックで足す。
@@ -311,7 +414,7 @@ Nothing else in the picture: no ceiling, no hook, no wall, no animals, no text. 
 | 記号 | 入れる先（`Assets.xcassets/`） | すること |
 |---|---|---|
 | フレーム・R2 | `stage-room-day`・`stage-room-night` | 窓ガラスのマゼンタを抜く |
-| O-1〜O-4（選んだ1枚）・O2 | `stage-outside-day`・`stage-outside-night` | 部屋の後ろに置き、窓に合わせて大きさと高さを決める。色をフレームに合わせる |
+| O-1〜O-4 の直し（選んだ1枚）・O2 | `stage-outside-day`・`stage-outside-night` | [compose-view.py](../../app/tools/compose-view.py) で部屋の後ろに置き、窓に合わせて大きさと高さを決める。色をフレームに合わせる |
 | B1・B2 | `part-lamp-on`・`part-lamp-off` | マゼンタを抜く。コードの長さと、光の当たる形はアプリで描く |
 | S1・S2 | `part-spot-on`・`part-spot-off` | ヘッダーのすぐ下に3つ並べ、それぞれの子へ向ける。レールと光の形はアプリで描く |
 | T1・H1・W1 | `part-stage`・`part-shelter`・`part-tree` | H1 だけ緑を抜く。床の影はアプリで描く |
@@ -325,3 +428,5 @@ Nothing else in the picture: no ceiling, no hook, no wall, no animals, no text. 
 ## どう作ったか
 
 このページは一度に書いた。フレームは本人が Grok で作った空の部屋で、会話に貼られた絵をログから取り出した（1008×1792）。棚の下2段の奥と窓の上の壁は [fill-frame.py](../../app/tools/fill-frame.py) で塗った（2段目の奥の木目を写し、マゼンタの濃さから影を移した）。キャラの絵（[とろび](../../art/grok/torobi.jpg)・[かすれ](../../art/grok/kasure.jpg)・[おぼろ](../../art/grok/oboro.jpg)）は、白い2匹の後ろを暗くする判断に使った。最初の版は景色を Grok に部屋へはめさせていた。本人の指示（「絵は絵で準備して君が合成するって意味」）で、絵は1枚ずつ描き、合成はこちらでやる形に直した。本人が試したのは3枚（[O-A を部屋にはめた版](../../art/grok/pack9/tried-a-in-room.jpg)・[O-B](../../art/grok/pack9/tried-b-bay.jpg)・[O-C](../../art/grok/pack9/tried-c-mountains.jpg)）。O-B・O-C は平らなポスター風で、部屋の描き方と違ったので、景色とパーツのプロンプトから「平らな塗り」の言葉を外し、アニメの背景画の言葉にした。ほかのプロンプトは、まだ Grok で試していない。前の版（2回目の昼の絵を元にした版）は、コミット daea450 に残っている。
+
+窓の外の4案は本人が描いた。共有リンクから4枚を取り、view-1〜view-4 として置いた（[1](../../art/grok/pack9/view-1-ny.jpg)・[2](../../art/grok/pack9/view-2-arab.jpg)・[3](../../art/grok/pack9/view-3-hawaii.jpg)・[4](../../art/grok/pack9/view-4-greece.jpg)）。[compose-view.py](../../app/tools/compose-view.py) で窓にはめ、アプリで見える範囲（画面 402×874pt・ズーム1.15）を切り出して並べた。直しの4本は、3匹の絵を見て絵柄の言葉を選び、一度に書いた。夜の4本（O2）も、直した景色に合わせて一度に書き直した。直しと夜は、まだ Grok で試していない。
