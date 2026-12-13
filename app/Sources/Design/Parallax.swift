@@ -55,10 +55,10 @@ final class PlateView: MTKView, MTKViewDelegate {
     private var pipeline: MTLRenderPipelineState?
     private var loader: MTKTextureLoader?
     private var cache: CVMetalTextureCache?
-    private var still: MTLTexture?
-    private var depthTex: MTLTexture?
-    private var backTex: MTLTexture?        // 奥の板（部品なし）。部品がずれて後ろが見えた所を、これで埋める
-    private var backDepthTex: MTLTexture?
+    private var backTex: MTLTexture?        // 奥の板：部屋と接地の影（部品なし）。stage-<時>-back.jpg
+    private var backDepthTex: MTLTexture?   // その深さ。stage-<時>-backdepth.png
+    private var atlasTex: MTLTexture?       // 部品の層を縦に詰めた1枚（乗算済みアルファ）。stage-<時>-layers.png
+    private var layers: [PlateLayer] = []   // 描く順（tools/compose-parts.py が書く stage-<時>-layers.json）
     private var frameTex: MTLTexture?
     private var frameCV: CVMetalTexture?
     private var part: DayPart?
@@ -117,21 +117,41 @@ final class PlateView: MTKView, MTKViewDelegate {
 
     deinit { for o in observers { NotificationCenter.default.removeObserver(o) } }
 
+    /// 部品の層の絵を、乗算済みアルファで読む（ぼかし・縮小で縁が黒くにじまないように）。ミップマップも作る
+    private func premultiplied(_ name: String) -> MTLTexture? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "png"),
+              let cg = UIImage(contentsOfFile: url.path)?.cgImage, let device, let queue else { return nil }
+        let w = cg.width, h = cg.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: w, height: h, mipmapped: true)
+        d.usage = .shaderRead
+        guard let t = device.makeTexture(descriptor: d) else { return nil }
+        t.replace(region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: px, bytesPerRow: w * 4)
+        if let cb = queue.makeCommandBuffer(), let blit = cb.makeBlitCommandEncoder() {
+            blit.generateMipmaps(for: t)
+            blit.endEncoding()
+            cb.commit()
+        }
+        return t
+    }
+
     func show(_ p: DayPart, moving m: Bool) {
         guard p != part || m != moving else { return }
         part = p
         moving = m
         let name = p == .night ? "stage-night" : "stage-day"
-        if let ui = Stage.image(p), let cg = ui.cgImage {
-            still = try? loader?.newTexture(cgImage: cg, options: [.SRGB: false, .textureStorageMode: MTLStorageMode.private.rawValue,
-                                                                  .allocateMipmaps: true, .generateMipmaps: true])
-        }
-        if let url = Bundle.main.url(forResource: "\(name)-depth", withExtension: "png") {
-            depthTex = try? loader?.newTexture(URL: url, options: [.SRGB: false])
-        }
         if let url = Bundle.main.url(forResource: "\(name)-back", withExtension: "jpg") {
-            backTex = try? loader?.newTexture(URL: url, options: [.SRGB: false])
+            backTex = try? loader?.newTexture(URL: url, options: [.SRGB: false, .textureStorageMode: MTLStorageMode.private.rawValue,
+                                                                 .allocateMipmaps: true, .generateMipmaps: true])
         }
+        atlasTex = premultiplied("\(name)-layers")
+        layers = (Bundle.main.url(forResource: "\(name)-layers", withExtension: "json")
+            .flatMap { try? Data(contentsOf: $0) }
+            .flatMap { try? JSONDecoder().decode([LayerRow].self, from: $0) } ?? []).map(\.gpu)
         if let url = Bundle.main.url(forResource: "\(name)-backdepth", withExtension: "png") {
             backDepthTex = try? loader?.newTexture(URL: url, options: [.SRGB: false])
         }
@@ -223,7 +243,7 @@ final class PlateView: MTKView, MTKViewDelegate {
         let t = tilt.angle
         let state = (t, blur, focus, bounds.size)
         if !newFrame, let d = drawn, d.0 == state.0, abs(d.1 - state.1) < 0.002, abs(d.2 - state.2) < 0.002, d.3 == state.3 { return }
-        guard var src = frameTex ?? still, let depthTex, let pipeline, let queue,
+        guard var src = frameTex ?? backTex, let backDepthTex, let atlasTex, let pipeline, let queue,
               let rpd = currentRenderPassDescriptor, let drawable = currentDrawable,
               let cb = queue.makeCommandBuffer(), bounds.width > 0 else { return }
         if blur > 0.001, frameTex != nil { src = mipped(src, cb) }
@@ -236,9 +256,12 @@ final class PlateView: MTKView, MTKViewDelegate {
             z0: Float(Parallax.z0), blur: blur, focus: focus, aspect: Float(plate.width / plate.height))
         enc.setRenderPipelineState(pipeline)
         enc.setFragmentTexture(src, index: 0)
-        enc.setFragmentTexture(depthTex, index: 1)
-        enc.setFragmentTexture(backTex ?? src, index: 2)
-        enc.setFragmentTexture(backDepthTex ?? depthTex, index: 3)
+        enc.setFragmentTexture(backDepthTex, index: 1)
+        enc.setFragmentTexture(atlasTex, index: 2)
+        var rows = layers.isEmpty ? [PlateLayer(plate: .zero, atlas: .zero, info: .zero)] : layers
+        var n = UInt32(layers.count)
+        enc.setFragmentBytes(&rows, length: MemoryLayout<PlateLayer>.stride * rows.count, index: 1)
+        enc.setFragmentBytes(&n, length: MemoryLayout<UInt32>.stride, index: 2)
         enc.setFragmentBytes(&u, length: MemoryLayout<PlateUniforms>.stride, index: 0)
         enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         enc.endEncoding()
@@ -248,6 +271,23 @@ final class PlateView: MTKView, MTKViewDelegate {
         cb.commit()
         drawn = state
         newFrame = false
+    }
+}
+
+private struct PlateLayer {
+    var plate: SIMD4<Float>
+    var atlas: SIMD4<Float>
+    var info: SIMD4<Float>
+}
+
+/// stage-<時>-layers.json の1行
+private struct LayerRow: Decodable {
+    var depth: Float
+    var plate: [Float]
+    var atlas: [Float]
+    var gpu: PlateLayer {
+        PlateLayer(plate: SIMD4(plate[0], plate[1], plate[2], plate[3]), atlas: SIMD4(atlas[0], atlas[1], atlas[2], atlas[3]),
+                   info: SIMD4(depth, 0, 0, 0))
     }
 }
 
@@ -282,7 +322,7 @@ private struct PlateUniforms {
     var lastTouch = Date()
     var cycle = 0
 
-    static let idle: TimeInterval = 20
+    static let idle: TimeInterval = 60   // 12/14 本人「近づくのは60秒放置していたら」（20→60）
     static let stay: TimeInterval = 40
     static let zoom: CGFloat = 2.3
 
@@ -493,8 +533,8 @@ private let plateShader = #"""
 using namespace metal;
 
 // 舞台の板を、深さに合わせてずらして描く（Parallax.swift の PlateView）。
-// 板の各点 q は、傾きに合わせて shift × (深さ − z0) だけずれて見える。画面の点 p に来る板の点 q を、
-// q = p − shift × (深さ(q) − z0) の繰り返しで探す（ずれは小さいので数回で落ち着く）
+// 深さ d の物は、傾きに合わせて shift × (d − z0) だけずれて見える。部屋（奥の板）は深さが場所で変わるので、
+// 画面の点 p に来る板の点 q を q = p − shift × (深さ(q) − z0) の繰り返しで探す。部品は1枚ずつ平らな深さなので、丸ごとずらす
 
 struct PlateIn { float4 pos [[position]]; float2 uv; };
 
@@ -508,6 +548,25 @@ struct PlateU {
     float aspect;    // 板の幅 ÷ 高さ
 };
 
+// 部品の層 1枚：板の中の位置（x, y, 幅, 高さ。板の 0〜1）、atlas の中の位置、深さ（info.x）
+struct PlateLayer { float4 plate; float4 atlas; float4 info; };
+
+// ぼけ。ピントの外ほど大きく、粗い段（ミップマップ）から2つの輪で拾う（点を増やさずに二重写りにならない）。
+// rad は半径（その絵の 0〜1）、pxr は横の半径を画素で数えたもの。box の外は拾わない（隣の部品を拾わない）
+static half4 soft(texture2d<half> t, float2 c, float2 rad, float pxr, float4 box) {
+    constexpr sampler lin(filter::linear, address::clamp_to_edge);
+    constexpr sampler mip(filter::linear, mip_filter::linear, address::clamp_to_edge);
+    if (rad.x < 0.00002) return t.sample(lin, c);
+    float lod = max(log2(pxr * 0.5), 0.0);
+    half4 acc = t.sample(mip, clamp(c, box.xy, box.zw), level(lod));
+    for (int i = 0; i < 12; i++) {
+        float a = float(i) * 0.5236 + 0.26;
+        float k = (i % 2 == 0 ? 0.5 : 1.0);
+        acc += t.sample(mip, clamp(c + float2(cos(a), sin(a)) * rad * k, box.xy, box.zw), level(lod));
+    }
+    return acc / 13.0h;
+}
+
 vertex PlateIn plate_vertex(uint vid [[vertex_id]]) {
     float2 p = float2((vid << 1) & 2, vid & 2);
     PlateIn o;
@@ -517,53 +576,34 @@ vertex PlateIn plate_vertex(uint vid [[vertex_id]]) {
 }
 
 fragment half4 plate_fragment(PlateIn in [[stage_in]],
-                              texture2d<half> color [[texture(0)]],
-                              texture2d<half> depth [[texture(1)]],
-                              texture2d<half> back [[texture(2)]],
-                              texture2d<half> backDepth [[texture(3)]],
-                              constant PlateU &u [[buffer(0)]]) {
+                              texture2d<half> back [[texture(0)]],
+                              texture2d<half> backDepth [[texture(1)]],
+                              texture2d<half> atlas [[texture(2)]],
+                              constant PlateU &u [[buffer(0)]],
+                              constant PlateLayer *L [[buffer(1)]],
+                              constant uint &n [[buffer(2)]]) {
     constexpr sampler lin(filter::linear, address::clamp_to_edge);
     float2 p = (in.uv - u.origin) / u.size;
+    // 部屋（窓の外・壁・カウンター）：部品の無い奥の板を、その深さで引く
     float2 q = p;
-    for (int i = 0; i < 6; i++) {
-        float d = depth.sample(lin, q).r;
+    for (int i = 0; i < 4; i++) {
+        float d = backDepth.sample(lin, q).r;
         q = p - u.shift * (d - u.z0);
     }
-    // 部品（ランプ・コード・枝・台…）の上に着地し、繰り返しが落ち着いたときだけ、その色を使う。
-    // それ以外は、部品の無い奥の板を、奥の深さで同じように引く（細いものの二重写りと、直線の曲がりを出さない）
-    float dq = depth.sample(lin, q).r;
-    float gap = length(q - (p - u.shift * (dq - u.z0))) / max(length(u.shift), 1e-5);
-    // 深さの絵は1画素太らせてあるので、物の脇の窓枠まで物と一緒に動いてしまう。奥の板と色が同じ所は部品ではない
-    half4 c = color.sample(lin, q);
-    half3 dc = abs(c.rgb - back.sample(lin, q).rgb);
-    bool prop = (float(backDepth.sample(lin, q).r) - dq) > 0.02 && gap < 0.02 && max(dc.r, max(dc.g, dc.b)) > 0.035h;
-    if (!prop) {
-        float2 b = p;
-        for (int i = 0; i < 4; i++) {
-            float d = backDepth.sample(lin, b).r;
-            b = p - u.shift * (d - u.z0);
-        }
-        c = back.sample(lin, b);
-        q = b;
-    }
-    if (u.blur > 0.001) {
-        // ピントの外ほど大きくぼかす。足もとの深さの近くはぼかさない（その子の乗っている岩・枝まで見える）。
-        // 粗い段（ミップマップ）から2つの輪で拾うので、点を増やさずに二重写りにならない
-        float d = depth.sample(lin, q).r;
-        float amt = u.blur * smoothstep(0.06, 0.45, abs(d - u.focus));
-        if (amt > 0.001) {
-            constexpr sampler mip(filter::linear, mip_filter::linear, address::clamp_to_edge);
-            float r = amt * 0.02;                                  // 板の幅に対する半径
-            float lod = max(log2(r * float(color.get_width()) * 0.5), 0.0);
-            half4 acc = color.sample(mip, q, level(lod));
-            for (int i = 0; i < 12; i++) {
-                float a = float(i) * 0.5236 + 0.26;
-                float k = (i % 2 == 0 ? 0.5 : 1.0) * r;
-                acc += color.sample(mip, q + float2(cos(a), sin(a) * u.aspect) * k, level(lod));
-            }
-            c = acc / 13.0h;
-        }
+    float r0 = 0.02 * u.blur * smoothstep(0.06, 0.45, abs(float(backDepth.sample(lin, q).r) - u.focus));
+    half4 c = soft(back, q, float2(r0, r0 * u.aspect), r0 * float(back.get_width()), float4(0, 0, 1, 1));
+    // 部品：1枚ずつ平らな深さなので、そのぶん丸ごとずらして、描いた順に重ねる（後ろの部品が、前の部品の陰からそのまま出てくる）
+    for (uint i = 0; i < n; i++) {
+        float2 t = (p - u.shift * (L[i].info.x - u.z0) - L[i].plate.xy) / L[i].plate.zw;
+        if (any(t < 0.0) || any(t > 1.0)) continue;
+        float2 a = L[i].atlas.xy + t * L[i].atlas.zw;
+        float r = 0.02 * u.blur * smoothstep(0.06, 0.45, abs(L[i].info.x - u.focus));
+        float2 sc = L[i].atlas.zw / L[i].plate.zw;
+        half4 s = soft(atlas, a, float2(r, r * u.aspect) * sc, r * float(atlas.get_width()) * L[i].atlas.z / L[i].plate.z,
+                       float4(L[i].atlas.xy, L[i].atlas.xy + L[i].atlas.zw));
+        c.rgb = s.rgb + c.rgb * (1.0h - s.a);   // atlas は乗算済みのアルファ
     }
     return half4(c.rgb, 1.0h);
 }
 """#
+

@@ -226,6 +226,10 @@ struct ScalePattern: View {
     func start() {
         #if targetEnvironment(simulator)
         guard sim == nil else { return }
+        if let f = UserDefaults.standard.string(forKey: "tilt")?.split(separator: ",").compactMap({ Double($0) }), f.count == 2 {
+            angle = CGSize(width: f[0], height: f[1])   // 試し撮り：-tilt 11,0（その傾きで止める）
+            return
+        }
         sim = Task { @MainActor in
             var t = 0.0
             while !Task.isCancelled {
