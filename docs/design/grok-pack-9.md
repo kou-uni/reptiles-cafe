@@ -64,7 +64,7 @@
 
 ### 写真から描き直す（描けた）
 
-**12/13 描けた。** 本人「まぁこんなもんだろう」「ドバイは無しにする」。窓の外は、ニューヨーク・ハワイ・ギリシャの3つに決まった（アラブはやめた）。ニューヨークとハワイは、続けて貼られた2枚目に替えた（本人「こっちにして」。1枚目は view-1-ny-c.jpg・view-3-hawaii-c.jpg に残す）。使うのは view-1-ny-d.jpg・view-3-hawaii-d.jpg・view-4-greece-c.jpg。本人「OK、これで行こう」で、この3枚を置き方 C で使うと決まった。
+**12/13 描けた。** 本人「まぁこんなもんだろう」「ドバイは無しにする」。窓の外は、ニューヨーク・ハワイ・ギリシャの3つに決まった（アラブはやめた）。ニューヨークとハワイは、続けて貼られた2枚目に替えた（本人「こっちにして」。1枚目は view-1-ny-c.jpg・view-3-hawaii-c.jpg に残す）。使うのは view-1-ny-d.jpg・view-3-hawaii-d.jpg・view-4-greece-c.jpg。本人「OK、これで行こう」で、この3枚を置き方 C で使うと決まった。同じ会話で描かれて使わなかった5枚（ニューヨークとハワイの兄弟案1枚ずつ、ドバイ風のヤシの島3枚）は [unused/](../../art/grok/pack9/unused/) に置いた（12/13 の引き継ぎで /tmp から移した。画素はそのまま、Grok の埋め込み情報だけ外した）。
 
 <img src="../../art/grok/pack9/view-1-ny-d.jpg" width="150" alt="ニューヨーク"> <img src="../../art/grok/pack9/view-3-hawaii-d.jpg" width="150" alt="ハワイ"> <img src="../../art/grok/pack9/view-4-greece-c.jpg" width="150" alt="ギリシャ">
 
