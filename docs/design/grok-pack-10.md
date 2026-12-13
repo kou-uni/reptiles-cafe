@@ -24,19 +24,21 @@
 
 > 「三匹が窓の外に向かって笑顔で手を振って呼んでいる感じがいい」
 
-**見る人は窓の外にいる。** 店の前を通りかかった人に、窓の中の3匹が「おいでよ」と手を振る。アプリを開くたびに、3匹のほうから迎えてくれる形にする。3匹とも片方の前足を高く上げて振り、もう片方の前足は窓の下の縁に置く。口を開けて笑い、こちらを見る。手を上げる高さをそろえず、3本の手が頭の間で重ならないようにする（小さくしたとき、手と頭が1つの塊に見えないように）。窓の中は、店の明かりの色（暖かいクリーム）一色にして、3匹を浮かせる。
+**見る人は窓の外にいる。** 店の前を通りかかった人に、窓の中の3匹が「おいでよ」と手を振る。アプリを開くたびに、3匹のほうから迎えてくれる形にする。3匹とも片方の前足を高く上げて振り、もう片方の前足は窓の下の縁に置く。口を開けて笑い、こちらを見る。手を上げる高さをそろえず、3本の手が頭の間で重ならないようにする（小さくしたとき、手と頭が1つの塊に見えないように）。窓の中は、店の明かりの色（暖かいクリーム）一色にして、3匹を浮かせる。**窓は比喩で、絵の四辺がそのまま窓枠になる**（12/14 本人「枠いっぱいに窓枠があるような形に」）。
 
 | 記号 | 窓 | 形 | 向く使い道 |
 |---|---|---|---|
-| W1 | まるい窓 | 正方形 | アイコン・バッジ・ステッカー |
-| W2 | 店の窓と日よけ（上の看板に字をこちらで入れる） | 横長 2:1 | 見出し・ページの上・名刺 |
+| W1 | 絵の四辺が窓枠 | 正方形 | アイコン・バッジ・ステッカー |
+| W2 | 絵の四辺が窓枠（下の窓の台に字をこちらで入れる） | 横長 2:1 | 見出し・ページの上・名刺 |
 
-### W1　まるい窓から手を振る — 正方形
+### W1　枠いっぱいの窓から手を振る — 正方形
+
+**窓は比喩。** 絵の四辺がそのまま窓枠になり、見る人は窓の外から中をのぞく。窓枠の内側いっぱいに3匹がいて、こちらへ手を振る。アイコンは iPhone で角が丸く切られるので、窓枠の角も丸くし、角に大事な物を置かない。
 
 1. 新しいチャットを開く
 2. すぐ下のリンクの絵を2枚とも保存して、添える（1枚目が3匹、2枚目が白い正方形の紙）
 3. プロンプトを貼って送る
-4. 見るところ：3匹とも見本の顔のまま（とろびはオレンジ、かすれは白に黒い丸、おぼろはクリーム色で金色のとげのまつげ）／3匹とも片方の前足を上げて振り、口を開けて笑い、こちらを見ている／上げた手が頭に重なっていない／窓の中は暖かいクリーム一色（家具・景色を描いていない）／窓はまんまる／字が1つも無い／窓の外はマゼンタ一色／正方形
+4. 見るところ：絵の四辺がぜんぶ木の窓枠で、外側に何も無い（マゼンタも白も無い）／下の辺は少し太い窓の台／3匹とも見本の顔のまま／3匹とも片方の前足を上げて振り、口を開けて笑い、こちらを見ている／上げた手が頭に重なっていない／窓の中は暖かいクリーム一色（家具・景色を描いていない）／字が1つも無い／正方形
 5. 描けたら、ここに貼る
 
 添える絵 1枚目（3匹の見本） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/ref-trio.png
@@ -44,27 +46,29 @@
 添える絵 2枚目（白い正方形の紙。正方形にするため） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/canvas-1x1.png
 
 ```
-A logo illustration on a flat, solid magenta background (#FF00FF), edge to edge. Use the second picture only for the shape of the frame: make the picture a perfect square, like the second picture.
+A logo illustration that fills the whole picture, edge to edge. Use the second picture only for the shape of the frame: make the picture a perfect square, like the second picture.
 
 Draw the three reptile characters from the first picture, keeping their faces, colors and markings exactly, and in exactly their drawing style: thick, even dark-brown outlines, flat clean colors with one hard-edged shadow tone, and one small hard white highlight in each big round eye.
 
-In the middle of the picture is one perfectly round cafe window, seen straight from the front from outside the cafe, filling most of the picture. Its frame is a thick ring of honey-colored wood with a dark walnut-brown outer edge (#4A2E1F), and along the bottom of the circle runs a small flat wooden window sill. The window is open, with no glass and no reflections. Inside the window, the cafe is filled with one flat, warm, glowing cream color (#FFE9C2): no furniture, no lamps, no shelves, no details at all.
+The edges of the picture are a window frame. We stand outside a cafe and look in through its window, and the window fills the whole picture: a thick frame of honey-colored wood with a dark walnut-brown outer edge (#4A2E1F) runs along all four edges of the picture, with softly rounded inner corners. The bottom side of the frame is a little thicker: a flat wooden window sill. There is nothing outside the frame. The window is open, with no glass and no reflections. Inside the frame, the cafe is filled with one flat, warm, glowing cream color (#FFE9C2): no furniture, no lamps, no shelves, no details at all.
 
-The three are inside the cafe, behind the window, seen from the chest up, side by side and close together, leaning toward us. They are calling to someone passing by outside: each one rests one front foot on the window sill and raises the other front foot high, waving at us with the little toes spread wide, mouths open in big happy smiles, eyes looking straight at us.
+The three are inside the cafe, filling the window, seen from the chest up, side by side and close together, leaning toward us. They are calling to someone passing by outside: each one rests one front foot on the window sill and raises the other front foot high, waving at us with the little toes spread wide, mouths open in big happy smiles, eyes looking straight at us.
 - On the left: the orange bearded dragon, with its spiky cream beard and small blue-grey spots, waving its left front foot high beside its head.
 - In the middle, a little higher than the other two: the white leopard gecko with bold round black spots and huge glossy black eyes, waving one front foot just above its head.
 - On the right: the pale cream crested gecko with golden spiky eyelash crests above its brown eyes, waving its right front foot high beside its head.
-The three raised feet are at different heights and never cover a face or another head. The heads are large, with a clear gap between each head, so the three faces and the three waving feet read clearly even when the logo is tiny, like a phone app icon.
+The three raised feet are at different heights and never cover a face or another head. The heads are large, with a clear gap between each head, so the three faces and the three waving feet read clearly even when the picture is tiny, like a phone app icon. Keep the corners of the picture free of faces and feet.
 
-Only the round window and the three characters. Outside the wooden ring, nothing but the flat magenta background: no wall, no plants, no shadow, no text, no letters, no numbers, no logos anywhere in the picture. No glow beyond the window, no gradients, no blur, no texture in the background.
+Only the window frame and the three characters. No plants, no curtains, no sign, no text, no letters, no numbers, no logos anywhere in the picture. No glow, no gradients, no blur.
 ```
 
-### W2　店の窓から手を振る — 横長
+### W2　枠いっぱいの窓から手を振る — 横長
+
+W1 と同じ窓を横長にする。下の窓の台を太い板にして、そこに字（爬虫類カフェ）をこちらで入れる。
 
 1. 新しいチャットを開く
 2. すぐ下のリンクの絵を2枚とも保存して、添える（1枚目が3匹、2枚目が白い横長の紙）
 3. プロンプトを貼って送る
-4. 見るところ：W1 と同じ／窓の上に、テラコッタとクリームのしまの日よけ／日よけの上の看板は何も書いていないクリーム色／字が1つも無い／横長
+4. 見るところ：W1 と同じ／下の窓の台が太い板で、何も書いていないクリーム色の面がある／横長
 5. 描けたら、ここに貼る
 
 添える絵 1枚目（3匹の見本） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/ref-trio.png
@@ -72,19 +76,19 @@ Only the round window and the three characters. Outside the wooden ring, nothing
 添える絵 2枚目（白い横長の紙。横長にするため） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/canvas-2x1.png
 
 ```
-A logo illustration on a flat, solid magenta background (#FF00FF), edge to edge. Use the second picture only for the shape of the frame: make the picture wide, twice as wide as it is tall, like the second picture.
+A logo illustration that fills the whole picture, edge to edge. Use the second picture only for the shape of the frame: make the picture wide, twice as wide as it is tall, like the second picture.
 
 Draw the three reptile characters from the first picture, keeping their faces, colors and markings exactly, and in exactly their drawing style: thick, even dark-brown outlines, flat clean colors with one hard-edged shadow tone, and one small hard white highlight in each big round eye.
 
-In the middle of the picture is the front of one small cafe, seen straight on from the street, about three fifths as wide as the picture: no walls beyond it, just this shop front floating on the magenta. At the top is a plain wooden sign board, a long rounded rectangle with a darker-brown rim and a completely blank, flat cream panel (#FFF6E6) inside: no letters, no marks, no pattern on it. Under the sign hangs a short scalloped awning with wide stripes of terracotta (#B5523B) and cream. Under the awning is one wide shop window with a honey-colored wooden frame, a dark walnut-brown outer edge (#4A2E1F) and a flat wooden window sill along the bottom. The window is open, with no glass and no reflections. Inside, the cafe is filled with one flat, warm, glowing cream color (#FFE9C2): no furniture, no lamps, no shelves, no details at all.
+The edges of the picture are a window frame. We stand outside a cafe and look in through its window, and the window fills the whole picture: a thick frame of honey-colored wood with a dark walnut-brown outer edge (#4A2E1F) runs along all four edges of the picture, with softly rounded inner corners. The bottom side of the frame is a wide, flat wooden window sill, about one quarter as tall as the picture, and on its front face is a long, completely blank, flat cream panel (#FFF6E6) with a thin darker-brown rim: no letters, no marks, no pattern on it. There is nothing outside the frame. The window is open, with no glass and no reflections. Inside the frame, the cafe is filled with one flat, warm, glowing cream color (#FFE9C2): no furniture, no lamps, no shelves, no details at all.
 
-The three are inside the cafe, behind the window, seen from the chest up, side by side and close together, leaning toward us. They are calling to someone passing by outside: each one rests one front foot on the window sill and raises the other front foot high, waving at us with the little toes spread wide, mouths open in big happy smiles, eyes looking straight at us.
+The three are inside the cafe, in the middle of the window, seen from the chest up, side by side and close together, leaning toward us. They are calling to someone passing by outside: each one rests one front foot on the window sill and raises the other front foot high, waving at us with the little toes spread wide, mouths open in big happy smiles, eyes looking straight at us.
 - On the left: the orange bearded dragon, with its spiky cream beard and small blue-grey spots, waving its left front foot high beside its head.
 - In the middle, a little higher than the other two: the white leopard gecko with bold round black spots and huge glossy black eyes, waving one front foot just above its head.
 - On the right: the pale cream crested gecko with golden spiky eyelash crests above its brown eyes, waving its right front foot high beside its head.
 The three raised feet are at different heights and never cover a face or another head. The heads are large, with a clear gap between each head.
 
-Only the shop front and the three characters. No door, no plants, no street, no ground, no shadow on the background, no text, no letters, no numbers, no logos anywhere in the picture. No glow beyond the window, no gradients, no blur, no texture in the background.
+Only the window frame and the three characters. No plants, no curtains, no awning, no sign above, no text, no letters, no numbers, no logos anywhere in the picture. No glow, no gradients, no blur.
 ```
 
 ---
