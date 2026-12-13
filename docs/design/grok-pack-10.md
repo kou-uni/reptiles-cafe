@@ -1,0 +1,121 @@
+# Grok パック10 — ロゴ（3匹が顔を出す）
+
+> 「ロゴもデザインして欲しい。3匹が顔出してる感じがいいかな。しっかりデザインして。grokのプロンプトを出して」（2026-12-14）
+
+## 考え方
+
+- **ロゴは「図」と「字」に分ける。** Grok が描くのは図（3匹と、3匹が顔を出す物）だけ。字（爬虫類カフェ／REPTILES CAFE）は、アプリと同じ M PLUS Rounded 1c の Black で、こちらが組む。Grok は字が崩れやすく、日本語は特に崩れるため
+- **図は、小さくしても3匹に見えること。** 頭を大きく、3つの頭の間にすき間を空け、余計な物を描かない。アプリのアイコン（29pt）まで縮めて確かめる
+- **3匹の並びは、舞台と同じ。** 左にとろび（フトアゴ）、真ん中にかすれ（レオパ）、右におぼろ（クレス）。真ん中のかすれを少し高くして、3つの頭で山の形を作る
+- **3案を描き、並べて1つ選ぶ。** 使う場所が違う。L1 は横長（アプリの見出し・ページの上）、L2 と L3 は正方形（アイコン・ステッカー・SNS）
+- **背景はマゼンタ。** こちらで抜く。かすれ・おぼろは白いので、白い背景だと抜けない
+
+| 記号 | 3匹が顔を出す物 | 形 | 向く使い道 |
+|---|---|---|---|
+| L1 | カフェの看板（字はこちらで入れる） | 横長 2:1 | 見出し・ページの上・名刺 |
+| L2 | カフェのカップ | 正方形 | アイコン・ステッカー |
+| L3 | まるい窓（窓の外の景色を選べるのと、つながる） | 正方形 | アイコン・バッジ |
+
+**使い方。** どれも新しいチャットで1つずつ作る。添える絵は2枚：1枚目が3匹の見本、2枚目が形を決める白い紙。直リンクはプロンプトのすぐ上にある。何枚か出たら、いちばん良い1枚をここに貼る。
+
+<img src="../../art/grok/pack10/ref-trio.png" width="480" alt="3匹の見本">
+
+---
+
+### L1　看板のうえから — 横長
+
+1. 新しいチャットを開く
+2. すぐ下のリンクの絵を2枚とも保存して、添える（1枚目が3匹、2枚目が白い横長の紙）
+3. プロンプトを貼って送る
+4. 見るところ：3匹とも見本の顔のまま（とろびはオレンジで口を開けて笑う、かすれは白に黒い丸の模様で目が大きい、おぼろはクリーム色で目の上に金色のとげのまつげ）／見えるのは頭と首と前足だけ／前足の指が看板の上の縁にかかっている／看板のまん中は何も書いていないクリーム色／字が1つも無い／背景はマゼンタ一色／横長
+5. 描けたら、ここに貼る
+
+添える絵 1枚目（3匹の見本） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/ref-trio.png
+
+添える絵 2枚目（白い横長の紙。横長にするため） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/canvas-2x1.png
+
+```
+A logo illustration on a flat, solid magenta background (#FF00FF), edge to edge. Use the second picture only for the shape of the frame: make the picture wide, twice as wide as it is tall, like the second picture.
+
+Draw the three reptile characters from the first picture, keeping their faces, colors and markings exactly, and in exactly their drawing style: thick, even dark-brown outlines, flat clean colors with one hard-edged shadow tone, and one small hard white highlight in each big round eye.
+
+In the middle of the picture stands one wide, plain wooden cafe sign board, a long rounded rectangle about four fifths as wide as the picture and a little more than one third as tall, seen straight from the front, sitting in the lower half of the picture. It is made of warm honey-colored wood with a thick darker-brown rim, and inside the rim is a large, completely blank, flat cream panel (#FFF6E6). Leave the panel empty: no letters, no marks, no pattern, no wood grain on it.
+
+Three heads peek up from behind the top edge of the board, side by side and close together, like children peeking over a counter. Only their heads, necks and front feet show; their bodies are hidden behind the board. Each one rests both little front feet on the top edge of the board, with the toes curled over the rim.
+- On the left: the orange bearded dragon, with its spiky cream beard and small blue-grey spots, mouth open in a big happy grin.
+- In the middle, a little higher than the other two: the white leopard gecko with bold round black spots and huge glossy black eyes, smiling gently.
+- On the right: the pale cream crested gecko with golden spiky eyelash crests above its brown eyes, smiling softly.
+All three look straight at us. The heads are large, and there is a clear gap of magenta between each head, so that the three outlines read clearly even when the logo is printed very small.
+
+Only the board and the three characters. No other objects, no cups, no plants, no ground, no shadow on the background, no text, no letters, no numbers, no logos anywhere in the picture. No glow, no gradients, no blur, no texture in the background.
+```
+
+---
+
+### L2　カップのふちから — 正方形
+
+1. 新しいチャットを開く
+2. すぐ下のリンクの絵を2枚とも保存して、添える（1枚目が3匹、2枚目が白い正方形の紙）
+3. プロンプトを貼って送る
+4. 見るところ：3匹とも見本の顔のまま／カップから頭と前足だけが出ている／カップはクリーム色に、テラコッタの太い帯／字が1つも無い／湯気・泡・飲み物の中身を描いていない／背景はマゼンタ一色／正方形
+5. 描けたら、ここに貼る
+
+添える絵 1枚目（3匹の見本） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/ref-trio.png
+
+添える絵 2枚目（白い正方形の紙。正方形にするため） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/canvas-1x1.png
+
+```
+A logo illustration on a flat, solid magenta background (#FF00FF), edge to edge. Use the second picture only for the shape of the frame: make the picture a perfect square, like the second picture.
+
+Draw the three reptile characters from the first picture, keeping their faces, colors and markings exactly, and in exactly their drawing style: thick, even dark-brown outlines, flat clean colors with one hard-edged shadow tone, and one small hard white highlight in each big round eye.
+
+In the lower part of the picture sits one big, chunky cafe mug seen from the front and a little from above, about two thirds as wide as the picture. The mug is smooth glazed ceramic in warm cream (#FFF6E6), with one broad terracotta band (#B5523B) around its middle and a round, thick handle on the right. The band is plain: no letters, no marks, no pattern on it.
+
+The three are sitting inside the mug, and only their heads, necks and front feet show above the rim, side by side and close together. Each one rests both little front feet on the rim, with the toes curled over it.
+- On the left: the orange bearded dragon, with its spiky cream beard and small blue-grey spots, mouth open in a big happy grin.
+- In the middle, a little higher than the other two: the white leopard gecko with bold round black spots and huge glossy black eyes, smiling gently.
+- On the right: the pale cream crested gecko with golden spiky eyelash crests above its brown eyes, smiling softly.
+All three look straight at us. The heads are large, and there is a clear gap of magenta between each head, so that the three outlines read clearly even when the logo is tiny, like a phone app icon.
+
+Only the mug and the three characters. No steam, no foam, no drink, no saucer, no spoon, no plants, no table, no shadow on the background, no text, no letters, no numbers, no logos anywhere in the picture. No glow, no gradients, no blur, no texture in the background.
+```
+
+---
+
+### L3　まるい窓から — 正方形
+
+1. 新しいチャットを開く
+2. すぐ下のリンクの絵を2枚とも保存して、添える（1枚目が3匹、2枚目が白い正方形の紙）
+3. プロンプトを貼って送る
+4. 見るところ：3匹とも見本の顔のまま／まるい窓の下の縁から、頭と前足だけが出ている／窓の中は明るい水色の空と、小さな雲2つだけ（建物・景色を描いていない）／窓の輪は濃い木の色で、まんまる／字が1つも無い／窓の外はマゼンタ一色／正方形
+5. 描けたら、ここに貼る
+
+添える絵 1枚目（3匹の見本） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/ref-trio.png
+
+添える絵 2枚目（白い正方形の紙。正方形にするため） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/canvas-1x1.png
+
+```
+A logo illustration on a flat, solid magenta background (#FF00FF), edge to edge. Use the second picture only for the shape of the frame: make the picture a perfect square, like the second picture.
+
+Draw the three reptile characters from the first picture, keeping their faces, colors and markings exactly, and in exactly their drawing style: thick, even dark-brown outlines, flat clean colors with one hard-edged shadow tone, and one small hard white highlight in each big round eye.
+
+In the middle of the picture is one perfectly round window, like a ship's porthole, seen straight from the front and filling most of the picture. Its frame is a thick ring of dark walnut-brown wood (#4A2E1F) with a thin light honey-colored inner rim. Inside the ring is a clear, light sky blue (#BFE3F5) with two small, soft, rounded white clouds drawn as flat shapes. Nothing else is inside the window: no buildings, no sea, no sun.
+
+The three are just below the window, peeking up into it from its lower edge, so their heads overlap the lower part of the blue circle. Only their heads, necks and front feet show, side by side and close together. Each one rests both little front feet on the lower part of the wooden ring, with the toes curled over it.
+- On the left: the orange bearded dragon, with its spiky cream beard and small blue-grey spots, mouth open in a big happy grin.
+- In the middle, a little higher than the other two: the white leopard gecko with bold round black spots and huge glossy black eyes, smiling gently.
+- On the right: the pale cream crested gecko with golden spiky eyelash crests above its brown eyes, smiling softly.
+All three look straight at us. The heads are large, and there is a clear gap between each head, so that the three outlines read clearly even when the logo is tiny, like a phone app icon.
+
+Only the round window and the three characters. Outside the wooden ring, nothing but the flat magenta background: no wall, no room, no plants, no shadow, no text, no letters, no numbers, no logos anywhere in the picture. No glow, no gradients, no blur, no texture in the background.
+```
+
+---
+
+## 描けたら、こちらでやること
+
+1. マゼンタを抜く（縁の色のにじみも落とす）
+2. 字を組む：「爬虫類カフェ」を M PLUS Rounded 1c Black、焦げ茶 #2B1A12。下に小さく「REPTILES CAFE」を字間を空けて。L1 は看板のクリームの面に、L2・L3 は図の下に
+3. 3通りに組む：横（図＋字）・縦（図の下に字）・図だけ（アイコン）
+4. 大きさの見本を1枚にする：1024・180・60・29pt、明るい地・暗い地。29pt で3匹に見えるかを見る（[今のアイコンの見本](icon-proof.jpg) と同じ形で並べる）
+5. 並べて見せる。アプリのアイコンを替えるかは、並べてから決める
