@@ -25,18 +25,21 @@
 
 ## 絵の割り付け（9:16、上から）
 
-| 高さ | 置くもの | アプリで重なるもの |
-|---|---|---|
-| 0–9% | 白い天井、左右の隅から垂れるポトス | 上の帯（時計・見出し） |
-| 9–57% | 左から 62% まで、床から天井までの大きな窓。外は高い階から見た高層マンションの上の方と空。右側は濃いウォルナットの棚と植物の壁 | — |
-| 30% | 天井から細いワイヤーで吊った黒いレールと、3つのスポットライト（石・シェルター・枝へ向ける） | — |
-| 44% | 右の棚から左へ伸びる太い木の枝（48〜80%）。左端は窓の前で、後ろに濃い緑のポトスが垂れる。上は空ける → **おぼろ** | — |
-| 57% | 横いっぱいの低いカウンターの天板（明るいオーク） | — |
-| 57% の左 27% | 平たいスレートの石と、その上の黒いドームのヒートランプ → **とろび** | — |
-| 57% の中央 52% | コルクのシェルター。入口はこちら向き、前を空ける → **かすれ** | — |
-| 57–100% | カウンターの前面（縦の板）とテラゾーの床。静かに | 記録の札・ボタン |
+**小物を、3匹の大きさに合わせる。** 3匹はそれぞれ絵の幅の約4分の1〜3割で立つ。石は とろびより広く、シェルターは かすれより大きく、枝は おぼろが乗れる太さにする（12/13 本人「全体的にサイズが合わない」）。
+寄りは絵の中で作り、アプリの寄りは約1.0倍に戻す。そのとき見出しと記録の札の間に見えるのは、絵の横 10〜90%・縦 11〜72%（`Stage.plate` の式で計算）。おぼろの頭は、この上端より下に収める。
 
-左右の端 8% は、画面の幅と傾けで見切れる。そこには手前の大きな葉だけを置く。
+| 場所 | 置くもの | アプリで重なるもの |
+|---|---|---|
+| 0–8% | 白い天井 | 上の帯（時計・見出し） |
+| 8–60% | 左端から横 55% まで、床から天井までの大きな窓。外は高い階から見た高層マンションの上の方と、広い空。横 55% から右は、濃いウォルナットの棚の壁と、濃い緑のポトス・シダの幕 | — |
+| 15% | 窓の左上（横 12〜45%）に細いワイヤーで吊った黒いレールと、3つのスポットライト（石・シェルター・枝へ向ける）。右上には置かない（おぼろの場所） | — |
+| 31% | 右の壁から左へ伸びる太い枝（横 50% から右端まで）。上（縦 12〜31%・横 52〜88%）は空け、後ろは濃い緑だけ → **おぼろ** | — |
+| 60–70% | カウンターの天板（明るいオーク）。前の縁が 70% | — |
+| 天板の左 | 大きく平たいスレートの石（横 10〜48%、上面が縦 64%）。真上に黒いドームのヒートランプ（頭は横 28%・縦 40〜46%）→ **とろび** | — |
+| 天板の右 | 大きなコルクのシェルター（横 60% から右端の外まで、縦 52〜65%）。その前と左（横 50〜85%）を空ける → **かすれ** | — |
+| 70–100% | カウンターの前面（縦の板）。静かに | 記録の札・ボタン |
+
+左右の端 10% は画面の幅で見切れる。そこには手前の大きな葉だけを置く。シェルターの右だけは見切れてよい（本人「ちょっとくらい見切れてていい」）。
 
 ---
 
@@ -48,26 +51,27 @@
 4. 4枚のうち、下の「見るところ」を全部満たす1枚を選ぶ。満たすものが無ければ、同じプロンプトで作り直す
 5. 選んだ1枚の共有リンクを送る
 
-見るところ：動物・人・字が無い／石の上・シェルターの前・枝の上が空いている／枝とシェルターの後ろが濃い緑か濃い木／窓が大きく、外に高層マンション／カウンターの天板が、絵の高さの真ん中より少し下
+見るところ：動物・人・字が無い／石とシェルターが大きく、シェルターの右が絵の右端で切れている／枝が上から3割くらいの高さで、その上が空いている／枝とシェルターの後ろが濃い緑か濃い木／窓が大きく、外は高い階からの眺め／カウンターの天板が、絵の上から6〜7割の高さ
 
 添える絵 → [actor-bearded-idle.png](https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/app/Resources/Video/actor-bearded-idle.png)
 
 ```
 Background plate for a mobile game home screen, vertical 9:16, straight front view at eye level, NO characters. A modern, stylish reptile lounge-café inside a high-rise apartment on a bright sunny day, in exactly the drawing style of the attached image. Use the attached image ONLY for the drawing style – do not draw that animal or any animal.
 
-CAMERA: close and tight. The long counter and the three resting spots are large and fill the middle of the picture; the room continues past every edge.
+CAMERA: very close to the counter. The stone, the lamp, the hide and the branch are big in the picture, and the room continues past every edge. The stone, the area in front of the hide and the top of the branch are three stages: the app adds a small character on each later, each about a quarter of the picture's width, so make each stage big enough for one.
 
 LAYOUT (percent of the image, from the top and from the left):
-- 0–9% from the top: a flat white ceiling with trailing pothos plants hanging down in the far left and far right corners. Keep it calm – the app's top bar covers it.
-- a slim matte-black light rail hangs from the ceiling on two thin black cables at about 30% from the top, in front of the upper part of the window, with three small black spotlights angled toward the stone, the hide and the branch.
-- back wall, 9–57% from the top: a HUGE floor-to-ceiling window with thin matte-black steel frames and slim mullions, covering the back wall from the left edge to about 62% of the width. Outside: we are on a very high floor, about the 40th floor – straight across we see only the UPPER floors and rooftops of other high-rise apartment towers, clean glass and white balconies, with lots of open clear blue sky and a few soft white clouds. No trees and no ground. Keep the towers simple, with few window lines. A generic city: no famous landmarks, no signs. Bright daylight pours in and falls on the counter as large hard-edged, window-shaped light patches.
-- right part of the back wall, from 62% to 100% of the width: a tall dark-walnut shelf wall covered with lush deep-green plants (pothos, ferns, philodendron). From it, at about 44% from the top, a thick natural wood branch is mounted horizontally and reaches left, so that it runs from about 48% to 80% of the width and its left end sits in front of the right part of the window – a high perch, flat and wide on top. Behind its left end, a curtain of dark-green pothos vines hangs down in front of the glass. Keep the space ABOVE the branch completely empty.
-- at about 57% from the top: the top surface of a long low counter in light oak, running across the whole width.
-  - on the LEFT, centered at about 27% of the width: a wide flat slate basking stone, right under a sleek matte-black dome heat lamp on a slim black arm (lamp head at about 40% from the top). Keep the space ABOVE the stone completely empty.
-  - in the CENTER, at about 52% of the width: a rounded cork-bark hide with its dark entrance facing the viewer, and a small flat clear area right in front of it. Keep the space ABOVE and IN FRONT of the hide completely empty.
+- 0–8% from the top: a flat white ceiling. Keep it calm – the app's top bar covers it.
+- back wall, 8–60% from the top: a HUGE floor-to-ceiling window with thin matte-black steel frames and slim mullions, from the left edge to about 55% of the width. Outside: we are on a very high floor, about the 40th floor – straight across we see only the UPPER floors and rooftops of other high-rise apartment towers, clean glass and white balconies, with lots of open clear blue sky and a few soft white clouds. No trees and no ground. Keep the towers simple, with few window lines. A generic city: no famous landmarks, no signs. Bright daylight pours in and falls on the counter as large hard-edged, window-shaped light patches.
+- the rest of the back wall, from 55% of the width to the right edge: a dark-walnut shelf wall covered with a dense curtain of deep-green pothos, ferns and philodendron.
+- at about 15% from the top, in the upper LEFT only (from about 12% to 45% of the width): a slim matte-black light rail hanging on two thin black cables in front of the window, with three small black spotlights angled toward the stone, the hide and the branch. No lights in the upper right.
+- a THICK natural wood branch mounted on the right wall, running horizontally from about 50% of the width to the right edge, its top flat and wide at about 31% from the top – a high perch. Behind it, only dark-green leaves. Keep the space above it (from 12% to 31% from the top, from 52% to 88% of the width) completely empty.
+- 60–70% from the top: the top surface of a long low counter in light oak, across the whole width; its front edge at about 70%.
+  - on the LEFT: a big, wide, flat dark slate basking stone, from about 10% to 48% of the width, its top at about 64% from the top. Above it, a sleek matte-black dome heat lamp on a slim black arm, its head centered at about 28% of the width and 40–46% from the top. Keep the space between the lamp and the stone completely empty.
+  - on the RIGHT: a big rounded cork-bark hide toward the back of the counter, from about 60% of the width to past the right edge and from 52% to 65% from the top, with its dark entrance facing the viewer. Keep a flat clear area in front of it and to its left, from about 50% to 85% of the width, completely empty.
 - directly behind the hide and directly behind the branch, put DARK deep-green leaves or dark walnut – never the bright window – so that small white animals placed there later will stand out. The bright window and the blue sky sit behind the stone on the left.
-- big plants: a tall monstera and a fiddle-leaf fig in matte white and terracotta pots at the far left and the far right; a few large leaves enter the picture from the left and right edges in the foreground.
-- below 57% from the top: the front of the counter with calm vertical light-oak slats, and a pale terrazzo floor. Keep it calm – the app's buttons cover it.
+- big plants: a monstera and a fiddle-leaf fig in matte white and terracotta pots stand at the far left and the far right, and their large leaves enter the picture from the left and right edges in the foreground.
+- below 70% from the top: the front of the counter with calm vertical light-oak slats. Keep it calm – the app's buttons cover it.
 Keep the window glass, the walls and the counter simple. No characters, no animals, no people, no text.
 
 STYLE: original hand-drawn Japanese mobile-game background art, crisp cel shading. Every shape has a clean outline drawn in a darker shade of its own color – never black, never dark brown – thinner than the outline in the attached image, so that characters added later with thick dark-brown outlines stand in front. Flat colors with exactly one hard-edged shadow tone and one small hard highlight per area. Light is drawn as flat hard-edged shapes (window-shaped light patches, light cones), never blurred. A refined modern palette: warm white walls, light oak, matte black steel, terracotta, deep green and sage green, clear sky blue. NO watercolor, NO airbrush, NO soft gradients, NO glow, NO bokeh, NO glossy 3D render, NO pastel rainbow or holographic colors. No text, no letters, no logo, no watermark, no border.
@@ -84,25 +88,44 @@ STYLE: original hand-drawn Japanese mobile-game background art, crisp cel shadin
 - **おぼろが入らない。** 枝が高く右寄り（縦 35%・横 53% から右）なので、頭が見出しの下に隠れ、右端も切れる。立つ所の後ろは白いマンションで、白い体が溶ける
 - **スポットライトが入らない。** 天井（縦 0〜10%）は切り取りの外
 - **街の描き込みが細かい。** 窓の格子とバルコニーが、3匹より細かい。高い階からの眺めにすると空が増えて、描き込みが減る
-- この寄りでは、絵を画面で約2.1倍に伸ばす。取り込みで、アニメ絵向けの拡大（線を保つもの）をかけてから使う（まだ試していない）
+- **大きさが合わない**（本人「全体的にサイズが合わない」）。石の幅がとろびと同じ、シェルターがかすれより小さい、枝がおぼろに対して細い。3匹の大きさは保ち、小物のほうを約2倍に描き直す（P1b）
+- 1回目の絵をこの切り取りで使うと、画面で約2.1倍に伸びて線がぼける。カメラを寄せて描き直せば、アプリの寄りは約1.0倍・伸びは約1.5倍で済む（いまの板は約1.7倍）
 
-## P1b　1回目の昼の絵を直す（おすすめ）
+## P1b　1回目の昼の絵を、寄せて描き直す（おすすめ）
 
-とろびの場所（石とランプ）は本人「いい感じ」なので、作り直さずに直す。
+本人（12/13）：「全体的にサイズが合わない」「このままだとクレスが見切れてしまう」
+1回目の部屋・小物・絵柄はそのまま使い、カメラを寄せて、石・ランプ・シェルター・枝を3匹に見合う大きさに描き直す。割り付けは上の表と同じ。とろびの石とランプ（本人「いい感じ」）は、同じ物を大きくするだけ。
 
-1. 1回目の昼の絵を Grok で開いて **「編集」**（または保存して添付）。比率は **9:16**
-2. 下の枠をコピーして貼り、送る
-3. 見るところ：石・ランプ・シェルター・カウンターが変わっていない／窓の外に木と地面が無く、空が多い／スポットライトが窓の上の方に下りている／枝が低くなり、左端が窓の前、その後ろが濃い緑
-4. 選んだ1枚の共有リンクを送る。P2 はこの絵から作る
+1. 下の絵（1回目の昼の絵）を保存する
+2. Grok で **新しいチャット** を開き、保存した絵を添える（Grok の中で1回目の絵を開いて「編集」でもよい）。比率は **9:16**
+3. 下の枠をコピーして貼り、送る
+4. 見るところ：動物・人・字が無い／石とシェルターが1回目の約2倍に大きく、シェルターの右が絵の右端で切れている／枝が上から3割くらいの高さで、その上が空いていて、後ろが濃い緑／スポットライトが左上に吊ってある／窓の外は高い階からの眺めで、空が多い
+5. 選んだ1枚の共有リンクを送る。P2 はこの絵から作る
 
-添える絵 → 1回目の昼の絵（本人の Grok にある。リポジトリには無い）
+カメラが寄らず、物が1回目と同じ大きさで出たら、同じプロンプトでもう一度送る。2回とも寄らなければ、P1 で一から作る（割り付けは同じ）。
+
+添える絵 → [day-try1.jpg（1回目の昼の絵）](https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack7/day-try1.jpg)
 
 ```
-Edit this image. Keep the drawing style, the camera, the colors, the counter, the slate stone, the black lamp, the cork hide and all the plants exactly the same, and change only these three things:
-1) the view outside the window: we are on a much higher floor, about the 40th floor. Straight across we see only the UPPER floors and rooftops of the other high-rise apartment towers, with much more open blue sky and a few soft white clouds. No trees and no ground are visible. Keep the towers simple, with fewer window lines.
-2) the three black spotlights: take them down from the ceiling and hang the slim black rail on two thin black cables at about 30% from the top, in front of the upper part of the window. Angle the three spotlights toward the slate stone, the cork hide and the wooden branch.
-3) the wooden branch: move it lower, to about 44% from the top, and make it reach further left, so that its left end sits in front of the right part of the window, above the cork hide. Behind its left end, add a curtain of dark-green pothos vines hanging down in front of the glass, so the area behind the branch is dark. Keep the top of the branch flat and wide, and keep the space above it completely empty.
-No characters, no animals, no people, no text.
+Redraw the attached picture as a new background plate for a mobile game home screen, vertical 9:16, straight front view at eye level, NO characters. Keep the same modern reptile lounge-café in a high-rise apartment on a bright sunny day, the same drawing style and colors, the same light-oak counter, the same flat dark slate stone, the same matte-black dome heat lamp, the same cork-bark hide and the same kinds of plants. Change only the camera, the sizes and the positions, as below.
+
+CAMERA: move much closer to the counter. The stone, the lamp, the hide and the branch are drawn about twice as big as in the attached picture, and the room continues past every edge. The stone, the area in front of the hide and the top of the branch are three stages: the app adds a small character on each later, each about a quarter of the picture's width, so make each stage big enough for one.
+
+LAYOUT (percent of the image, from the top and from the left):
+- 0–8% from the top: the white ceiling. Keep it calm – the app's top bar covers it.
+- back wall, 8–60% from the top: the huge floor-to-ceiling window with thin matte-black steel frames, from the left edge to about 55% of the width. Outside: we are now on a much higher floor, about the 40th floor – straight across we see only the UPPER floors and rooftops of the other high-rise apartment towers, with lots of open blue sky and a few soft white clouds. No trees and no ground. Keep the towers simple, with few window lines. No famous landmarks, no signs. Daylight falls on the counter as large hard-edged, window-shaped light patches.
+- the rest of the back wall, from 55% of the width to the right edge: a dark-walnut shelf wall covered with a dense curtain of deep-green pothos, ferns and philodendron.
+- at about 15% from the top, in the upper LEFT only (from about 12% to 45% of the width): the slim matte-black light rail, now hanging on two thin black cables in front of the window, with the three small black spotlights angled toward the stone, the hide and the branch. No lights in the upper right.
+- the branch: a THICK natural wood branch mounted on the right wall, running horizontally from about 50% of the width to the right edge, its top flat and wide at about 31% from the top. Behind it, only dark-green leaves. Keep the space above it (from 12% to 31% from the top, from 52% to 88% of the width) completely empty.
+- 60–70% from the top: the top surface of the light-oak counter, across the whole width; its front edge at about 70%.
+  - on the LEFT: the flat dark slate stone, now big and wide – from about 10% to 48% of the width, its top at about 64% from the top. Above it, the matte-black dome heat lamp on its slim black arm, its head centered at about 28% of the width and 40–46% from the top. Keep the space between the lamp and the stone completely empty.
+  - on the RIGHT: the rounded cork-bark hide, now big, toward the back of the counter – from about 60% of the width to past the right edge, and from 52% to 65% from the top – with its dark entrance facing the viewer. Keep a flat clear area in front of it and to its left, from about 50% to 85% of the width, completely empty.
+- directly behind the hide and directly behind the branch, put DARK deep-green leaves or dark walnut – never the bright window – so that small white animals placed there later will stand out. The bright window and the blue sky sit behind the stone on the left.
+- big monstera and fiddle-leaf fig leaves enter the picture from the left and right edges in the foreground.
+- below 70% from the top: the front of the counter with calm vertical light-oak slats. Keep it calm – the app's buttons cover it.
+Keep the window glass, the walls and the counter simple. No characters, no animals, no people, no text.
+
+STYLE: exactly the drawing style of the attached picture – original hand-drawn Japanese mobile-game background art, crisp cel shading. Every shape has a clean outline drawn in a darker shade of its own color – never black, never dark brown. Flat colors with exactly one hard-edged shadow tone and one small hard highlight per area. Light is drawn as flat hard-edged shapes, never blurred. NO watercolor, NO airbrush, NO soft gradients, NO glow, NO bokeh, NO glossy 3D render. No text, no letters, no logo, no watermark, no border.
 ```
 
 ---
@@ -171,7 +194,7 @@ Very subtle ambient loop of this day scene: soft white clouds drift slowly behin
 
 | 来るもの | 置き場 | あとでやること |
 |---|---|---|
-| P1b（または P1） | `Assets.xcassets/stage-day` | アニメ絵向けの拡大をかけてから入れる。立ち位置（`Stage.spot`）を測り直す。寄りは 1.4倍、見えるのは横 8〜65%・縦 26〜69%（`Stage.zoom`・`anchor`） |
+| P1b（または P1） | `Assets.xcassets/stage-day` | 寄り（`Stage.zoom`）を約1.0倍に戻す。立ち位置と大きさ（`Stage.spot`）を測り直す。画面での伸びは約1.5倍（いまの約1.7倍より小さい）なので、まず拡大の処理なしで入れて、実機で線を見る |
 | P2 | `Assets.xcassets/stage-night` | P1 と重ねて、ずれを測る |
 | P3 | `Resources/Video/stage-night.mp4` | 止め絵 `stage-night` は動画の最初のコマにする |
 | P4 | `Resources/Video/stage-day.mp4` | 昼も動画の板にする（アプリ側を足す） |
@@ -182,5 +205,5 @@ Very subtle ambient loop of this day scene: soft white clouds drift slowly behin
 
 ## どう作ったか
 
-割り付けは、いまの板の頼み方（[grok-pack-5.md](grok-pack-5.md) の B・C）を土台に、アプリの切り取り（`Stage.plate`：画面に見えるのは板の横 10〜79%・縦 3〜87%、記録の札の上端は板の縦 64%）から逆算して決めた。
-白い2匹の後ろを濃くするのは、参考動画のコマを見て決めた（下の資料）。プロンプトは、まだ Grok で試していない。
+割り付けは、いまの板の頼み方（[grok-pack-5.md](grok-pack-5.md) の B・C）を土台に、アプリの切り取り（`Stage.plate`）から逆算して決めた。12/13 に、1回目の昼の絵へ3匹の立ち絵を重ね、アプリと同じ式で切り取った図を作って本人と見た。小物の大きさ・枝の高さ・スポットライトの位置は、その図から決め直した（寄り約1.0倍で、見出しと記録の札の間に見えるのは絵の横 10〜90%・縦 11〜72%）。
+白い2匹の後ろを濃くするのは、参考動画のコマを見て決めた（[staging-reference.md](staging-reference.md)）。P1・P1b の今の割り付けは、まだ Grok で試していない。
