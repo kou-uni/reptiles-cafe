@@ -64,9 +64,9 @@
 
 ### 写真から描き直す（描けた）
 
-**12/13 描けた。** 本人「まぁこんなもんだろう」「ドバイは無しにする」。窓の外は、ニューヨーク・ハワイ・ギリシャの3つに決まった（アラブはやめた）。
+**12/13 描けた。** 本人「まぁこんなもんだろう」「ドバイは無しにする」。窓の外は、ニューヨーク・ハワイ・ギリシャの3つに決まった（アラブはやめた）。ニューヨークとハワイは、続けて貼られた2枚目に替えた（本人「こっちにして」。1枚目は view-1-ny-c.jpg・view-3-hawaii-c.jpg に残す）。使うのは view-1-ny-d.jpg・view-3-hawaii-d.jpg・view-4-greece-c.jpg。
 
-<img src="../../art/grok/pack9/view-1-ny-c.jpg" width="150" alt="ニューヨーク"> <img src="../../art/grok/pack9/view-3-hawaii-c.jpg" width="150" alt="ハワイ"> <img src="../../art/grok/pack9/view-4-greece-c.jpg" width="150" alt="ギリシャ">
+<img src="../../art/grok/pack9/view-1-ny-d.jpg" width="150" alt="ニューヨーク"> <img src="../../art/grok/pack9/view-3-hawaii-d.jpg" width="150" alt="ハワイ"> <img src="../../art/grok/pack9/view-4-greece-c.jpg" width="150" alt="ギリシャ">
 
 窓にはめて並べた（置き方 C）→ [compare-views-3.jpg](../../art/grok/pack9/compare-views-3.jpg)。本人が Grok で手で描いてチャットに貼った絵（PNG 1008×1792）を、JPEG にして取り込んだ。ハワイ・ギリシャも縦長で、余白なしに描けている。ハワイは H1、ギリシャは G1（どちらも CC BY 2.0）を手がかりに描いたので、アプリに入れるときはクレジットに作者名を載せる（作者は [view-references.md](view-references.md)）。
 
