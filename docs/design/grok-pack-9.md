@@ -11,9 +11,9 @@
 
 **絵は1枚ずつ別に描き、合成はこちらでやる。** 景色は景色だけ、パーツはマゼンタの上に1つだけの絵にする。描けたらここに貼ってくれれば、こちらでフレームにはめ、色をフレームに合わせて見せる。**描き方は2つ。** 窓の外は、3匹の絵柄（淡い水彩の上にやわらかい色鉛筆・細い茶色の線）に寄せ、色は明るく開放的にする（12/13 まで「少しくすんだ暖かい色」だった。本人「実際の写真よりも明るく開放的な雰囲気に」で変えた）。部屋とパーツは、フレームと同じアニメの背景画の言葉（線は各色の濃い色・影ははっきりした形）でそろえる。窓の外の直しが描けたら3匹と並べて見て、パーツも3匹の絵柄に寄せるかを決める。
 
-**使い方。** どれも新しいチャットで1つずつ作る。絵を添えるのは、窓の外の直し（描いた絵）・写真から（ニューヨークは今の絵と写真、ほかは白い縦長の紙と写真）・R2（フレーム）だけ。どれも、プロンプトのすぐ上に絵の直リンクがある。同じチャットで続けるのは、O2（選んだ直しの絵から）、B2（B1 から）、S2（S1 から）だけ。
+**使い方。** どれも新しいチャットで1つずつ作る。絵を添えるのは、窓の外の直し（描いた絵）・写真から（ニューヨークは今の絵と写真、ほかは白い縦長の紙と写真）・O2（昼の絵）・R2（フレーム）だけ。どれも、プロンプトのすぐ上に絵の直リンクがある。同じチャットで続けるのは、B2（B1 から）、S2（S1 から）だけ。
 
-**順番。** ① 窓の外：4つ描けた → 直しも描けた（取り込み済み・3通りの置き方で並べた）→ 写真を下敷きに描き直す（候補を3枚ずつ並べた → 写真を選んだ → 3枚描けた。アラブはやめた）　② **いまはここ：** 選んだ3枚の夜を描く（まず O2 を3枚に合わせて書き直す。こちらの番）　③ 光・3匹の場所・植物（どの順でもよい。描けたものから、こちらではめていく）。
+**順番。** ① 窓の外：4つ描けた → 直しも描けた（取り込み済み・3通りの置き方で並べた）→ 写真を下敷きに描き直す（候補を3枚ずつ並べた → 写真を選んだ → 3枚描けた。アラブはやめた）　② **いまはここ：** 選んだ3枚の夜を描く（§2 の O2-1・O2-3・O2-4）　③ 光・3匹の場所・植物（どの順でもよい。描けたものから、こちらではめていく）。
 
 | 記号 | 何を描くか | 添える絵 |
 |---|---|---|
@@ -21,7 +21,7 @@
 | O-1〜O-4 直し | 4案の直し（建物を減らし、3匹の絵柄に寄せる）— 描けた | 描いた絵（直リンクあり） |
 | O-3 直し2 | ハワイの太陽を消す | 直したハワイの絵（直リンクあり） |
 | O-1〜O-4 写真から | 写真を手がかりに、明るく開放的に描き直す — 描けた（ニューヨーク・ハワイ・ギリシャ。アラブはやめた） | 写真（ニューヨークは今の絵も、ほかは白い縦長の紙も。直リンクあり） |
-| O2 | 選んだ3枚の夜（ニューヨーク・ハワイ・ギリシャ）— プロンプトはこちらで書き直す | 写真からの3枚 |
+| O2 | 選んだ3枚の夜（ニューヨーク・ハワイ・ギリシャ）— いまはここ | 昼の絵（直リンクあり） |
 | R2 | 部屋・夜 | フレーム |
 | B1・B2 | バスクライト（点いている・消えている） | なし → B1 の絵 |
 | S1・S2 | スポットライト1灯（点いている・消えている） | なし → S1 の絵 |
@@ -356,7 +356,71 @@ Crisp clean linework, cel shading with clear shadow shapes, rich but natural col
 
 ## 2. 選んだ景色の夜
 
-### O2　夜にする（選んだ直しの絵から）
+### O2　夜にする（写真からの3枚）（いまはここ）
+
+昼の絵を添えて、夜にしてもらう。昼の絵が縦長なので、夜も縦長で出る。月は、窓の桟（左から3分の1）を避けて右上に置く。ニューヨークは月を出さず、街の灯りだけにする。
+
+#### O2-1 夜　ニューヨーク
+
+<img src="../../art/grok/pack9/view-1-ny-d.jpg" width="150" alt="昼のニューヨーク">
+
+1. 新しいチャットを開く
+2. すぐ下のリンクの昼の絵を保存して、添える
+3. プロンプトを貼って送る
+4. 見るところ：建物の形と場所が昼と同じ（エンパイア・ステート・給水塔・緑の銅屋根・尖塔・ガラスの塔）／窓の灯りがばらばらに点いている（全部は点いていない）／空が夜の青で、左の夕方の光が無い／色鉛筆と淡い水彩の絵柄のまま／灯りの縁がくっきり（光の輪・ぼかしが無い）／縦長
+5. 描けたら、絵をこのチャットに貼る（こちらで窓にはめる）
+
+添える絵（昼のニューヨーク） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/view-1-ny-d.jpg
+
+```
+Edit this picture. Make it night and keep everything else the same: the same buildings in the same places (the Empire State Building, the brick buildings with their wooden water towers and rooftop gardens, the white building with the green copper roof, the church spires, the glass tower), the same park, the same river, the same horizon, and the same soft colored-pencil and watercolor drawing style.
+
+The sky becomes a deep, soft night blue, darker toward the top and a little lighter near the horizon, with a few small stars. The warm sunlight on the left is gone. Many windows light up as small, clean-edged rectangles of warm amber and cream, scattered unevenly: some rooms lit, some dark. The top of the Empire State Building is lit with clean bands of warm white light. The rooftop gardens have small strings of warm lights under the striped awnings. Deep between the buildings, the streets show thin lines of warm street lights. The river is dark blue with a few short, clean reflections of light. The park is a dark, soft green.
+
+Every light has a clean, crisp edge: no glow, no bloom, no halo, no lens flare, no light rays, no blur. Only the scenery: no window, no window frame, no room. No people close enough to see, no animals, no text, no signs, no logos.
+```
+
+#### O2-3 夜　ハワイ
+
+<img src="../../art/grok/pack9/view-3-hawaii-d.jpg" width="150" alt="昼のハワイ">
+
+1. 新しいチャットを開く
+2. すぐ下のリンクの昼の絵を保存して、添える
+3. プロンプトを貼って送る
+4. 見るところ：ホテル・通り・椰子・浜・カタマラン・ダイヤモンドヘッドが昼と同じ／右上に縁のくっきりした満月、海に月の道／ホテルの窓と街灯が小さくくっきり／色鉛筆と淡い水彩の絵柄のまま／灯りの縁がくっきり（光の輪・ぼかしが無い）／縦長
+5. 描けたら、絵をこのチャットに貼る（こちらで窓にはめる）
+
+添える絵（昼のハワイ） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/view-3-hawaii-d.jpg
+
+```
+Edit this picture. Make it night and keep everything else the same: the same hotels on the left, the same seaside avenue and promenade with the shops, the same palms, the same beach, the same catamaran, the same Diamond Head, the same horizon, and the same soft colored-pencil and watercolor drawing style.
+
+The sky becomes a deep, soft night blue, darker toward the top, with many small stars, and the clouds become soft blue-grey shapes. A large, pale-cream full moon with a clean edge sits high in the upper right of the sky, and a path of moonlight crosses the sea as clean, broken white strokes. The sea turns deep blue, with the reef near the shore a dark teal. Diamond Head becomes a dark silhouette with a few small lights at its foot. The hotel windows and balconies light up as small, clean-edged rectangles of warm amber, scattered unevenly. Along the avenue, small round street lamps make clean warm dots, and the cars show small white headlights and red taillights. The shops under the awnings are lit warm from inside. The sand is pale blue-grey in the moonlight. The catamaran has one small warm lantern.
+
+Every light has a clean, crisp edge: no glow, no bloom, no halo, no lens flare, no light rays, no blur. Only the scenery: no window, no window frame, no room. No people close enough to see, no animals, no text, no signs, no logos.
+```
+
+#### O2-4 夜　ギリシャ
+
+<img src="../../art/grok/pack9/view-4-greece-c.jpg" width="150" alt="昼のギリシャ">
+
+1. 新しいチャットを開く
+2. すぐ下のリンクの昼の絵を保存して、添える
+3. プロンプトを貼って送る
+4. 見るところ：家・ドーム・風車・帆船・島が昼と同じ／右上に縁のくっきりした満月、海に月の道／白い家が月明かりで青白く、窓と戸口が暖かい色／色鉛筆と淡い水彩の絵柄のまま／灯りの縁がくっきり（光の輪・ぼかしが無い）／縦長
+5. 描けたら、絵をこのチャットに貼る（こちらで窓にはめる）
+
+添える絵（昼のギリシャ） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack9/view-4-greece-c.jpg
+
+```
+Edit this picture. Make it night and keep everything else the same: the same white houses down the slope, the same blue and red domes, the same windmills, the same sailing ship and small boats, the same islands, the same trees and flowers, the same stone path, the same horizon, and the same soft colored-pencil and watercolor drawing style.
+
+The sky becomes a deep, soft night blue, darker toward the top, with many small stars, and the clouds become soft blue-grey shapes. A large, pale-cream full moon with a clean edge sits high in the upper right of the sky, and a path of moonlight crosses the sea as clean, broken white strokes. The white houses turn a soft blue-white in the moonlight, with clear blue-grey shadows. Many small windows and doorways light up warm amber, scattered unevenly. A few small lanterns along the stone path and around the harbor make small, round, clean warm lights. The sailing ship has a few small warm lanterns on its deck and masts. The sea turns deep blue, a little lighter near the shore. The pink flowers and green trees stay, darker and calmer.
+
+Every light has a clean, crisp edge: no glow, no bloom, no halo, no lens flare, no light rays, no blur. Only the scenery: no window, no window frame, no room. No people close enough to see, no animals, no text, no signs, no logos.
+```
+
+### O2 の前のプロンプト（直しの絵用。使わない）
 
 「写真から」で描いた絵を選んだときは、O2 をその絵に合わせて書き直す（描けた絵を見てから書く）。下の4本は、直しの絵用。**12/13 写真からの3枚（ニューヨーク・ハワイ・ギリシャ）に決まった。O2 はこの3枚に合わせて書き直す（次）。**
 
@@ -585,4 +649,4 @@ Nothing else in the picture: no ceiling, no hook, no wall, no animals, no text. 
 
 直しの4枚は本人が描いた。共有リンクに出た8枚を取り、元の4枚と一致しない4枚を新しいものとして view-n-…-b に置いた。3通りの置き方（A・B・C）は compose-view.py で作った。部屋の目の高さ（y860）は、棚の板の明るさを行ごとに測って推定した（板の裏・上の面が見える厚みから。線を引いて消失点を求めてはいない）。地平線の高さは、絵の行ごとの青みの変わり目から測った（ハワイだけ、右側の海で測り直した）。
 
-「写真から」の4本は、本人が選んだ写真（[view-references.md](view-references.md)）と本人の言葉から、1本ずつ書いた。写真の中身は縮小（幅600〜640）を見て書いた。絵柄の段落は4本とも同じ文で、明るく開放的にするため「少しくすんだ暖かい色」「低いコントラスト」を外した。Grok に通してはいない。12/13、写真がどれも横長と分かり、アラブ・ハワイ・ギリシャの1枚目に白い縦長の紙を足した（紙は 1008×1792 の白一色、こちらで作った）。API で描く道具（app/tools/grok-draw.py）も作ったが、API は Grok の契約と別払いなので、手で描く。
+「写真から」の4本は、本人が選んだ写真（[view-references.md](view-references.md)）と本人の言葉から、1本ずつ書いた。写真の中身は縮小（幅600〜640）を見て書いた。絵柄の段落は4本とも同じ文で、明るく開放的にするため「少しくすんだ暖かい色」「低いコントラスト」を外した。Grok に通してはいない。12/13、写真がどれも横長と分かり、アラブ・ハワイ・ギリシャの1枚目に白い縦長の紙を足した（紙は 1008×1792 の白一色、こちらで作った）。API で描く道具（app/tools/grok-draw.py）も作ったが、API は Grok の契約と別払いなので、手で描く。O2 の3本（12/13）は、選んだ3枚の昼の絵を見て1本ずつ書いた。Grok に通してはいない。
