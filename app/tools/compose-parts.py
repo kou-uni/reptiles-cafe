@@ -126,27 +126,27 @@ def build(base, hang_name, spot_name):
     put = lambda im, cx, foot: P.alpha_composite(im, (round(cx - im.width / 2), round(foot - im.height)))
     hang = lambda im, cx, top: P.alpha_composite(im, (round(cx - im.width / 2), round(top)))
     # 奥から：棚の上の鉢（おぼろの後ろは棚の濃い木のまま空ける）
+    # 12/14 本人：下の段の2鉢（shade-1・dry-2）と窓の隅のサボテン（dry-1）は外す
     put(fit(cut['plant-shade-2'], h=150), 790, 590)
-    put(fit(cut['plant-shade-1'], h=140), 640, 962)
-    put(fit(cut['plant-dry-2'], h=200), 790, 962)
-    # カウンターの奥：窓の隅のサボテン、右端のモンステラ
-    put(fit(cut['plant-dry-1'], h=300), 175, 1215)
-    put(fit(cut['plant-shade-3'], h=330), 850, 1225)
+    # カウンターの奥：右端のモンステラ（12/14 本人「もう少し大きく」330→430）
+    put(fit(cut['plant-shade-3'], h=430), 815, 1225)
     # 止まり木（おぼろ）：横枝だけの棒。左の先 TIP から、右の切り口 EDGE（見える範囲 837 の外）まで
     # 3匹は 12/13 の仮置きの 1.3 倍（本人「キャラクターを今の1.3倍に。小さい」）。台・枝・シェルター・ライトもそれに合わせた
-    TIP, EDGE, CX, BY = 530, 850, 690, 835   # CX：おぼろの真ん中、BY：その下の枝の上面（フレームの y）
-    br = fit(stick(cut['tree-b']), w=EDGE - TIP)
+    # 12/14 本人「枝をもう少し上に、そして太く」：BY 835→770、太さ ×1.6（縦だけ伸ばす）
+    TIP, EDGE, CX, BY, THICK = 520, 850, 690, 770, 1.6
+    br = fit(stick(cut['tree-b']), w=EDGE - TIP); br = br.resize((br.width, round(br.height * THICK)), Image.LANCZOS)
     al = np.asarray(br.getchannel('A')) > 60
     top = int(np.median([np.argmax(al[:, c]) for c in range(CX - TIP - 50, CX - TIP + 50)]))
     P.alpha_composite(br, (TIP, BY - top))
     # ステージ（とろび）とシェルター（かすれ）：入口が、かすれの背中に来る大きさ
-    SX, LEO = 320, 660   # とろびの台の真ん中、かすれの真ん中
-    st = fit(cut['stage'], w=450); put(st, SX, 1262)
-    put(fit(cut['shelter'], w=380), LEO - 5, 1268)
+    # 12/14 本人「シェルターをもっと右に、もう少しだけ小さく（右が見切れてもOK）」「フトアゴがもう少しだけ上に」
+    SX, LEO, SY = 320, 715, 1240   # とろびの台の真ん中、かすれの真ん中、台の下端
+    st = fit(cut['stage'], w=450); put(st, SX, SY)
+    put(fit(cut['shelter'], w=340), LEO + 30, 1268)
     put(fit(cut['plant-dry-3'], h=105), 190, 1288)
     # 3匹
     put(actor('crested', 260), CX, BY + 8)
-    foot = 1262 - st.height + st.height * 0.40; bd = actor('bearded', 260)
+    foot = SY - st.height + st.height * 0.36; bd = actor('bearded', 260)
     put(bd, SX, foot)
     put(actor('leopard', 215), LEO, 1284)
     # 上から下がるもの：バスクライト（とろびの頭の少し上。コードを上まで伸ばす）、スポット3灯、吊るす鉢
@@ -156,10 +156,11 @@ def build(base, hang_name, spot_name):
         cx = LX - lamp.width / 2 + cxs.mean()
         d.line([(cx, 0), (cx, top + 3)], fill=(20, 20, 22, 255), width=max(2, cxs.size // 2))
     hang(lamp, LX, top)
-    sp = fit(cut[spot_name], h=115)
-    for x in (230, 520, 770): hang(sp, x, 350)
-    for j, (x, t) in enumerate(((185, 300), (640, 280))):
-        hang(fit(cut[f'{hang_name}-{j + 1}'], h=300 if j == 0 else 260), x, t)
+    # 12/14 本人「スポットは上が見切れていいから、もう少し上に。もっと大きく」：h 115→175、上端 350→250
+    sp = fit(cut[spot_name], h=175)
+    for x in (230, 520, 770): hang(sp, x, 250)
+    # 吊るす鉢：左上（ライトとかぶる）は 12/14 本人の指示で外し、右の1つだけ
+    hang(fit(cut[f'{hang_name}-2'], h=260), 640, 280)
     a = np.asarray(P.convert('RGB').crop(CROP)).astype(float); a[:HEADER] *= 0.55
     return Image.fromarray(a.astype(np.uint8))
 
