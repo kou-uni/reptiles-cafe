@@ -93,6 +93,43 @@ Only the window frame and the three characters. No plants, no curtains, no awnin
 
 ---
 
+### W3　枠いっぱいの窓から手を振る — 正方形・大きく（12/14 作り直し）
+
+W1 で描けた3枚のうち、最後の1枚（3匹の顔が大きく、絵いっぱいに埋まっている）がいちばん近かった。ただ崩れていた：首から下が無く顔だけ浮いている／とろびが絵の端で切れている／並びが入れ替わっている／窓枠が無い／背景が赤紫。**大きさはそのままに、体をつなげ、窓枠と窓の台を戻す。** 前の絵は添えずに、見本の絵から描き直す。
+
+描けた3枚（比べる用。Grok には添えない）
+- https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/got-w1-1.jpg
+- https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/got-w1-2.jpg
+- https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/got-w1-3.jpg
+
+1. **新しいチャットを開く**（前のチャットの続きで頼むと、前の絵に引っぱられる）
+2. すぐ下のリンクの絵を2枚とも保存して、添える（1枚目が3匹、2枚目が白い正方形の紙）
+3. プロンプトを貼って送る
+4. 見るところ：絵の四辺がぜんぶ木の窓枠で、外側に何も無い（赤紫も白も無い）／3匹の頭が大きく、窓の中が左右いっぱいに埋まっている／左から とろび・かすれ・おぼろ の順／3匹とも首・肩・前足2本がつながっていて、片手は窓の台、片手は上で振っている／絵の端で切れている子がいない／振る手が顔に重なっていない／字が1つも無い／正方形
+5. 描けたら、ここに貼る。崩れていたら、同じチャットで直させず、新しいチャットでもう一度送る
+
+添える絵 1枚目（3匹の見本） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/ref-trio.png
+
+添える絵 2枚目（白い正方形の紙。正方形にするため） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack10/canvas-1x1.png
+
+```
+A square logo illustration that fills the whole picture, edge to edge. Use the second picture only for the shape: make the picture a perfect square, like the second picture.
+
+Draw the three reptile characters from the first picture, in the same left-to-right order as in the first picture, keeping their faces, colors and markings exactly, and in exactly their drawing style: thick, even dark-brown outlines, flat clean colors with one hard-edged shadow tone, and one small hard white highlight in each big round eye.
+
+The edges of the picture are a window frame. We stand outside a cafe and look in through its window, and the window fills the whole picture: a frame of honey-colored wood with a dark walnut-brown outer edge (#4A2E1F) runs along all four edges of the picture, about one fourteenth of the picture wide, with softly rounded inner corners. The bottom side of the frame is thicker: a flat wooden window sill, about one sixth of the picture tall. There is nothing outside the frame. The window is open, with no glass and no reflections. Inside the frame, the cafe is one flat, warm, glowing cream color (#FFE9C2), with no furniture and no details at all.
+
+The three are very close to the window, so close that together they fill the window from the left side of the frame to the right side of the frame. Their heads are big: each head is almost one third of the picture wide, and the three heads take up most of the picture. Each one is a whole character seen from the chest up: head, neck, shoulders and two front legs, all joined to one body, and the body continues down behind the window sill. Each one rests one front foot flat on the window sill and raises the other front foot beside its head, waving at us with the little toes spread wide, mouth open in a big happy smile, eyes looking straight at us. Each character has exactly two front feet.
+- On the left: the orange bearded dragon, with its spiky cream beard and small blue-grey spots, waving its left front foot.
+- In the middle, a little higher than the other two: the white leopard gecko with bold round black spots and huge glossy black eyes, waving one front foot.
+- On the right: the pale cream crested gecko with golden spiky eyelash crests above its brown eyes, waving its right front foot.
+The three stand shoulder to shoulder. Every head, body and waving foot stays completely inside the window frame: nothing is cut off by the edge of the picture, and no waving foot covers a face. Keep the four corners of the picture free of faces.
+
+Only the window frame and the three characters. No magenta, no pink, no plants, no curtains, no sign, no text, no letters, no numbers, no logos anywhere in the picture. No glow, no gradients, no blur.
+```
+
+---
+
 ## はじめの3案（顔を出すだけ。本命が描けなかったときの控え）
 
 ### L1　看板のうえから — 横長
