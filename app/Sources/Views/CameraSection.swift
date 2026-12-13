@@ -70,7 +70,8 @@ struct CameraSection: View {
         .onChange(of: cams.map(\.id)) { sync() }
         .onChange(of: store.server) { stopAll(); sync() }
         .fullScreenCover(item: $full) { c in
-            CameraFull(info: c, stream: streams[c.id], index: cams.firstIndex(of: c) ?? 0, demo: store.demo)
+            CameraFull(info: c, stream: streams[c.id], index: cams.firstIndex(of: c) ?? 0, demo: store.demo,
+                       url: store.camURL(c.id))
         }
     }
 
@@ -208,6 +209,7 @@ private struct CameraFull: View {
     var stream: MJPEGStream?
     var index: Int
     var demo: Bool
+    var url: URL?
     @Environment(\.dismiss) private var dismiss
     @State private var scale: CGFloat = 1
     @State private var offset: CGSize = .zero
@@ -215,6 +217,8 @@ private struct CameraFull: View {
     @State private var dragBase: CGSize?
     @State private var pinchBase: (scale: CGFloat, offset: CGSize)?
     @State private var bump = 0
+    /// 寄った所だけを、母艦から元の細かさで（Tapo）。粗い拡大の上に、同じ場所へ重ねる
+    @State private var closeup = MJPEGStream()
 
     private let tapZoom: CGFloat = 2.5
     private let maxZoom: CGFloat = 5
@@ -228,14 +232,20 @@ private struct CameraFull: View {
                     LiveBadge(info: info, live: stream?.phase == .live)
                     Spacer()
                     if scale > 1.01 {
-                        Text(String(format: "%.1f×", scale)).font(Fonts.label(13, .heavy)).foregroundStyle(Palette.ink)
-                            .monospacedDigit().contentTransition(.numericText())
-                            .padding(.horizontal, 10).padding(.vertical, 6).glass(radius: 14)
-                            .transition(.scale.combined(with: .opacity))
+                        HStack(spacing: 6) {
+                            Text(String(format: "%.1f×", scale)).font(Fonts.label(13, .heavy))
+                                .monospacedDigit().contentTransition(.numericText())
+                            if sharpNow { Text("くっきり").font(Fonts.maru(12)).transition(.opacity) }
+                        }
+                        .foregroundStyle(Palette.ink)
+                        .padding(.horizontal, 10).padding(.vertical, 6).glass(radius: 14)
+                        .animation(.easeOut(duration: 0.25), value: sharpNow)
+                        .transition(.scale.combined(with: .opacity))
                     }
                 }
                 .padding(.horizontal, 12)
                 CameraWindow(info: info, index: index, stream: stream, demo: demo, corner: 0, badge: false)
+                    .overlay(alignment: .topLeading) { patch }
                     .scaleEffect(scale)
                     .offset(offset)
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
@@ -276,6 +286,8 @@ private struct CameraFull: View {
             .accessibilityLabel("閉じる")
         }
         .animation(.spring(duration: 0.35, bounce: 0.15), value: scale > 1.01)
+        .task(id: wanted) { await follow(wanted) }
+        .onDisappear { closeup.stop() }
         #if DEBUG
         .task {   // 画面の確認用（-camzoom で左下へ寄せた所を出す）
             if ProcessInfo.processInfo.arguments.contains("-camzoom") {
@@ -284,6 +296,77 @@ private struct CameraFull: View {
             }
         }
         #endif
+    }
+
+    /// 寄った所の、元の細かさの1枚。映像と同じ座標に置くので、なぞると一緒に動く
+    @ViewBuilder private var patch: some View {
+        if let img = closeup.image, let b = closeup.source.flatMap(Self.box(of:)), let fit = fitRect {
+            Image(uiImage: img).resizable()
+                .frame(width: b.width * fit.width, height: b.height * fit.height)
+                .offset(x: fit.minX + b.minX * fit.width, y: fit.minY + b.minY * fit.height)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .transition(.opacity.animation(.easeOut(duration: 0.2)))
+        }
+    }
+
+    /// 枠の中で、映像が占める所（映像は縦横比を保って収める）
+    private var fitRect: CGRect? {
+        guard let s = stream?.image?.size, s.width > 0, s.height > 0, size.width > 0, size.height > 0 else { return nil }
+        let k = min(size.width / s.width, size.height / s.height)
+        return CGRect(x: (size.width - s.width * k) / 2, y: (size.height - s.height * k) / 2,
+                      width: s.width * k, height: s.height * k)
+    }
+
+    /// いま枠に見えている所（元の映像の中、0〜1）
+    private var visible: CGRect? {
+        guard let fit = fitRect else { return nil }
+        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+        let r = CGRect(x: (c.x - (c.x + offset.width) / scale - fit.minX) / fit.width,
+                       y: (c.y - (c.y + offset.height) / scale - fit.minY) / fit.height,
+                       width: size.width / scale / fit.width, height: size.height / scale / fit.height)
+        let v = r.intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+        return v.isNull || v.isEmpty ? nil : v
+    }
+
+    /// 取り寄せる所：見えている所を少し広げ（少しなぞっても くっきりのまま）、1/64 の目にそろえる。
+    /// 1/64 の目は母艦の目（1/128）にそのまま乗るので、送った所と切り出される所がずれない。
+    /// 寄っていない・なぞっている最中・切り出せないカメラでは nil
+    private var wanted: CGRect? {
+        guard info.sharp == true, !demo, url != nil, scale > 1.15, dragBase == nil, pinchBase == nil,
+              let v = visible else { return nil }
+        let g: CGFloat = 64, mx = v.width * 0.15, my = v.height * 0.15
+        let x0 = (max(0, v.minX - mx) * g).rounded(.down) / g, y0 = (max(0, v.minY - my) * g).rounded(.down) / g
+        let x1 = (min(1, v.maxX + mx) * g).rounded(.up) / g, y1 = (min(1, v.maxY + my) * g).rounded(.up) / g
+        return CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+    }
+
+    /// 見えている所が、元の細かさの1枚で覆われているか
+    private var sharpNow: Bool {
+        guard closeup.image != nil, let b = closeup.source.flatMap(Self.box(of:)), let v = visible else { return false }
+        return b.insetBy(dx: -0.002, dy: -0.002).contains(v)
+    }
+
+    /// 寄って止まったら（0.3秒）、その所を取り寄せる。なぞっている間は前の1枚を一緒に動かしておく。
+    /// 取り寄せに失敗したら重ねないだけ（いつもの拡大のまま）
+    private func follow(_ want: CGRect?) async {
+        guard let want else {
+            if scale <= 1.15 { closeup.stop(); closeup.image = nil }
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled, let url, var c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
+        // 1/64 の目の数は、小数6桁でちょうど書ける（丸めると母艦の目とずれる）
+        c.queryItems = [URLQueryItem(name: "crop", value: [want.minX, want.minY, want.width, want.height]
+            .map { String(format: "%.6f", $0) }.joined(separator: ","))]
+        if let u = c.url { closeup.start(u) }
+    }
+
+    static func box(of url: URL) -> CGRect? {
+        guard let v = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+            .first(where: { $0.name == "crop" })?.value else { return nil }
+        let n = v.split(separator: ",").compactMap { Double($0) }
+        return n.count == 4 ? CGRect(x: n[0], y: n[1], width: n[2], height: n[3]) : nil
     }
 
     /// 1倍のときは、その点に寄る。寄っているときは、その点をまんなかへ

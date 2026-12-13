@@ -9,22 +9,27 @@ final class MJPEGStream {
     enum Phase: Equatable { case idle, connecting, live, failed(String) }
 
     var image: UIImage?
+    /// いまの1枚を送ってきた URL（寄った所の切り出しは、URL でどこの1枚かが分かる）
+    private(set) var source: URL?
     var phase: Phase = .idle
     private(set) var frames = 0
 
     @ObservationIgnored private var reader: Reader?
     @ObservationIgnored private var url: URL?
     @ObservationIgnored private var retry: Task<Void, Never>?
+    @ObservationIgnored private var token = 0   // 何本目の流れか（前の流れの、遅れて届いた1枚を捨てる）
 
     func start(_ url: URL) {
         if self.url == url, reader != nil { return }
         stop()
         self.url = url
         phase = .connecting
+        token += 1
+        let t = token
         let r = Reader { [weak self] img in
-            Task { @MainActor in self?.got(img) }
+            Task { @MainActor in self?.got(img, t) }
         } done: { [weak self] err in
-            Task { @MainActor in self?.ended(err) }
+            Task { @MainActor in self?.ended(err, t) }
         }
         reader = r
         r.open(url)
@@ -39,9 +44,10 @@ final class MJPEGStream {
         if phase != .idle { phase = .idle }
     }
 
-    private func got(_ img: UIImage) {
-        guard reader != nil else { return }
+    private func got(_ img: UIImage, _ t: Int) {
+        guard reader != nil, t == token else { return }
         image = img
+        source = url
         frames += 1
         if phase != .live { phase = .live }
         #if DEBUG
@@ -50,12 +56,13 @@ final class MJPEGStream {
     }
 
     /// 流れが切れた。母艦が再起動したときなどは、少し待って1回つなぎ直す
-    private func ended(_ error: String?) {
-        guard let url, reader != nil else { return }
+    private func ended(_ error: String?, _ t: Int) {
+        guard let url, reader != nil, t == token else { return }
         reader = nil
         if frames == 0 || error != nil {
             phase = .failed(error ?? "映像が届いていない")
             image = nil
+            source = nil
             return
         }
         retry = Task { [weak self] in

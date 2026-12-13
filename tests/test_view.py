@@ -277,3 +277,82 @@ def test_tapo_without_secret_reports_instead_of_starting(tmp_path):
     cam.join()
     assert not cam.running() and "まだ" in cam.error
     cam.leave()
+
+
+def jpeg_size(b):
+    """JPEG の幅と高さ（SOF を読む）"""
+    i = 2
+    while i + 9 < len(b):
+        if b[i] != 0xFF:
+            i += 1
+            continue
+        if b[i + 1] in (0xC0, 0xC1, 0xC2):
+            return int.from_bytes(b[i + 7:i + 9], "big"), int.from_bytes(b[i + 5:i + 7], "big")
+        i += 2 + int.from_bytes(b[i + 2:i + 4], "big")
+
+
+def test_crop_box_snaps_outward_and_refuses_garbage():
+    assert view.crop_box("0.25,0.25,0.5,0.5") == (32, 32, 64, 64)
+    assert view.crop_box("0.001,0,0.4,0.4") == (0, 0, 52, 52)      # 見えている所は必ず入る（外へ広げる）
+    assert view.crop_box("0.9,0.9,0.5,0.5") == (115, 115, 13, 13)  # はみ出しは切る
+    assert view.crop_box("0.5,0.5,0.001,0.001") == (60, 60, 8, 8)  # 小さすぎる所は 1/16 まで広げる
+    for bad in ("", "1,2,3", "a,b,c,d", "nan,0,1,1", "0,0,0,1", "0,0,inf,1"):
+        assert view.crop_box(bad) is None
+
+
+def test_plain_cameras_refuse_crops():
+    cam = view.Camera("x", 5, 960)
+    assert cam.view() is cam and cam.view((0, 0, 8, 8)) is None
+    st = view.StackchanCamera()
+    assert st.view() is st and st.view((0, 0, 8, 8)) is None and not st.sharp
+
+
+def test_sharp_camera_limits_crops_but_never_the_plain_view(monkeypatch):
+    class Running:
+        def poll(self):
+            return None
+    monkeypatch.setattr(view.Camera, "_start", lambda self: Running())
+    monkeypatch.setattr(view.Cut, "_start", lambda self: Running())
+    cam = view.Camera("x", 5, 960)
+    cam.sharp = True
+    for i in range(view.Camera.CROPS):
+        cam.view((i * 8, 0, 8, 8)).join()
+    assert cam.view((100, 0, 8, 8)) is None
+    assert cam.view((0, 0, 8, 8)) is not None   # 同じ所は同じ口
+    assert isinstance(cam.view(), view.Cut)
+    assert cam.viewers == view.Camera.CROPS     # Cut に入った分だけ、カメラにも入っている
+
+
+def test_sharp_camera_cuts_from_one_source_and_stops():
+    import shutil, time
+    starts = []
+
+    class Fake(view.Camera):   # 2304×1296 の試験の絵（実物のカメラは使わない）
+        sharp = True
+
+        def cmd(self):
+            starts.append(1)
+            return [shutil.which("ffmpeg"), "-hide_banner", "-loglevel", "error", "-re", "-f", "lavfi",
+                    "-i", "testsrc2=size=2304x1296:rate=5", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"]
+
+    cam = Fake("fake", 5, 960, idle=0.5)
+    base, near = cam.view(), cam.view(view.crop_box("0.3,0.3,0.4,0.4"))
+    assert base is cam.view() and base is not near
+    sizes = {}
+    base.join()
+    near.join()
+    try:
+        t0 = time.monotonic()
+        for name, v in (("base", base), ("near", near)):
+            sizes[name] = jpeg_size(next(v.frames()))
+        first = time.monotonic() - t0
+        assert len(starts) == 1 and cam.viewers == 2   # カメラとのつなぎは1本
+    finally:
+        base.leave()
+        near.leave()
+    assert sizes["base"] == (960, 540)
+    assert sizes["near"] == (936, 526)   # 0.3〜0.7 を 1/128 の目で外へ → 52/128 ＝ 元の 936×526 をそのまま
+    assert first < 3, first
+    time.sleep(1.5)
+    assert not cam.running() and not base.running() and not near.running()
+    assert cam.problem() == ""   # 止めたときの終わり方はエラーにしない

@@ -13,6 +13,7 @@
 """
 import asyncio, csv, datetime as dt, json, math, os, pathlib, plistlib, re, shutil, subprocess, sys, threading, time, tomllib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 HERE = pathlib.Path(__file__).resolve().parent
 DATA = pathlib.Path(os.environ.get("REPTILES_ENV_DIR", pathlib.Path.home() / "reptiles-env"))
@@ -305,14 +306,54 @@ def split_jpegs(buf):
         buf = buf[e + 2:]
 
 
+GRID = 128   # 寄った所の目（1/128）。少し動かしただけで切り出しを立て直さない
+
+
+def crop_box(text):
+    """?crop=x,y,w,h（0〜1。元の映像の中の、見えている所）を、目にそろえた整数4つ（x, y, w, h）にする。
+    読めなければ None。見えている所が必ず入るよう外へ広げてそろえ、1/16 より小さければ 1/16 まで広げる"""
+    try:
+        x, y, w, h = (float(v) for v in text.split(","))
+    except ValueError:
+        return None
+    if not all(map(math.isfinite, (x, y, w, h))) or w <= 0 or h <= 0:
+        return None
+    least, one = GRID // 16, lambda v: min(1.0, max(0.0, v))
+
+    def span(a, b):
+        a, b = math.floor(one(a) * GRID), math.ceil(one(b) * GRID)
+        if b - a < least:
+            a = max(0, min(GRID - least, (a + b) // 2 - least // 2))
+            b = a + least
+        return a, b - a
+
+    (bx, bw), (by, bh) = span(x, x + w), span(y, y + h)
+    return bx, by, bw, bh
+
+
+def crop_filter(box, most=1280):
+    """寄った所を、元の細かさのまま切り出す（幅 most を超えるときだけ縮める。広げはしない）"""
+    x, y, w, h = (f"{v / GRID:.7f}" for v in box)
+    return (f"crop=w=trunc(iw*{w}/2)*2:h=trunc(ih*{h}/2)*2:x=trunc(iw*{x}):y=trunc(ih*{y}),"
+            f"scale=w='min(iw,{most})':h=-2")
+
+
 class Camera:
-    """見ている人がいる間だけ ffmpeg を動かす。最新の1枚だけをメモリに持つ"""
+    """見ている人がいる間だけ ffmpeg を動かす。最新の1枚だけをメモリに持つ
+
+    sharp なカメラ（Tapo）は、元の大きさのまま受けて、見る形（アプリ用に縮める・寄った所を切り出す）は
+    view() が手元で作る。寄っても粗くならず、カメラとのつなぎは何か所見ても1本のまま
+    """
+
+    sharp = False
+    CROPS = 3   # 切り出しを同時に持つ数の上限（見るのは1人の想定。寄り直すと前のは数秒で止まる）
 
     def __init__(self, name, fps, width, idle=5.0):
         self.name, self.fps, self.width, self.idle = name, fps, width, idle
         self.cond = threading.Condition()
         self.frame, self.seq, self.viewers, self.proc, self.error, self.left = None, 0, 0, None, "", 0.0
         self.stopped = None   # こちらで止めた ffmpeg（止めたときの終わり方はエラーにしない）
+        self.views = {}       # sharp のとき：見る形（ffmpeg の -vf）→ Cut
 
     def cmd(self):
         ffmpeg = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
@@ -328,14 +369,36 @@ class Camera:
     def running(self):
         return self.proc is not None and self.proc.poll() is None
 
+    def problem(self):
+        """アプリに出す理由。カメラ側のものが先、手元の切り出しのものが後"""
+        return self.error or next((v.error for v in list(self.views.values()) if v.error), "")
+
+    def view(self, box=None):
+        """見る口。box は crop_box() の目（None ＝ いつもの絵）。sharp でないカメラは、自分そのものを返し、
+        切り出しは断る（None）。切り出しが多すぎるときも None"""
+        if not self.sharp:
+            return None if box else self
+        vf = crop_filter(box) if box else f"scale={self.width}:-2"
+        with self.cond:
+            for k in [k for k, v in self.views.items() if v.left and not v.viewers and not v.running()]:
+                del self.views[k]   # 使い終わって止まった口は捨てる（作ったばかりで、まだ誰も入っていない口は残す）
+            if vf not in self.views:
+                if box and sum(k.startswith("crop=") for k in self.views) >= self.CROPS:
+                    return None
+                self.views[vf] = Cut(self, vf, quality=5 if box else 6)
+            return self.views[vf]
+
     def join(self):
         with self.cond:
             self.viewers += 1
             if not self.running():
                 self.error, self.frame = "", None
-                self.proc = subprocess.Popen(self.cmd(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                             stderr=subprocess.PIPE)
-                threading.Thread(target=self._read, args=(self.proc,), daemon=True).start()
+                self.proc = self._start()
+
+    def _start(self):
+        proc = subprocess.Popen(self.cmd(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        threading.Thread(target=self._read, args=(proc,), daemon=True).start()
+        return proc
 
     def leave(self):
         with self.cond:
@@ -385,6 +448,60 @@ class Camera:
             yield f
 
 
+class Cut(Camera):
+    """sharp なカメラの見る口：カメラから受けた元の大きさの1枚を、手元の ffmpeg で縮める・切り出す。
+    何人が・何か所を見ても、カメラとのつなぎは1本（Tapo は高画質の同時視聴が2本までという報告がある。
+    Tapo アプリで見ている分も数に入る。コミュニティの報告で、公式の数字ではない）"""
+
+    def __init__(self, src, vf, quality=6):
+        super().__init__(src.name, src.fps, src.width, idle=src.idle * 0.4)   # カメラより先に止まる
+        self.src, self.vf, self.quality = src, vf, quality
+
+    def cmd(self):
+        ffmpeg = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
+        # probesize を小さく：既定（5MB）だと、1枚目が出るまで数秒ためこむ
+        return [ffmpeg, "-hide_banner", "-loglevel", "error", "-probesize", "32", "-analyzeduration", "0",
+                "-f", "mjpeg", "-i", "pipe:0", "-vf", self.vf, "-fps_mode", "passthrough",
+                "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", str(self.quality), "-"]
+
+    def join(self):
+        self.src.join()
+        if not self.src.running() and self.src.error:   # カメラにつながらない（理由は src.error がアプリに出る）
+            with self.cond:
+                self.viewers += 1
+            return
+        super().join()
+
+    def leave(self):
+        super().leave()
+        self.src.leave()
+
+    def _start(self):
+        proc = subprocess.Popen(self.cmd(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        threading.Thread(target=self._read, args=(proc,), daemon=True).start()
+        threading.Thread(target=self._feed, args=(proc,), daemon=True).start()
+        return proc
+
+    def _feed(self, proc):
+        """カメラの新しい1枚を、切り出しの ffmpeg に渡す。カメラが止まったら閉じる（こちらで止めた扱い）"""
+        try:
+            for f in self.src.frames():
+                if proc.poll() is not None:
+                    return
+                proc.stdin.write(f)
+                proc.stdin.flush()
+        except OSError:   # 切り出しの側が先に止まった
+            return
+        finally:
+            with self.cond:
+                if proc.poll() is None:
+                    self.stopped = proc
+            try:
+                proc.stdin.close()
+            except OSError:
+                pass
+
+
 class StackchanCamera:
     """スタックチャンのカメラ（2026-12-12 本人「stackchanのカメラから見えるようにして」）。
 
@@ -394,6 +511,7 @@ class StackchanCamera:
     """
 
     CAPTURE = "http://127.0.0.1:8776/capture/"
+    sharp = False   # 640x480 を5秒に1枚。寄るときはアプリの中で大きくするだけ
 
     def __init__(self, interval=5.0, idle=5.0):
         self.name, self.interval, self.idle = "stackchan", interval, idle
@@ -403,6 +521,12 @@ class StackchanCamera:
 
     def running(self):
         return self.worker is not None and self.worker.is_alive()
+
+    def problem(self):
+        return self.error
+
+    def view(self, box=None):
+        return None if box else self
 
     def join(self):
         with self.cond:
@@ -464,6 +588,7 @@ class TapoCamera(Camera):
     """
 
     SECRET = pathlib.Path.home() / ".config/reptiles/tapo"
+    sharp = True   # 元の映像は 2304×1296。アプリ用の 960 幅に縮めるのも、寄った所の切り出しも Cut がやる
 
     def __init__(self, fps, width, stream="stream1", secret=None):
         super().__init__("tapo", fps, width)
@@ -482,8 +607,7 @@ class TapoCamera(Camera):
         # -timeout 5秒：IP が違うと、無いと1分以上つなぎに行ったまま黙る（5秒で「届かない」と出す。12/13 実測 4秒で終わる）
         return [ffmpeg, "-hide_banner", "-loglevel", "error", "-rtsp_transport", "tcp", "-timeout", "5000000",
                 "-allowed_media_types", "video", "-i", self.url(), "-an",
-                "-vf", f"fps={self.fps},scale={self.width}:-2", "-f", "image2pipe", "-vcodec", "mjpeg",
-                "-q:v", "6", "-"]
+                "-vf", f"fps={self.fps}", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"]   # 元の大きさのまま
 
     # 見る人（アプリ）が、どこを直せばいいかまで分かる文にする。手順は docs/setup/tapo.md
     HINTS = (("401", "カメラのアカウント名かパスワードが違う（Tapo アプリの「カメラのアカウント」と同じにする）"),
@@ -601,7 +725,7 @@ def make_handler(cfg, cameras):
                 return self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             if path == "/env.json":
                 body = dict(env_payload(cfg), light=light_mod().payload(), cameras=[
-                    {"id": i, "label": c["label"], "live": cam.running(), "error": cam.error}
+                    {"id": i, "label": c["label"], "live": cam.running(), "error": cam.problem(), "sharp": cam.sharp}
                     for i, (c, cam) in enumerate(zip(cfg["cameras"], cameras))])
                 return self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
             if path == "/animals.json":
@@ -622,7 +746,11 @@ def make_handler(cfg, cameras):
                                  "application/json")
             m = re.fullmatch(r"/cam(?:/(\d+))?\.mjpg", path)   # /cam/0.mjpg（/cam.mjpg は 0 番）
             if m and int(m.group(1) or 0) < len(cameras):
-                return self.stream(cameras[int(m.group(1) or 0)])
+                # ?crop=x,y,w,h ＝ 寄った所だけを元の細かさで（sharp なカメラだけ。それ以外・読めない値は 404）
+                crop = parse_qs(urlsplit(self.path).query).get("crop")
+                box = crop_box(crop[0]) if crop else None
+                look = cameras[int(m.group(1) or 0)].view(box) if box or not crop else None
+                return self.stream(look) if look else self.send(404, b"no crop", "text/plain")
             self.send(404, b"not found", "text/plain")
 
         def do_POST(self):
