@@ -11,21 +11,34 @@ enum Stage {
 
     static func spot(_ sp: Species) -> Spot {
         switch sp {
-        case .bearded: Spot(x: 0.235, foot: 0.55, height: 0.13)   // 左：ヒートランプの下の平たい岩（天板は奥の縁 0.518〜手前の縁 0.548）。
-                                                                  // 0.535 だと腹と後ろ足が岩の奥の縁に乗り、浮いて見えた（2026-12-13 本人「ちょっと浮いている」）。0.56 は前足が縁からはみ出す
-        case .leopard: Spot(x: 0.60, foot: 0.585, height: 0.10)   // 中ほど：カウンターの上、切り株の手前
-        case .crested: Spot(x: 0.76, foot: 0.343, height: 0.11)   // 右上：丸太の棚（奥の縁 0.326、手前の縁 0.36。丸太の上に乗って見える高さ）
+        // 12/13 本人「もうちょっとキャラクタの配置を密にしたい」：かすれ・おぼろを左へ寄せ、寄り（Stage.zoom）と合わせて大きく。
+        // 横の位置と大きさは、全部の姿（いつも・寝る・寒い・暑い）が画面の端と隣の子に当たらず、視差（最大 ±10pt）でも切れないように測って決めた
+        case .bearded: Spot(x: 0.245, foot: 0.55, height: 0.13)   // 左：ヒートランプの下の平たい岩（天板は奥の縁 0.518〜手前の縁 0.548）。
+                                                                  // 0.535 だと腹と後ろ足が岩の奥の縁に乗り、浮いて見えた（2026-12-13 本人「ちょっと浮いている」）。0.56 は前足が縁からはみ出す。
+                                                                  // x 0.235 だと寝た姿の尻尾が画面の左端で切れた
+        case .leopard: Spot(x: 0.50, foot: 0.585, height: 0.108)  // 中ほど：カウンターの上、とろびの寝た姿の鼻先から少しあけて
+        case .crested: Spot(x: 0.655, foot: 0.343, height: 0.115) // 右上：丸太の棚の左寄り（丸太は左端 x 0.557〜。奥の縁 0.326、手前の縁 0.36）。
+                                                                  // 寝た姿は横に長く、右へ寄せる・大きくすると顔が画面の右端で切れる
         }
     }
 
     /// 傾けて板をずらしても縁が見えないように、画面より少しだけ大きく敷く
     static let overscan: CGFloat = 1.03
 
-    /// 板が画面に敷かれたときの矩形（画面の座標）。縦長の画面では左右が少し切れる
+    /// 寄り：画面いっぱいに敷いた大きさから、さらにこの倍率で大きくする。
+    /// 寄っても動かない点は、画面の左端と、上から1割のところ（anchor。画面の比）。なので削れるのは右と、下（カウンターの前の板）。
+    /// 上は寄る前とほぼ同じだけ見える（下を削りすぎると、選んだかすれの名札が下の記録の札に当たる）
+    /// 2026-12-13 本人「空白が目立つので、ちょっと寄れないかな。右側を少し削っていいから。後、下側をちょっと削っていいから」
+    static let zoom: CGFloat = 1.15
+    static let anchor = CGPoint(x: 0, y: 0.1)
+
+    /// 板が画面に敷かれたときの矩形（画面の座標）。縦長の画面では左右が少し切れ、寄りの分だけ右と下がさらに切れる
     static func plate(in screen: CGSize) -> CGRect {
         let h = max(screen.height, screen.width / aspect) * overscan
         let w = h * aspect
-        return CGRect(x: (screen.width - w) / 2, y: (screen.height - h) / 2, width: w, height: h)
+        let a = CGPoint(x: screen.width * anchor.x, y: screen.height * anchor.y)
+        return CGRect(x: a.x + ((screen.width - w) / 2 - a.x) * zoom, y: a.y + ((screen.height - h) / 2 - a.y) * zoom,
+                      width: w * zoom, height: h * zoom)
     }
 
     static func image(_ part: DayPart) -> UIImage? {

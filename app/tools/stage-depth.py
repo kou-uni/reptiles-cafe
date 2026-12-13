@@ -7,6 +7,8 @@
 
 板を描き直したら、これを流し直す（app/ で）：
   uv run -q --with torch --with transformers --with pillow --with numpy python -I tools/stage-depth.py
+役者の立ち位置（Stage.spot）だけ変えたときは、書いてある深さの絵から足もとだけ測り直す（推論しない）：
+  uv run -q --with pillow --with numpy python -I tools/stage-depth.py --feet
 
 測り方の決め：
 - 壁（板の x0.5・y0.3）を奥、カウンターの天板の縁（x0.5・y0.635）を手前とし、その間を 0〜1 に伸ばす。
@@ -25,7 +27,7 @@ ASSETS = HERE / "Resources/Assets.xcassets"
 OUT = HERE / "Resources/Depth"
 SWIFT = HERE / "Sources/Design/StageDepth.swift"
 SIZE = (252, 448)
-SPOTS = {"bearded": (0.235, 0.55), "leopard": (0.60, 0.585), "crested": (0.76, 0.343)}   # CafeStage.swift の Stage.spot
+SPOTS = {"bearded": (0.245, 0.55), "leopard": (0.50, 0.585), "crested": (0.655, 0.343)}   # CafeStage.swift の Stage.spot
 
 
 def near(model, path):
@@ -48,19 +50,28 @@ def far_map(n):
     return im.filter(ImageFilter.GaussianBlur(3)), (wall, lip)
 
 
+def feet_of(im):
+    a = np.asarray(im.convert("L"), dtype=np.float32) / 255
+    # 足の少し下（立っている面）の深さ
+    return {sp: round(med(a, x, y + 0.008, 2), 3) for sp, (x, y) in SPOTS.items()}
+
+
 def main():
-    from transformers import pipeline
-    model = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf", device="cpu")
-    OUT.mkdir(parents=True, exist_ok=True)
     feet = {}
-    for part in ("day", "night"):
-        src = ASSETS / f"stage-{part}.imageset/stage-{part}.jpg"
-        im, anchors = far_map(near(model, src))
-        im.save(OUT / f"stage-{part}-depth.png", optimize=True)
-        a = np.asarray(im, dtype=np.float32) / 255
-        # 足の少し下（立っている面）の深さ
-        feet[part] = {sp: round(med(a, x, y + 0.008, 2), 3) for sp, (x, y) in SPOTS.items()}
-        print(part, "壁/縁", [round(v, 3) for v in anchors], feet[part])
+    if "--feet" in sys.argv[1:]:
+        for part in ("day", "night"):
+            feet[part] = feet_of(Image.open(OUT / f"stage-{part}-depth.png"))
+            print(part, feet[part])
+    else:
+        from transformers import pipeline
+        model = pipeline("depth-estimation", model="depth-anything/Depth-Anything-V2-Small-hf", device="cpu")
+        OUT.mkdir(parents=True, exist_ok=True)
+        for part in ("day", "night"):
+            src = ASSETS / f"stage-{part}.imageset/stage-{part}.jpg"
+            im, anchors = far_map(near(model, src))
+            im.save(OUT / f"stage-{part}-depth.png", optimize=True)
+            feet[part] = feet_of(im)
+            print(part, "壁/縁", [round(v, 3) for v in anchors], feet[part])
     lines = ["// tools/stage-depth.py が書く。手で直さない（板を描き直したら、流し直す）",
              "import CoreGraphics", "",
              "/// 3匹の足もとの深さ（1 = 壁、0 = カウンターの手前の縁）。役者を、立っている面と同じだけ傾きでずらす",
