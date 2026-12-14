@@ -24,7 +24,7 @@ targets:
         CFBundleDisplayName: Reptiles Cafe
         RCServerURL: $(RC_SERVER_URL)
         UILaunchScreen:
-          UIColorName: LaunchTint   # 12/14 アイコンと同じ空色→桃色の中間。開店の幕の1コマ目と同じ色
+          UIColorName: LaunchTint   # 12/15 開店ムービーの1コマ目の真ん中の色（陽だまり）
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIApplicationSupportsIndirectInputEvents: true
         NSAppTransportSecurity:

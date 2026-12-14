@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 
 // 3匹の名前のもとになった気配（2026-12-12 本人の名づけ）。
 // とろび＝とろ火（くすんだ赤と、根元の青）／かすれ＝墨のかすれ（円相）／おぼろ＝朧月（白と、もや）。
@@ -146,103 +147,87 @@ struct WashiWall: View {
     }
 }
 
-/// 開いた瞬間：アイコンの3匹 → 窓が開いて店へ → 3匹が跳ねて迎える（約1.4秒。タップで飛ばせる）
+/// 開いた瞬間：開店ムービー（2.0秒）を1回流して店へ。どこを押しても すぐ店へ
+/// 12/15 作り直し。前の幕（アイコンの3匹が窓から店へ）は、絵の尻尾が切れていて古い空色→桃色の地だった。
+/// ムービーは Grok の3匹（got-o2-1）に、看板と光をこちらで重ねたもの（tools/opening-sign.py、art/grok/pack11/opening-o2-preview.mp4）。
+/// 地は陽だまり（生成り→砂）。起動画面（LaunchTint）は1コマ目の真ん中の色にそろえる
 struct Opening: View {
     var done: () -> Void
     @Environment(\.accessibilityReduceMotion) private var still
-    @State private var popped = false     // アイコンの3匹が、ぽんと前へ
-    @State private var named = false      // 店の名前
-    @State private var opened = false     // 窓が開いて、店へ入る
     @State private var leaving = false
+    @State private var landed = 0          // 看板が着いた手ごたえ
+    @State private var finished = false
 
-    /// 開店の幕（12/14 作り直し。前は3つの判子を順に押す紙の幕で、本人「とてもカッコ悪い」）。
-    /// アイコンを押した続きに見えるよう、アイコンと同じ空色→桃色の地に、アイコンの3匹がいる。
-    /// そこにアイコンの形（角の丸い四角）の窓が開いて広がり、奥の店へ入る。入ったら、店の3匹が跳ねて迎える。
-    /// 時間は HIG と各社の例から（docs/design/opening.md）：全部で約1.4秒、どこを押しても すぐ店へ。3時間あけて戻ったときだけ
-    static let top = Color(red: 0xCD / 255, green: 0xE8 / 255, blue: 0xFF / 255)
-    static let bottom = Color(red: 0xF9 / 255, green: 0xC6 / 255, blue: 0xD3 / 255)
+    static let top = Color(red: 0xFE / 255, green: 0xF8 / 255, blue: 0xEA / 255)
+    static let bottom = Color(red: 0xF3 / 255, green: 0xDE / 255, blue: 0xBF / 255)
+    /// 看板が輪の下に着くコマ（opening-sign.py の --drop 0.50 ＋ 落ちる 0.20）
+    static let landAt = 0.70
 
     var body: some View {
-        GeometryReader { g in
-            let size = g.size
-            let diag = (size.width * size.width + size.height * size.height).squareRoot()
-            let center = CGPoint(x: size.width / 2, y: size.height * 0.44)
-            let art = min(size.width * 0.74, 330)
-            let hole = opened ? diag * 1.25 : 0.001
-            ZStack {
-                // 地：窓の形に穴が開く
-                LinearGradient(colors: [Self.top, Self.bottom], startPoint: .top, endPoint: .bottom)
-                    .mask {
-                        Rectangle()
-                            .overlay {
-                                RoundedRectangle(cornerRadius: hole * 0.225, style: .continuous)
-                                    .frame(width: hole, height: hole)
-                                    .position(center)
-                                    .blendMode(.destinationOut)
-                            }
-                            .compositingGroup()
-                    }
-                // 窓の白い縁。開くにつれて薄く
-                RoundedRectangle(cornerRadius: hole * 0.225, style: .continuous)
-                    .strokeBorder(.white, lineWidth: 5)
-                    .frame(width: hole, height: hole)
-                    .position(center)
-                    .opacity(opened ? 0.9 : 1)
-
-                VStack(spacing: 18) {
-                    Image("opening-trio").resizable().scaledToFit()
-                        .frame(width: art)
-                        .shadow(color: Palette.outline.opacity(0.18), radius: 14, y: 8)
-                        .scaleEffect(popped ? 1 : 0.86)
-                    AppMark(size: 22)
-                        .opacity(named && !opened ? 1 : 0)
-                        .offset(y: named ? 0 : 10)
-                        .animation(.easeOut(duration: 0.12), value: opened)   // 名前は窓が開く前に引く（店の上に残らない）
-                }
-                .position(x: center.x, y: center.y + 20)
-                // 窓をくぐる：3匹は手前へ抜けていく。窓が広がって見えるよう、3匹は早めに消える
-                .scaleEffect(opened ? 1.9 : 1, anchor: UnitPoint(x: 0.5, y: center.y / max(size.height, 1)))
-                .opacity(opened ? 0 : 1)
-                .animation(.easeIn(duration: 0.24), value: opened)
+        ZStack {
+            LinearGradient(colors: [Self.top, Self.bottom], startPoint: .top, endPoint: .bottom)
+            if still {
+                Image("opening-still").resizable().scaledToFit()
+            } else if let url = Bundle.main.url(forResource: "opening", withExtension: "mp4") {
+                // 動画の1コマ目が出るまでのすき間に、同じ1コマ目を敷く（黒や空白を見せない）
+                Image("opening-first").resizable().scaledToFit()
+                OpeningPlayer(url: url) { finish(fade: 0.25) }
             }
-            .opacity(leaving ? 0 : 1)
         }
         .ignoresSafeArea()
+        .opacity(leaving ? 0 : 1)
         .contentShape(Rectangle())
-        .onTapGesture { open(now: true) }
-        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: popped)
+        .onTapGesture { finish(fade: 0.18) }
+        .sensoryFeedback(.impact(flexibility: .solid, intensity: 0.7), trigger: landed)
         .task {
-            if still {   // 動きを減らす設定：幕をそっと消すだけ
-                popped = true; named = true
-                try? await Task.sleep(for: .milliseconds(600))
-                withAnimation(.easeOut(duration: 0.3)) { leaving = true }
-                try? await Task.sleep(for: .milliseconds(300)); greet(); done(); return
+            if still {   // 動きを減らす設定：看板の出た1枚を見せて、そっと消す
+                try? await Task.sleep(for: .milliseconds(900))
+                finish(fade: 0.3); return
             }
-            // 時計ではなく、動きが終わったことを合図に次へ進む。冷えた起動で描画が詰まっても、窓が開くのを飛ばさない
-            try? await Task.sleep(for: .milliseconds(60))   // 1コマ目（起動画面と同じ色）を一度描いてから
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.55)) { popped = true }
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.8).delay(0.18)) { named = true } completion: {
-                Task {
-                    try? await Task.sleep(for: .milliseconds(380))   // 名前を読む間
-                    open(now: false)
-                }
-            }
+            try? await Task.sleep(for: .seconds(Self.landAt))
+            if !finished { landed += 1 }
         }
         .accessibilityHidden(true)
     }
 
-    /// 窓を開いて店へ。押されたら途中でも すぐ開く
-    private func open(now: Bool) {
-        guard !opened else { return }
-        withAnimation(.timingCurve(0.6, 0, 0.25, 1, duration: now ? 0.42 : 0.58)) { opened = true } completion: { done() }
-        Task {
-            try? await Task.sleep(for: .milliseconds(now ? 120 : 220))
-            greet()
-        }
+    private func finish(fade: Double) {
+        guard !finished else { return }
+        finished = true
+        greet()
+        withAnimation(.easeOut(duration: fade)) { leaving = true } completion: { done() }
     }
 
     /// 店の3匹に「いらっしゃい」の跳ねを頼む（NakamaPage が受ける）
     private func greet() { NotificationCenter.default.post(name: .cafeGreet, object: nil) }
+}
+
+/// 開店ムービーを1回だけ流す。幅に合わせて収め、上下は地の色がつなぐ。音は無い
+private struct OpeningPlayer: UIViewRepresentable {
+    let url: URL
+    var ended: () -> Void
+
+    final class Host: UIView {
+        override static var layerClass: AnyClass { AVPlayerLayer.self }
+        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+        var token: NSObjectProtocol?
+        deinit { if let token { NotificationCenter.default.removeObserver(token) } }
+    }
+
+    func makeUIView(context: Context) -> Host {
+        let v = Host()
+        v.backgroundColor = .clear
+        let item = AVPlayerItem(url: url)
+        let player = AVPlayer(playerItem: item)
+        player.isMuted = true
+        player.preventsDisplaySleepDuringVideoPlayback = false
+        v.playerLayer.player = player
+        v.playerLayer.videoGravity = .resizeAspect   // 切らずに収める。上下の余りは同じ色の地（輪と看板が端で切れたため）
+        v.token = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main) { _ in ended() }
+        player.play()
+        return v
+    }
+
+    func updateUIView(_ uiView: Host, context: Context) {}
 }
 
 extension Notification.Name {
