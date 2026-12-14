@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// 3つの部屋をタブで行き来する：なかま（3匹の札と記録）／のぞく（カメラ）／へや（温度・エアコン・照明）。
+/// 3つの部屋をタブで行き来する：なかま（3匹の札と記録）／みまもる（カメラ）／へや（温度・エアコン・照明）。
+/// タブを押すほか、横にはらっても隣の部屋へ移る（12/14 本人「スワイプで行き来」）
 /// 以前は1枚の長い画面だった（2026-12-12 本人「抜本的に」→ ゲームの画面に倣って、1画面1目的に分けた）
 struct HomeView: View {
     @Environment(Store.self) private var store
@@ -10,9 +11,35 @@ struct HomeView: View {
     @State private var opening = HomeView.opensWithRitual
     @State private var leftAt: Date?
     @State private var tab: GameTab = HomeView.firstTab
+    @State private var noSwipe: [CGRect] = []   // 横にはらう道具がある場所（カメラが2台以上のときの並び）。ここで始まったはらいは部屋を移さない
+    @State private var from: Edge = .trailing   // 次の部屋が入ってくる側（右の部屋へ行くなら右から）
     @State private var tilt = Tilt()
     @State private var watch = Watch()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// 部屋を移る。並びで右の部屋なら右から、左なら左から入ってくる
+    private func go(_ t: GameTab) {
+        guard t != tab else { return }
+        let all = GameTab.allCases
+        from = all.firstIndex(of: t)! > all.firstIndex(of: tab)! ? .trailing : .leading
+        withAnimation(.spring(duration: 0.38, bounce: 0.12)) { tab = t }
+    }
+
+    /// 横にはらう：左へはらうと右の部屋、右へはらうと左の部屋。縦のスクロールや小さなずれでは動かない。
+    /// みまもり中（寄っている間）と、おるすばん中は移らない
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 24, coordinateSpace: .global)
+            .onEnded { v in
+                guard !watch.on, !store.away, !noSwipe.contains(where: { $0.contains(v.startLocation) }) else { return }
+                let dx = v.translation.width, dy = v.translation.height
+                let fling = v.predictedEndTranslation.width
+                guard abs(dx) > abs(dy) * 1.6, abs(dx) > 70 || abs(fling) > 180 else { return }
+                let all = GameTab.allCases, i = all.firstIndex(of: tab)!
+                let j = dx < 0 ? i + 1 : i - 1
+                guard all.indices.contains(j) else { return }
+                go(all[j])
+            }
+    }
 
     var body: some View {
         let part = DayPart()
@@ -24,9 +51,9 @@ struct HomeView: View {
                 switch tab {
                 case .nakama:
                     NakamaPage(open: { picked = $0 }, settings: { settings = true },
-                               room: { withAnimation(.snappy) { tab = .heya } })
+                               room: { go(.heya) })
                 case .nozoku:
-                    page("のぞく") {
+                    page("みまもる") {
                         CameraSection()
                         Footnote()
                     }
@@ -35,14 +62,15 @@ struct HomeView: View {
                         Hero(headline: true)
                         TempPanel()
                         AirconPanel()
-                        LightPanel { withAnimation(.spring(duration: 0.45)) { tab = .nozoku } }
+                        LightPanel { go(.nozoku) }
                         Footnote()
                     }
                 }
             }
-            .transition(.asymmetric(insertion: .scale(scale: 0.96).combined(with: .opacity), removal: .opacity))
+            .transition(.push(from: from))
+            .onPreferenceChange(NoSwipeZone.self) { noSwipe = $0 }
 
-            GameTabBar(tab: $tab)
+            GameTabBar(tab: Binding(get: { tab }, set: { go($0) }))
                 .opacity(watch.on ? 0 : 1)
                 .allowsHitTesting(!watch.on)
                 .animation(.easeInOut(duration: watch.on ? 0.6 : 0.4), value: watch.on)
@@ -58,6 +86,8 @@ struct HomeView: View {
             }
         }
         .ignoresSafeArea(.container, edges: .bottom)
+        .contentShape(Rectangle())
+        .simultaneousGesture(swipe)   // 画面のどこからでも（なかまの舞台は、背景の板の上が空いているので、ページだけに付けると拾えない）
         .overlay { watchLayer }
         .overlay { if opening { Opening { opening = false }.transition(.identity) } }
         .background { TouchSpy { watch.lastTouch = .now }.allowsHitTesting(false) }
@@ -471,4 +501,16 @@ struct SmallIconLabel: LabelStyle {
 
 #Preview {
     HomeView().environment(Store())
+}
+
+/// 部屋を移す横はらいを、ここでは受けない（中に横へめくる道具がある）。global の枠で渡す
+struct NoSwipeZone: PreferenceKey {
+    static let defaultValue: [CGRect] = []
+    static func reduce(value: inout [CGRect], nextValue: () -> [CGRect]) { value += nextValue() }
+}
+
+extension View {
+    func noSwipeZone(_ on: Bool = true) -> some View {
+        background { GeometryReader { g in Color.clear.preference(key: NoSwipeZone.self, value: on ? [g.frame(in: .global)] : []) } }
+    }
 }

@@ -12,7 +12,7 @@ struct CameraSection: View {
         let cams = store.cameras
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Spacer()   // 見出しはページの「のぞく」が言う
+                Spacer()   // 見出しはページの「みまもる」が言う
                 if cams.count > 1 {
                     HStack(spacing: 6) {
                         ForEach(cams) { c in
@@ -52,6 +52,7 @@ struct CameraSection: View {
                 .scrollTargetBehavior(.viewAligned)
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
+                .noSwipeZone(cams.count > 1)   // カメラをめくる横はらいと、部屋を移る横はらいがぶつからないように
             }
             Text(caption).font(Fonts.maru(11)).foregroundStyle(Palette.inkSoft)
         }

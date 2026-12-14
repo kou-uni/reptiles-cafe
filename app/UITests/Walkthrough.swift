@@ -80,11 +80,24 @@ final class Walkthrough: XCTestCase {
     func testTabs() {
         for part in ["-day", "-night"] {
             launch([part])
-            XCTAssertTrue(app.buttons["のぞく"].waitForExistence(timeout: 8))
-            app.buttons["のぞく"].tap(); sleep(1); shot("tab-nozoku\(part)")
+            XCTAssertTrue(app.buttons["みまもる"].waitForExistence(timeout: 8))
+            app.buttons["みまもる"].tap(); sleep(1); shot("tab-nozoku\(part)")
             app.buttons["へや"].tap(); sleep(1); shot("tab-heya\(part)")
             app.buttons["なかま"].tap(); sleep(1); shot("tab-nakama\(part)")
             app.terminate()
         }
+    }
+
+    /// 横にはらって部屋を行き来する：左へ2回で へや まで、右へ2回で なかま へ戻る。端ではそれ以上動かない
+    func testSwipeTabs() {
+        launch(["-day"])
+        let nakama = app.buttons["なかま"], mimamoru = app.buttons["みまもる"], heya = app.buttons["へや"]
+        XCTAssertTrue(nakama.waitForExistence(timeout: 8))
+        XCTAssertTrue(nakama.isSelected)
+        app.swipeLeft(); sleep(1); XCTAssertTrue(mimamoru.isSelected, "左へはらうと みまもる"); shot("swipe-1")
+        app.swipeLeft(); sleep(1); XCTAssertTrue(heya.isSelected, "もう一度で へや")
+        app.swipeLeft(); sleep(1); XCTAssertTrue(heya.isSelected, "右端では動かない")
+        app.swipeRight(); sleep(1); XCTAssertTrue(mimamoru.isSelected)
+        app.swipeRight(); sleep(1); XCTAssertTrue(nakama.isSelected, "右へ2回で なかま")
     }
 }

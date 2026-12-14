@@ -6,7 +6,7 @@ enum GameTab: String, CaseIterable {
     var title: String {
         switch self {
         case .nakama: "なかま"
-        case .nozoku: "のぞく"
+        case .nozoku: "みまもる"   // 12/14 本人「のぞくは変なので、見守るとかに」
         case .heya: "へや"
         }
     }
@@ -97,7 +97,7 @@ struct GameGround: View {
                 // 絵は画面に合わせて敷くだけ。scaledToFill のままだと、絵の幅が画面の幅を押し広げる
                 Color.clear.overlay {
                     Image(uiImage: ui).resizable().scaledToFill()
-                        // なかま以外（のぞく・へや・おるすばん）は、同じ店をぼかして紙を1枚かぶせる。札の字が読めるように
+                        // なかま以外（みまもる・へや・おるすばん）は、同じ店をぼかして紙を1枚かぶせる。札の字が読めるように
                         .blur(radius: stage ? 0 : 10, opaque: true)
                 }
                 .clipped()
