@@ -101,7 +101,13 @@ struct GameGround: View {
                         .blur(radius: stage ? 0 : 10, opaque: true)
                 }
                 .clipped()
-                .overlay { if !stage { (night ? Palette.night : Palette.paper).opacity(night ? 0.55 : 0.5) } }
+                // 昼は陽だまり（生成り→砂）。紙を薄くかぶせると窓の空色と混ざって灰色ににごったため（12/15 docs/design/color-concept.md）
+                .overlay {
+                    if !stage {
+                        if night { Palette.night.opacity(0.55) }
+                        else { LinearGradient(colors: [Palette.paper, Palette.home], startPoint: .top, endPoint: .bottom).opacity(0.72) }
+                    }
+                }
             } else {
                 TimelineView(.animation(minimumInterval: 1 / 20)) { tl in
                     Canvas { ctx, size in
