@@ -75,3 +75,21 @@ Bouncy, snappy, playful motion with anticipation and overshoot, like a premium m
 ```
 Edit this picture. The tail of the cream crested gecko at the top right is cut off flat at its top end. Complete it: continue the tail upward and let it curl gently to the right, ending in a soft rounded tip, fully inside the picture with clear space around it. Same cream color, same light brown spots, same spiky yellow crest along its edge, same dark outline and the same white sticker edge. Keep everything else exactly the same: the three characters, their faces, poses, positions and sizes, and the blue-to-pink background. No text.
 ```
+
+### O1 の2本目（12/14・本人「いい感じなので、これをベースに」）
+
+`art/grok/pack11/got-o1-2.mp4`。後ろ足と丸い尻尾の先がある1コマ目から。金の円は画面いっぱいにはならず、**丸窓として止まる**（上下に空色→桃色が残る）。これはこれで良い：アイコンの丸窓、店の名前を下に置く場所ができる。
+
+拍（元の動画の秒）：まばたき・ウインク 1.2–2.6／金の種 3.0／円が広がる 3.4–4.5／丸窓で待つ 4.5–5.35（使わない）／跳ぶ 5.35–5.65／白 5.7–5.9／最後の数コマは黒（使わない）
+
+**2秒の切り方（試し：`art/grok/pack11/opening-cut-preview.mp4`、1.97秒）**
+
+| 仕上がり | 元 | 速さ |
+|---|---|---|
+| 0.00–0.50 | 2.2–3.0（おぼろのウインク→種） | 1.6倍 |
+| 0.50–1.44 | 3.0–4.5（円が広がって店） | 1.6倍 |
+| 1.44–1.97 | 5.35–5.90（跳ぶ→白） | 等速 |
+
+- 「爬虫類カフェ」は下の桃色に、0.55 から出して 1.4 で引く（アプリが重ねる。試しは同じ書体で焼き込んだ）
+- 最後の白は (252,250,235)。アプリはこの色から部屋へ溶かす
+- **共有リンクから取れるのは 384×736。** 実機では3倍に引き伸ばしてぼける。Grok の保存ボタンで元の大きさを落としてから本番にする
