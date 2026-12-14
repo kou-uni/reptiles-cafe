@@ -94,6 +94,28 @@ Only the window frame and the three characters. No plants, no curtains, no awnin
 ---
 
 
+### W6　3匹それぞれ違う格好で（12/14）
+
+W5（got-w5-1.png）で埋まったが、3匹が同じ立ち姿。本人「バラエティ豊かに。クレスが上から顔出してるとか」。種の暮らしに合わせる：とろびは立つ、おぼろは上の枠から逆さに顔を出す、かすれは下で腹ばい。添えるのは ref-trio.png と canvas-1x1.png。
+
+```
+A square app-icon illustration, filled edge to edge with no empty space. Use the second picture only for the square shape.
+
+Draw the three reptile characters from the first picture, keeping their faces, colors and markings exactly, in exactly their drawing style: thick, even dark-brown outlines, flat clean colors with one hard-edged shadow tone, one small hard white highlight in each big round eye.
+
+A thin frame of honey-colored wood with a dark walnut-brown outer edge (#4A2E1F) runs along all four edges of the picture: an open cafe window. Behind them, one flat warm cream color (#FFE9C2).
+
+The three fill the window together, each in a different pose that suits its kind, all smiling with mouths wide open and looking straight at us:
+- The orange bearded dragon, with its spiky cream beard and small blue-grey spots, stands tall on its hind legs along the whole left side of the window, from the bottom of the frame almost to the top, waving one front foot high above its head.
+- The pale cream crested gecko, with golden spiky eyelash crests above its brown eyes, clings with its sticky toes to the top of the frame on the right and peeks down into the window from above, upside down: its head hangs down into the top-right part of the window, one front foot waves at us, and its tail curls over the top of the frame.
+- The white leopard gecko, with bold round black spots and huge glossy black eyes, lies on its belly on the bottom of the frame on the right, chin up, waving one small front foot, its fat spotted tail curled beside it.
+Their heads are big and close together, so the three faces form a loose triangle in the middle of the picture. The cream background shows only in small gaps. No foot covers a face. Each character has exactly two front feet and two hind feet, all attached to its body.
+
+No text, no letters, no logos, no plants, no sign, no magenta. No glow, no gradients, no blur.
+```
+
+---
+
 ### W5　全身で窓を埋める（12/14）
 
 W4 も上の3分の1が空いた（got-w4-1.png）。胸から上だと Grok は窓の台に寄せて描くので、**全身で立たせ、振る手を上の枠にかぶせる**。添えるのは ref-trio.png と canvas-1x1.png。
