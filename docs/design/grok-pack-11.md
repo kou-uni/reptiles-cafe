@@ -104,3 +104,29 @@ Edit this picture. The tail of the cream crested gecko at the top right is cut o
 - 1.32 止まって 0.2 秒で、R の肩に閃きが1つ（一瞬で最大、0.05 秒保って 0.27 秒で消える）
 - 1.60 3匹が跳んで来たら、1コマだけ横に伸びて消える
 - 金の円の下端（画面の約 0.81）より下に置き、円とかぶらない
+
+## S1　看板の絵（12/15 本人「看板はもう少しでかい方がいい。看板にするなら看板の絵をちゃんと書きたい」）
+
+- Grok には**字のない板だけ**を描かせる。字はこちらで M PLUS Rounded で入れる（綴りが崩れない・1字ずつ金に灯る出し方を残せる）
+- 大きさ：いまの見本は画面幅の約43%。**約75%** に上げ、金の輪の下端に鎖で下げる
+- 地はマゼンタで切り抜く（板・金・真鍮にマゼンタは無い）
+
+1. 新しいチャットを開き、1コマ目を添える（絵柄と金の色を合わせるためだけ）
+2. プロンプトを貼って送る。見るのは：板に字や絵が入っていないか／鎖が上の端まで届いているか／線が閉じているか
+3. 良いものを、画像の保存ボタンから元の大きさで落とす
+
+添える絵（1コマ目） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack11/start-frame.png
+
+```
+Draw one hanging shop sign, alone, in the same hand-drawn cartoon style as the attached picture: thick dark-brown outlines, flat colors with simple soft shading, not realistic. Use the attached picture only for the style and for the warm gold color of its round frame; do not draw any of its characters or its frame.
+
+The sign is a wide wooden board, about two and a half times as wide as it is tall, with gently rounded corners and a little visible thickness at the bottom edge. The board is dark walnut wood (#3A2418) with a few soft wood-grain lines. A thin brass trim (#A97C3C) runs just inside the edge, with a small brass nail head in each corner. A thin warm highlight runs along the top edge of the board, as if a lamp above is shining on it.
+
+Two short warm-gold chains go straight up from the top left and top right of the board and end in small open rings touching the top edge of the picture, so the sign can hang from something above it.
+
+The face of the board is completely empty: no text, no letters, no numbers, no logos, no pictures, no symbols. Leave the middle plain so lettering can be added later.
+
+Front view, flat, centered, not tilted. The board fills about 80 percent of the picture width. Make the picture wide, about twice as wide as it is tall.
+
+Background: one flat, solid magenta (#FF00FF), edge to edge, with no shadow, no texture and no gradient. Nothing in the sign is magenta or pink. Keep every dark-brown outline closed so the sign can be cut out cleanly. No characters, no plants, no glow, no blur.
+```
