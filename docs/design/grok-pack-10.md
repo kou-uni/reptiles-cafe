@@ -94,6 +94,22 @@ Only the window frame and the three characters. No plants, no curtains, no awnin
 ---
 
 
+### W7　枠を外し、背景を抜ける色に（W6 の続き・同じチャットで）（12/14）
+
+W6（got-w6-1.png）でほぼ決まり。本人「クレスをもっと大きく／木のフレームは無し／背景を切り抜けるように」。構図を保つため**新しいチャットにせず、W6 を描いたチャットで続けて送る**。
+
+```
+Edit this picture. Keep the three characters, their faces, poses, colors, outlines and drawing style exactly as they are, with these three changes only:
+
+1. Remove the wooden window frame completely.
+2. Replace the whole background with one flat, solid, pure green (#00FF00), edge to edge, with no shadows, no texture, no gradient and no cream color left anywhere. Keep every dark-brown outline closed so each character can be cut out cleanly. Nothing in the characters is green.
+3. Make the crested gecko at the top right much bigger: its head as big as the leopard gecko's head, still climbing head-down from the top edge of the picture, waving one front foot, smiling at us.
+
+The three together still fill the square, with only small gaps of green between them and around them. No character touches or is cut off by the edge of the picture except the crested gecko's tail at the top. No text, no letters, no logos.
+```
+
+---
+
 ### W6　3匹それぞれ違う格好で（12/14）
 
 W5（got-w5-1.png）で埋まったが、3匹が同じ立ち姿。本人「バラエティ豊かに。クレスが上から顔出してるとか」。種の暮らしに合わせる：とろびは立つ、おぼろは上の枠から逆さに顔を出す、かすれは下で腹ばい。添えるのは ref-trio.png と canvas-1x1.png。
