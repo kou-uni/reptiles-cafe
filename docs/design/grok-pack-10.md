@@ -93,6 +93,29 @@ Only the window frame and the three characters. No plants, no curtains, no awnin
 
 ---
 
+
+### W5　全身で窓を埋める（12/14）
+
+W4 も上の3分の1が空いた（got-w4-1.png）。胸から上だと Grok は窓の台に寄せて描くので、**全身で立たせ、振る手を上の枠にかぶせる**。添えるのは ref-trio.png と canvas-1x1.png。
+
+```
+A square app-icon illustration, filled edge to edge with no empty space. Use the second picture only for the square shape.
+
+Draw the three reptile characters from the first picture, in the same left-to-right order, keeping their faces, colors and markings exactly, in exactly their drawing style: thick, even dark-brown outlines, flat clean colors with one hard-edged shadow tone, one small hard white highlight in each big round eye.
+
+A thin frame of honey-colored wood with a dark walnut-brown outer edge (#4A2E1F) runs along all four edges of the picture: an open cafe window. Behind them, one flat warm cream color (#FFE9C2).
+
+Show their whole bodies. The three stand up tall on their hind legs on the bottom of the frame, pressed side by side, and together they fill the whole window from the bottom of the frame to the top of the frame and from the left side to the right side. Their big heads are in the top half of the picture: the top of the middle head touches the top of the frame. Each one waves one front foot high, and that foot reaches over the top of the frame, overlapping the wood. The other front foot is pressed against its chest. Their hind feet stand on the bottom of the frame, and their tails curl around their feet. Mouths open in big happy smiles, eyes looking straight at us.
+- Left: the orange bearded dragon with its spiky cream beard and small blue-grey spots.
+- Middle, the tallest: the white leopard gecko with bold round black spots and huge glossy black eyes.
+- Right: the pale cream crested gecko with golden spiky eyelash crests above its brown eyes.
+The cream background shows only in small gaps between them. No waving foot covers a face. Each character has exactly two front feet and two hind feet.
+
+No text, no letters, no logos, no plants, no sign, no magenta. No glow, no gradients, no blur.
+```
+
+---
+
 ### W4　余白なし。3匹で絵を埋めきる — 正方形（12/14 本命）
 
 W3 は崩れなくなったが、**3匹が小さい**：上の3分の1が空のクリーム、下の4分の1が空の板。アイコンの大きさにすると顔が見えない（本人「上側とかもったいない」）。**配置図を添えて、3匹の頭と体で絵を埋めさせる。** 窓の台は細い帯にし、字はこちらで別に置く（ロゴの字は絵の外に組む）。
