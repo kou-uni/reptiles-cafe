@@ -173,3 +173,24 @@ motion-craft の決まりで組む。**相手が感じること：「お店が�
 ```
 Edit this picture. The tail of the orange bearded dragon on the left is cut off flat at its left end. Complete it: continue the tail to the left and let it curve gently downward and back toward the body, ending in a pointed tip, fully inside the picture with clear space around it. Same orange color, same dark spots and blue-grey patches, same spiky edge, same dark outline and the same white sticker edge. Keep everything else exactly the same: the three characters, their faces, poses, positions and sizes, every foot and leg, and the blue-to-pink background with its empty space above and below. No text.
 ```
+
+O2a の結果（12/15 本人「これでいいね」）を `start-frame-b.png` の正にした。陽だまりの地と看板を重ねた静止の見本：`start-frame-b-sign.jpg`。
+
+### O2b　動画にする（O2a と同じチャットで続けて。Imagine・縦長・6秒）
+
+見るところ：輪が最後まで画面の左右に収まる／輪が育ち切って止まる時間がある／下 1/4 が空いたまま／字・看板が出ていない／3匹が崩れない。地は空色→桃色のまま（こちらで陽だまりに塗り替える。地の色で切り抜くため、生成りにはしない）。保存ボタンから元の大きさで落とす。
+
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack11/start-frame-b.png
+
+```
+Animate this picture as a short, joyful mobile game opening. Keep the exact same flat cel-shaded cartoon style, the clean dark outlines and the white sticker edges. Keep all three characters exactly as drawn for the whole video: the orange bearded dragon on the left with its hand raised and its long curved tail, the cream crested gecko upside-down at the top right, and the white leopard gecko with black spots lying at the bottom right. Same faces, same colors, same proportions, same positions at the start. The camera does not move until 3.0 seconds.
+
+0 to 0.8 seconds: the three are alive. They blink once together, breathe, and crouch slightly as if about to jump.
+0.8 to 1.6 seconds: behind them, a small circle of warm golden sunlight appears and grows into a bright golden ring. The bearded dragon waves its raised hand, the crested gecko wiggles its toes, the leopard gecko lifts its head and smiles wider.
+1.6 to 3.0 seconds: the golden ring grows until it frames all three characters, then stops. At its biggest the ring is about 90 percent of the picture width, its center is at the characters, and the whole ring always stays inside the picture with pastel space on the left, right, top and bottom. Inside the ring, the background becomes a cozy reptile cafe: warm wooden shelves, leafy green plants, a glowing heat lamp, soft amber light. The ring is a crisp, bright golden band. Outside the ring the pastel blue-to-pink gradient stays plain and empty. The lowest quarter of the picture stays plain pastel with nothing in it.
+3.0 to 3.6 seconds: the three jump forward toward the camera together, getting bigger, while the camera pushes in quickly.
+3.6 to 4.0 seconds: a soft warm white flash fills the whole frame.
+4.0 to 6.0 seconds: the frame stays warm white.
+
+Bouncy, snappy, playful motion with anticipation and overshoot, like a premium mobile game intro. No text, no letters, no logo, no sign, no extra animals, no people. Do not redesign the characters.
+```
