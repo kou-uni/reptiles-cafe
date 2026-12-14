@@ -66,6 +66,8 @@ struct CafeStage: View {
     var mood: (Animal) -> Mood
     var reaction: [String: Reaction]
     var hop: [String: Int]
+    /// 迎えの跳ね（開店の幕のあと）。跳ねるだけで、紙吹雪は出さない
+    var wave: [String: Int] = [:]
     @Binding var focus: String?
     var line: String
     var open: (Animal) -> Void
@@ -105,7 +107,7 @@ struct CafeStage: View {
                 .offset(y: h * 0.035)
             if on { SelectRing(color: a.kind.accent).frame(width: w * 0.86, height: h * 0.18).offset(y: h * 0.08) }
             ActorFigure(species: a.kind, loop: Act.loop(for: mood(a)), action: Act.once(for: reaction[a.id]) ?? .tap,
-                        trigger: hop[a.id] ?? 0, height: h)
+                        trigger: (hop[a.id] ?? 0) + (wave[a.id] ?? 0), height: h)
                 // 夜は部屋の灯りが消えている（板は compose-parts.py の夜の色）。役者だけ昼の明るさだと、貼ったように浮く。
                 // 板ほどは暗くせず、青へ少し寄せる（白い2匹が夜の部屋に沈みつつ、見分けられる濃さ。12/14）
                 .colorMultiply(DayPart() == .night ? Color(red: 0.72, green: 0.76, blue: 0.94) : .white)

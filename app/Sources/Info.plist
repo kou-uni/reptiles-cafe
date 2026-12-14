@@ -32,7 +32,7 @@
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
-		<string>Paper</string>
+		<string>LaunchTint</string>
 	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

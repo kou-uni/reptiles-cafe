@@ -14,6 +14,7 @@ struct NakamaPage: View {
     @State private var reaction: [String: Reaction] = [:]
     @State private var said: [String: String] = [:]
     @State private var hop: [String: Int] = [:]
+    @State private var wave: [String: Int] = [:]
     @State private var undo: (id: String, line: String)?
     @State private var celebrate: (species: Species, name: String, n: Int)?
     @State private var busy = false
@@ -73,6 +74,14 @@ struct NakamaPage: View {
         .sensoryFeedback(.impact(weight: .light), trigger: soft)
         .onAppear { tilt.start() }
         .onDisappear { tilt.stop() }
+        .onReceive(NotificationCenter.default.publisher(for: .cafeGreet)) { _ in   // 開店の幕が開いたら、順に跳ねて迎える
+            for (i, m) in members.enumerated() {
+                Task {
+                    try? await Task.sleep(for: .milliseconds(i * 120))
+                    wave[m.id, default: 0] += 1
+                }
+            }
+        }
         .task {
             #if DEBUG
             // 試し撮り用：-poke tap|eat|relief|cheer で、選んでいる子の反応を2秒後に1回流す
@@ -201,7 +210,7 @@ struct NakamaPage: View {
 
     /// 3匹がカフェのそれぞれの居場所にいる。選んでいない子をタップで選び、選んでいる子をタップで記録帳
     private var stage: some View {
-        CafeStage(members: members, mood: { store.status.mood(for: $0.kind) }, reaction: reaction, hop: hop,
+        CafeStage(members: members, mood: { store.status.mood(for: $0.kind) }, reaction: reaction, hop: hop, wave: wave,
                   focus: $focus, line: line(current), open: open) { m in
             Sfx.play(.swipe)
             hop[m.id, default: 0] += 1

@@ -146,52 +146,108 @@ struct WashiWall: View {
     }
 }
 
-/// 開いた瞬間：3つの判子がポン、ポン、ポンと押され、気配が立ってから画面になる（約1.6秒。タップで飛ばせる）
+/// 開いた瞬間：アイコンの3匹 → 窓が開いて店へ → 3匹が跳ねて迎える（約1.4秒。タップで飛ばせる）
 struct Opening: View {
     var done: () -> Void
-    @State private var stamped = 0
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var popped = false     // アイコンの3匹が、ぽんと前へ
+    @State private var named = false      // 店の名前
+    @State private var opened = false     // 窓が開いて、店へ入る
     @State private var leaving = false
 
+    /// 開店の幕（12/14 作り直し。前は3つの判子を順に押す紙の幕で、本人「とてもカッコ悪い」）。
+    /// アイコンを押した続きに見えるよう、アイコンと同じ空色→桃色の地に、アイコンの3匹がいる。
+    /// そこにアイコンの形（角の丸い四角）の窓が開いて広がり、奥の店へ入る。入ったら、店の3匹が跳ねて迎える。
+    /// 時間は HIG と各社の例から（docs/design/opening.md）：全部で約1.4秒、どこを押しても すぐ店へ。3時間あけて戻ったときだけ
+    static let top = Color(red: 0xCD / 255, green: 0xE8 / 255, blue: 0xFF / 255)
+    static let bottom = Color(red: 0xF9 / 255, green: 0xC6 / 255, blue: 0xD3 / 255)
+
     var body: some View {
-        ZStack {
-            Palette.paper.ignoresSafeArea()
-            VStack(spacing: 26) {
-                HStack(spacing: 30) {
-                    ForEach(Array([Species.bearded, .leopard, .crested].enumerated()), id: \.offset) { i, sp in
-                        VStack(spacing: 10) {
-                            Seal(species: sp, size: 54)
-                                .scaleEffect(stamped > i ? 1 : 1.9)
-                                .opacity(stamped > i ? 1 : 0)
-                            Text(sp.essence).font(Fonts.name(12)).foregroundStyle(Palette.inkSoft)
-                                .opacity(stamped > i ? 1 : 0)
-                        }
+        GeometryReader { g in
+            let size = g.size
+            let diag = (size.width * size.width + size.height * size.height).squareRoot()
+            let center = CGPoint(x: size.width / 2, y: size.height * 0.44)
+            let art = min(size.width * 0.74, 330)
+            let hole = opened ? diag * 1.25 : 0.001
+            ZStack {
+                // 地：窓の形に穴が開く
+                LinearGradient(colors: [Self.top, Self.bottom], startPoint: .top, endPoint: .bottom)
+                    .mask {
+                        Rectangle()
+                            .overlay {
+                                RoundedRectangle(cornerRadius: hole * 0.225, style: .continuous)
+                                    .frame(width: hole, height: hole)
+                                    .position(center)
+                                    .blendMode(.destinationOut)
+                            }
+                            .compositingGroup()
                     }
+                // 窓の白い縁。開くにつれて薄く
+                RoundedRectangle(cornerRadius: hole * 0.225, style: .continuous)
+                    .strokeBorder(.white, lineWidth: 5)
+                    .frame(width: hole, height: hole)
+                    .position(center)
+                    .opacity(opened ? 0.9 : 1)
+
+                VStack(spacing: 18) {
+                    Image("opening-trio").resizable().scaledToFit()
+                        .frame(width: art)
+                        .shadow(color: Palette.outline.opacity(0.18), radius: 14, y: 8)
+                        .scaleEffect(popped ? 1 : 0.86)
+                    AppMark(size: 22)
+                        .opacity(named && !opened ? 1 : 0)
+                        .offset(y: named ? 0 : 10)
+                        .animation(.easeOut(duration: 0.12), value: opened)   // 名前は窓が開く前に引く（店の上に残らない）
                 }
-                AppMark(size: 12)
-                    .opacity(stamped >= 3 ? 1 : 0)
+                .position(x: center.x, y: center.y + 20)
+                // 窓をくぐる：3匹は手前へ抜けていく。窓が広がって見えるよう、3匹は早めに消える
+                .scaleEffect(opened ? 1.9 : 1, anchor: UnitPoint(x: 0.5, y: center.y / max(size.height, 1)))
+                .opacity(opened ? 0 : 1)
+                .animation(.easeIn(duration: 0.24), value: opened)
             }
-            .scaleEffect(leaving ? 0.96 : 1)
+            .opacity(leaving ? 0 : 1)
         }
-        .opacity(leaving ? 0 : 1)
-        .sensoryFeedback(.impact(weight: .medium, intensity: 0.7), trigger: stamped)
+        .ignoresSafeArea()
         .contentShape(Rectangle())
-        .onTapGesture { finish() }
+        .onTapGesture { open(now: true) }
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: popped)
         .task {
-            for i in 1...3 {
-                try? await Task.sleep(for: .milliseconds(i == 1 ? 180 : 300))
-                withAnimation(.spring(response: 0.28, dampingFraction: 0.62)) { stamped = i }
+            if still {   // 動きを減らす設定：幕をそっと消すだけ
+                popped = true; named = true
+                try? await Task.sleep(for: .milliseconds(600))
+                withAnimation(.easeOut(duration: 0.3)) { leaving = true }
+                try? await Task.sleep(for: .milliseconds(300)); greet(); done(); return
             }
-            try? await Task.sleep(for: .milliseconds(650))
-            finish()
+            // 時計ではなく、動きが終わったことを合図に次へ進む。冷えた起動で描画が詰まっても、窓が開くのを飛ばさない
+            try? await Task.sleep(for: .milliseconds(60))   // 1コマ目（起動画面と同じ色）を一度描いてから
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.55)) { popped = true }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8).delay(0.18)) { named = true } completion: {
+                Task {
+                    try? await Task.sleep(for: .milliseconds(380))   // 名前を読む間
+                    open(now: false)
+                }
+            }
         }
         .accessibilityHidden(true)
     }
 
-    private func finish() {
-        guard !leaving else { return }
-        withAnimation(.easeOut(duration: 0.35)) { leaving = true }
-        Task { try? await Task.sleep(for: .milliseconds(360)); done() }
+    /// 窓を開いて店へ。押されたら途中でも すぐ開く
+    private func open(now: Bool) {
+        guard !opened else { return }
+        withAnimation(.timingCurve(0.6, 0, 0.25, 1, duration: now ? 0.42 : 0.58)) { opened = true } completion: { done() }
+        Task {
+            try? await Task.sleep(for: .milliseconds(now ? 120 : 220))
+            greet()
+        }
     }
+
+    /// 店の3匹に「いらっしゃい」の跳ねを頼む（NakamaPage が受ける）
+    private func greet() { NotificationCenter.default.post(name: .cafeGreet, object: nil) }
+}
+
+extension Notification.Name {
+    /// 開店の幕が開いた。店の3匹が、少しずつずれて跳ねる
+    static let cafeGreet = Notification.Name("cafe.greet")
 }
 
 #Preview {
