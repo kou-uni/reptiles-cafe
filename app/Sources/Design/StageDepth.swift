@@ -7,8 +7,8 @@ enum StageDepth {
         switch (sp, night) {
         case (.bearded, false): 0.298
         case (.bearded, true): 0.298
-        case (.leopard, false): 0.188
-        case (.leopard, true): 0.188
+        case (.leopard, false): 0.376
+        case (.leopard, true): 0.376
         case (.crested, false): 0.549
         case (.crested, true): 0.549
         }

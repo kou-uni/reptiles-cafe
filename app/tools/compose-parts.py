@@ -240,7 +240,9 @@ def build(base, hang_name, spot_name, actors=True, night=False, depth=None):
     # 足元の y が奥行き。かすれ（1248）をシェルターの底（1212）より手前に置く。シェルターは返さない（入口は真ん中、つやは左＝窓の側）。
     # とろびの台は 320→290：バスクライトのコードがエンパイア・ステートの尖塔に重なって1本に見えていた
     SX, LEO, SY = 290, 590, 1240   # とろびの台の真ん中、かすれの真ん中、台の下端
-    SHX, SHY = 765, 1212           # シェルターの真ん中と底
+    # 12/15 かすれを上げた（名札が記録の盆に隠れた）。足元 1248→1203 がシェルターの底より奥になり、乗って見えた。
+    # 本人「シェルターをもう少し右側に」：右へ寄せ、底も少し奥へ（かすれの足元より奥のまま）
+    SHX, SHY = 820, 1190           # シェルターの真ん中と底
     st = fit(cut['stage'], w=450); sh = fit(cut['shelter'], w=340)
     shadow(SX, SY - 6, 470, 34, 200); shadow(SHX, SHY - 4, 350, 30, 210); flush_shadow(9)
     put(sh, SHX, SHY, DEPTH['shelter']); put(st, SX, SY, DEPTH['stage'])
@@ -250,15 +252,15 @@ def build(base, hang_name, spot_name, actors=True, night=False, depth=None):
     # 足を枝に少し沈める（12/14 本人「浮いてる」。縁に乗せるだけだと浮いて見える）
     foot = SY - st.height + st.height * 0.36; bd = actor('bearded', 260); lp = actor('leopard', 230)
     if actors:   # 3匹の足元の影。アプリの板では描かない（アプリが役者の下に影を描く）
-        shadow(CX, BY + 22, 230, 18, 150); shadow(SX, foot - 4, 250, 26, 190); shadow(LEO + 10, 1244, 250, 26, 210); flush_shadow(6)
+        shadow(CX, BY + 22, 230, 18, 150); shadow(SX, foot - 4, 250, 26, 190); shadow(LEO + 10, 1199, 250, 26, 210); flush_shadow(6)
     cr = actor('crested', 260)
-    spots = {'crested': (CX, BY + 30, cr.height), 'bearded': (SX, foot, bd.height), 'leopard': (LEO, 1248, lp.height)}
+    spots = {'crested': (CX, BY + 30, cr.height), 'bearded': (SX, foot, bd.height), 'leopard': (LEO, 1203, lp.height)}
     if actors:
         raw = lambda im, cx, f: P.alpha_composite(im, (round(cx - im.width / 2), round(f - im.height)))   # 3匹は夜の色にしない（アプリも役者は塗らない）
         raw(cr, CX, BY + 30)
         raw(bd, SX, foot)
     # かすれはシェルターの前で、左上へ（12/14 本人「端っこに追いやらない。レオパが目立ってない」）
-    if actors: raw(lp, LEO, 1248)
+    if actors: raw(lp, LEO, 1203)
     # 上から下がるもの：バスクライト（とろびの頭の少し上。コードを上まで伸ばす）、スポット3灯、吊るす鉢
     lamp = fit(cut['lamp-on'], w=195)
     if night: lamp = lamp_off(lamp)
