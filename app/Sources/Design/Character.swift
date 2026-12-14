@@ -76,10 +76,11 @@ enum Speech {
     private static let refuse: [Species: String] = [.bearded: "いまは いいや〜", .leopard: "…きょうは いらない", .crested: "あとで たべる…"]
 }
 
-/// 吹き出し（しっぽは下）。字は丸ゴシック
+/// 吹き出し（しっぽは下）。字は丸ゴシック。tailX でしっぽを左右にずらす（札を画面に収めても、口を指したままにする）
 struct Bubble: View {
     var text: String
     var size: CGFloat = 11
+    var tailX: CGFloat = 0
 
     var body: some View {
         Text(text)
@@ -102,7 +103,7 @@ struct Bubble: View {
                     Triangle().fill(Palette.outline).frame(width: size * 1.1, height: size * 0.75)
                     Triangle().fill(.white).frame(width: size * 0.7, height: size * 0.48).offset(y: -size * 0.16)
                 }
-                .offset(y: size * 0.7)
+                .offset(x: tailX, y: size * 0.7)
             }
             .id(text)
             .transition(.speech)

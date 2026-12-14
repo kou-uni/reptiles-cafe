@@ -130,20 +130,39 @@ struct CafeStage: View {
         .animation(.easeInOut(duration: 1.2), value: away)
         .position(x: foot.x, y: foot.y - h / 2)
         .overlay {
-            if on { bubble(foot: foot, h: h, bounds: bounds, branch: s.foot < 0.5) }
+            if on { bubble(a.kind, asleep: mood(a) == .sleepy, foot: foot, w: w, h: h, bounds: bounds) }
         }
         .animation(.spring(duration: 0.35, bounce: 0.4), value: on)
     }
 
-    /// 吹き出し。地面の子は頭の上、枝の子は上が詰まるので頭の左
-    private func bubble(foot: CGPoint, h: CGFloat, bounds: CGSize, branch: Bool) -> some View {
-        let maxW: CGFloat = min(220, bounds.width - 40)
-        let x = branch ? max(maxW / 2 + 12, foot.x - h * 1.05) : min(max(foot.x, maxW / 2 + 12), bounds.width - maxW / 2 - 12)
-        let y = branch ? foot.y - h * 1.15 : foot.y - h * 1.18
-        return Bubble(text: line, size: 13)
-            .frame(maxWidth: maxW)
+    /// 吹き出しのしっぽが指す点（体の枠の中の比。左上が 0,0）。枠は全部の動きを包む大きさなので、寝ていると顔は下にある。
+    /// 12/14 シミュレーターの昼（寝）と夜（起き）の絵で合わせた。side は顔の横に出す子（頭の上だと照明にかかり、体から離れて見えた）
+    private static func mouth(_ sp: Species, asleep: Bool) -> (x: CGFloat, y: CGFloat, side: Bool) {
+        switch (sp, asleep) {
+        case (.bearded, false): (0.95, 0.36, true)
+        case (.bearded, true):  (0.90, 0.60, true)
+        case (.crested, false): (0.72, 0.06, false)
+        case (.crested, true):  (0.78, 0.56, false)
+        case (.leopard, _):     (0.32, 0.12, false)
+        }
+    }
+
+    /// 吹き出し。しっぽの先を顔に置き、札は画面の中に収める。収めてずれた分は、しっぽを動かして顔を指したままにする
+    private func bubble(_ sp: Species, asleep: Bool, foot: CGPoint, w: CGFloat, h: CGFloat, bounds: CGSize) -> some View {
+        let m = Self.mouth(sp, asleep: asleep)
+        let tip = CGPoint(x: foot.x - w / 2 + w * m.x, y: foot.y - h + h * m.y)
+        let size: CGFloat = 13
+        let estW = min(min(220, bounds.width - 40), CGFloat(line.count) * size * 1.05 + size * 1.8)
+        let estH = size * 1.3 + size                         // 字1行＋上下の余白
+        let drop = size * 1.08                               // 札の下からしっぽの先まで
+        let want = m.side ? tip.x + estW * 0.32 : tip.x       // 横に出す子は、しっぽが札の左寄りに来る
+        let x = min(max(want, estW / 2 + 10), bounds.width - estW / 2 - 10)
+        let y = max(tip.y - drop - estH / 2, 30)
+        let tailX = min(max(tip.x - x, -estW / 2 + size * 1.3), estW / 2 - size * 1.3)
+        return Bubble(text: line, size: size, tailX: tailX)
+            .frame(maxWidth: estW + 20)
             .fixedSize(horizontal: false, vertical: true)
-            .position(x: x, y: max(y, 30))
+            .position(x: x, y: y)
             .id(line)
             .transition(.asymmetric(insertion: .scale(scale: 0.6, anchor: .bottom).combined(with: .opacity),
                                     removal: AnyTransition.opacity.animation(.linear(duration: 0.06))))
