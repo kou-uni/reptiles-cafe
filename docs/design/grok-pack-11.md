@@ -156,3 +156,20 @@ motion-craft の決まりで組む。**相手が感じること：「お店が�
 | 1.60 | 3匹が跳んで来たら、看板は1コマだけ縦に伸びて消える | 白い光で画面ぜんぶを光らせない（本人に外された） |
 
 焼き込みは `opening-title.py` を看板版に作り替えて行う（字の灯り方・閃きの曲線はそのまま流用）。
+
+### S2 を作った（12/15）
+
+道具 `app/tools/opening-sign.py`、見本 `art/grok/pack11/opening-sign-preview.mp4`（いまの動画 got-o1-2 から、2.2 秒）。輪が最後まで育ち続けるので、看板は**輪の後ろから鎖で下がり、輪の育ちとは別に止まる**（止まってから飾りを順に出すため）。表の時刻は、輪が出る 0.87 秒に合わせて約 0.6 秒うしろへずらした（道具の頭に数字がある）。
+- 残る傷：いまの動画は輪と、ひげの尻尾が画面の左右で切れているので、縮めると切れ目が見える（端はぼかしてある）。→ O2 で撮り直す
+
+## O2　輪が画面に収まる撮り直し（B のため）
+
+1コマ目を縮めて上へ寄せた `start-frame-b.png` を元にする。先に、左で切れているひげの尻尾を描き足す（O2a）。そのあと同じチャットで動画にする（O2b、O1 のプロンプトに「輪は画面の幅に収まる・下 1/4 は空ける」を足したもの）。
+
+### O2a　ひげの尻尾を描き足す
+
+添える絵 → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack11/start-frame-b.png
+
+```
+Edit this picture. The tail of the orange bearded dragon on the left is cut off flat at its left end. Complete it: continue the tail to the left and let it curve gently downward and back toward the body, ending in a pointed tip, fully inside the picture with clear space around it. Same orange color, same dark spots and blue-grey patches, same spiky edge, same dark outline and the same white sticker edge. Keep everything else exactly the same: the three characters, their faces, poses, positions and sizes, every foot and leg, and the blue-to-pink background with its empty space above and below. No text.
+```
