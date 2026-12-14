@@ -1,0 +1,59 @@
+# Grok パック11 — 開店のムービー（約2秒）
+
+> 「オープニンングは、Grokでムービーで作り直そう。デザインして？完璧にしてほしい。最初の気持ちをあげる重要なところだから。以前に渡したポケポケのプロモ動画とかを参考にして？ほんの２秒くらいじゃん？すごくワクワクするようなプロの設計をしてほしい。」（2026-12-14）
+
+## 設計
+
+**一言で：アイコンの3匹が息をして、後ろから陽だまりが広がって店になり、3匹がこちらへ跳んで、白い光の中で店に入る。**
+
+参考動画の分析（[staging-reference.md](staging-reference.md)）の「格好良さの正体」から、2秒に入る4つを使う。
+
+| 使う型 | 参考での形 | うちでの形 |
+|---|---|---|
+| 侵食で変える | 輪の内側だけ新しい背景に置き換わり、境目が見える（A 4.5–6.9） | 3匹の後ろから金色の陽だまりが円で広がり、空色→桃色の地を食べて、中が店になる |
+| 遷移が性格を語る | 電気なら稲妻、月の子なら割れる月 | 爬虫類なので **バスキングライトの陽だまり**。この子たちにとって一番うれしい光 |
+| キャラが手前へ来る | 段ごとに大きくなり、額をはみ出す | 最後に3匹がこちらへ跳んで、画面いっぱいになる |
+| 白の中で差し替える | 白飛び 0.3〜0.6秒の中で絵を替える | 白い光で終わり、その白の中でアプリの部屋に替える。部屋では3匹が跳ねて迎える（作り済み） |
+
+### 2秒の割り付け（仕上がり）
+
+| 時刻 | 起きること | 素材 |
+|---|---|---|
+| 0.00–0.35 | 3匹がまばたきし、少し身をかがめる（溜め） | Grok 0.0–0.8 を詰める |
+| 0.35–1.20 | 後ろに金の輪 → 円が広がって店になる。境目の金の線が見えている | Grok 0.8–3.0 を約2.5倍速 |
+| 0.90–1.70 | 「爬虫類カフェ」を下に大きく（決め） | **アプリが字を重ねる**（Grok の字は崩れる） |
+| 1.20–1.75 | 3匹がこちらへ跳ぶ。カメラも寄る | Grok 3.0–3.6 |
+| 1.75–2.00 | 白い光 → アプリの部屋へ。3匹が跳ねて迎える | Grok 3.6– の白 → アプリ |
+
+Grok の拍が秒どおりに来ることはまず無い。**出てきた動画をコマで見てから、切る所と速さを決める。** 上は狙い。
+
+### アプリでの出し方
+
+- 起動画面（#E3D7E9）→ 動画の1コマ目を静止画で先に出す → 再生。黒い一瞬を出さない
+- **音は出さない。** 電車でも開くため。手ごたえは振動で：輪が出た瞬間に軽く、白い光で中くらい
+- どこを押しても、すぐ白い光へ飛んで部屋に入る
+- 出すのは起動時と、3時間あけて戻ったときだけ（今と同じ）。動きを減らす設定では1コマ目をそっと消す
+- 書き出し：縦 1080×1920、30コマ/秒、H.264、1MB 前後
+
+## O1　開店のムービー
+
+1. 新しいチャットを開き、下の絵（1コマ目）を添える。**動画（Imagine）で、縦長・6秒**
+2. プロンプトを貼って送る
+3. 見るところ：3匹の顔と色が最後まで崩れない／金の円の境目が見えている時間がある／円の中が店になる／最後が白で終わる／字が出ていない
+
+添える絵（1コマ目） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack11/start-frame.png
+
+<img src="../../art/grok/pack11/start-frame.png" width="270" alt="1コマ目">
+
+```
+Animate this picture as a short, joyful mobile game opening. Keep the exact same flat cel-shaded cartoon style, the clean dark outlines and the white sticker edges. Keep all three characters exactly as drawn for the whole video: the orange bearded dragon on the left with its hand raised, the cream crested gecko upside-down at the top right, and the white leopard gecko with black spots lying at the bottom right. Same faces, same colors, same proportions, same positions at the start.
+
+0 to 0.8 seconds: the three are alive. They blink once together, breathe, and crouch slightly as if about to jump.
+0.8 to 1.6 seconds: behind them, a small circle of warm golden sunlight appears and grows into a bright ring. The bearded dragon waves its raised hand, the crested gecko wiggles its toes, the leopard gecko lifts its head and smiles wider.
+1.6 to 3.0 seconds: the golden circle expands outward from behind them until it fills the whole frame. Inside the circle, the pastel background becomes a cozy reptile cafe: warm wooden shelves, leafy green plants, a glowing heat lamp, soft amber light. The edge of the circle is a crisp, bright golden line. Outside the circle the pastel blue-to-pink gradient stays until the circle covers it.
+3.0 to 3.6 seconds: the three jump forward toward the camera together, getting bigger, while the camera pushes in quickly.
+3.6 to 4.0 seconds: a soft warm white flash fills the whole frame.
+4.0 to 6.0 seconds: the frame stays warm white.
+
+Bouncy, snappy, playful motion with anticipation and overshoot, like a premium mobile game intro. No text, no letters, no logo, no extra animals, no people. Do not redesign the characters.
+```
