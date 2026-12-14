@@ -1,7 +1,12 @@
 """開店ムービー（約2.2秒）：Grok の動画を切り出し、地を陽だまりにし、看板を下げてキラキラさせる（grok-pack-11.md S2）。
 
-使い方: uvx -q --from pillow --with numpy python -I app/tools/opening-sign.py <Grok の動画> <看板.png> <出力.mp4> [--scene 0.86] [--width 720]
-  --scene  輪の絵の大きさ。1.0 で動画のまま。0.86 で縮めて上へ寄せ、空いた下に大きい看板（B）
+使い方: uvx -q --from pillow --with numpy python -I app/tools/opening-sign.py <Grok の動画> <看板.png> <出力.mp4> [オプション]
+  --scene 0.86   輪の絵の大きさ。1.0 で動画のまま。0.86 で縮めて上へ寄せ、空いた下に大きい看板（輪が画面で切れる動画用）
+  --cuts a:b:速さ,…   元の動画のどこを使うか（秒）。まばたき・崩れたコマを避けて選ぶ
+  --drop 1.00    看板が下り始める秒。飾りの時刻はみなこれに合わせてずれる
+  --exit 1.86    看板が消える秒（3匹が跳んで来る所）
+  --board-top 0.80 / --signw 0.80   板の上の端の位置（画面の高さに対する割合）と看板の幅
+O2b（輪が画面に収まる動画）: --scene 1 --cuts 2.55:3.0:1,3.0:4.1:1,5.56:6.04:1 --drop 0.55 --exit 1.65 --board-top 0.746
 重ね順: 陽だまりの地 → 看板（字・縁の光・鋲）→ 輪の絵（看板は輪の後ろから下がる）→ 閃き・金の粒
 数字は motion-craft の物差し：光は一瞬で最大・0.05 秒保って 0.27 秒で消える／止まってから飾りが順に来る／跳ねは看板の1回だけ。
 """
@@ -141,8 +146,13 @@ def paint(base, mask, gold, bw, veil_a):
 def main():
     args = sys.argv[1:]
     src, sign_png, out = args[0], args[1], args[2]
-    SC = float(args[args.index("--scene") + 1]) if "--scene" in args else 0.86
-    W = int(args[args.index("--width") + 1]) if "--width" in args else 720
+    opt = lambda n, d: args[args.index(n) + 1] if n in args else d
+    SC = float(opt("--scene", 0.86)); W = int(opt("--width", 720))
+    global CUTS, DROP_AT, LET_AT, RULE_AT, RIM_AT, NAIL_AT, GLINT_AT, MOTE_AT, EXIT_AT
+    if "--cuts" in args: CUTS = [tuple(map(float, c.split(":"))) for c in opt("--cuts", "").split(",")]
+    sh = float(opt("--drop", DROP_AT)) - DROP_AT
+    DROP_AT, LET_AT, RULE_AT, RIM_AT, NAIL_AT, GLINT_AT, MOTE_AT = (v + sh for v in (DROP_AT, LET_AT, RULE_AT, RIM_AT, NAIL_AT, GLINT_AT, MOTE_AT))
+    EXIT_AT = float(opt("--exit", EXIT_AT + sh))
     tmp = pathlib.Path(tempfile.mkdtemp()); fr = tmp / "in"; fr.mkdir(); fo = tmp / "out"; fo.mkdir()
     parts = ";".join(f"[0:v]trim={a}:{b},setpts=(PTS-STARTPTS)/{s}[p{i}]" for i, (a, b, s) in enumerate(CUTS))
     cat = "".join(f"[p{i}]" for i in range(len(CUTS)))
@@ -151,11 +161,11 @@ def main():
                     "-map", "[v]", str(fr / "%04d.png")], check=True)
     files = sorted(fr.glob("*.png")); H = Image.open(files[0]).height; k = W / 720
 
-    sw = W * (0.80 if SC < 1 else 0.70)
+    sw = W * float(opt("--signw", 0.80))
     S, box, nails = build_sign(sign_png, sw)
     masks, cafe_m, rules, bw, gold, glint_at, _ = letters(S, box)
     bl, br, top, bot = box
-    board_top_y = H * (0.80 if SC < 1 else 0.835)          # 板の上の端の、画面での位置
+    board_top_y = H * float(opt("--board-top", 0.80))      # 板の上の端の、画面での位置
     sx, sy = (W - S.width) / 2, board_top_y - top
     perim = []                                              # 縁の光の道（板の角丸の長方形を一周）
     r = bw * 0.03
@@ -176,7 +186,7 @@ def main():
     for fi, f in enumerate(files):
         t = fi / FPS
         a = np.asarray(Image.open(f).convert("RGB")).astype(float)
-        m = np.clip(1 - (np.sqrt(((a - exp) ** 2).sum(-1)) - 14) / 14, 0, 1)
+        m = np.clip(1 - (np.sqrt(((a - exp) ** 2).sum(-1)) - 34) / 30, 0, 1)   # 輪の光が地と混ざった薄い縁も拾う
         scene = Image.fromarray(np.dstack([a, (1 - m) * 255]).astype("uint8"), "RGBA")
         g = ease_in((t - GROW_AT) / GROW) if SC < 1 else 1
         sc = SC + (1 - SC) * g; top_off = (0.045 * (1 - g)) if SC < 1 else 0
