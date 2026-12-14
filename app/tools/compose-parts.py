@@ -224,8 +224,7 @@ def build(base, hang_name, spot_name, actors=True, night=False, depth=None):
     # 12/14 本人：下の段の2鉢（shade-1・dry-2）と窓の隅のサボテン（dry-1）は外す
     # 棚の板（上の面 y582。目の高さ y860 より上なので、板の上の面は見えない）に、鉢の底を合わせる（垂れたつるは板の前に下がる）
     pot = fit(cut['plant-shade-2'], h=150); comp(g(pot), (round(790 - pot.width / 2), 584 - body_bottom(pot)), DEPTH['shelf']); stamp(pot, round(790 - pot.width / 2), 584 - body_bottom(pot), DEPTH['shelf'])
-    # カウンターの奥：右端のモンステラ（12/14 本人「もう少し大きく」330→430）
-    put(fit(cut['plant-shade-3'], h=430), 815, 1225, DEPTH['monstera'])
+    # カウンターの奥の右端のモンステラは外した（12/15 本人「その後ろにある観葉植物をなくす」。12/14 に 430 へ大きくしたもの）
     # 止まり木（おぼろ）：横枝だけの棒。左の先 TIP から、右の切り口 EDGE（見える範囲 837 の外）まで
     # 3匹は 12/13 の仮置きの 1.3 倍（本人「キャラクターを今の1.3倍に。小さい」）。台・枝・シェルター・ライトもそれに合わせた
     # 12/14 本人「枝をもう少し上に、そして太く」→ 2回目「太くしすぎてぼやける。最初とのあいだ」：BY 835→785、太さ ×1.3（縦だけ伸ばす）
@@ -242,7 +241,8 @@ def build(base, hang_name, spot_name, actors=True, night=False, depth=None):
     SX, LEO, SY = 290, 590, 1240   # とろびの台の真ん中、かすれの真ん中、台の下端
     # 12/15 かすれを上げた（名札が記録の盆に隠れた）。足元 1248→1203 がシェルターの底より奥になり、乗って見えた。
     # 本人「シェルターをもう少し右側に」：右へ寄せ、底も少し奥へ（かすれの足元より奥のまま）
-    SHX, SHY = 820, 1190           # シェルターの真ん中と底
+    # 12/15 2回目 本人「かすれが後ろの本棚と被っている。もう少し下に」「シェルターをもっと右に」：足元 1203→1220、シェルター 820→860
+    SHX, SHY = 860, 1190           # シェルターの真ん中と底
     st = fit(cut['stage'], w=450); sh = fit(cut['shelter'], w=340)
     shadow(SX, SY - 6, 470, 34, 200); shadow(SHX, SHY - 4, 350, 30, 210); flush_shadow(9)
     put(sh, SHX, SHY, DEPTH['shelter']); put(st, SX, SY, DEPTH['stage'])
@@ -252,15 +252,15 @@ def build(base, hang_name, spot_name, actors=True, night=False, depth=None):
     # 足を枝に少し沈める（12/14 本人「浮いてる」。縁に乗せるだけだと浮いて見える）
     foot = SY - st.height + st.height * 0.36; bd = actor('bearded', 260); lp = actor('leopard', 230)
     if actors:   # 3匹の足元の影。アプリの板では描かない（アプリが役者の下に影を描く）
-        shadow(CX, BY + 22, 230, 18, 150); shadow(SX, foot - 4, 250, 26, 190); shadow(LEO + 10, 1199, 250, 26, 210); flush_shadow(6)
+        shadow(CX, BY + 22, 230, 18, 150); shadow(SX, foot - 4, 250, 26, 190); shadow(LEO + 10, 1216, 250, 26, 210); flush_shadow(6)
     cr = actor('crested', 260)
-    spots = {'crested': (CX, BY + 30, cr.height), 'bearded': (SX, foot, bd.height), 'leopard': (LEO, 1203, lp.height)}
+    spots = {'crested': (CX, BY + 30, cr.height), 'bearded': (SX, foot, bd.height), 'leopard': (LEO, 1220, lp.height)}
     if actors:
         raw = lambda im, cx, f: P.alpha_composite(im, (round(cx - im.width / 2), round(f - im.height)))   # 3匹は夜の色にしない（アプリも役者は塗らない）
         raw(cr, CX, BY + 30)
         raw(bd, SX, foot)
     # かすれはシェルターの前で、左上へ（12/14 本人「端っこに追いやらない。レオパが目立ってない」）
-    if actors: raw(lp, LEO, 1203)
+    if actors: raw(lp, LEO, 1220)
     # 上から下がるもの：バスクライト（とろびの頭の少し上。コードを上まで伸ばす）、スポット3灯、吊るす鉢
     lamp = fit(cut['lamp-on'], w=195)
     if night: lamp = lamp_off(lamp)
