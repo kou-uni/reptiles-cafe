@@ -7,14 +7,16 @@ enum Stage {
 
     /// 居場所。x は足もとの中心、foot は足の着く高さ、height は体の高さ（どれも板の比）。
     /// 測り方：docs/design/grok-pack-5.md の「居場所」
-    struct Spot { var x: CGFloat; var foot: CGFloat; var height: CGFloat }
+    /// tag は名札を足もとからどれだけ下げるか（pt）。下の記録の盆に隠れない数にする
+    struct Spot { var x: CGFloat; var foot: CGFloat; var height: CGFloat; var tag: CGFloat = 30 }
 
     static func spot(_ sp: Species) -> Spot {
         switch sp {
         // 12/14 パック9の板（モダンな部屋＋窓の外ニューヨーク）。tools/compose-parts.py --stage が、本人が認めた合成の絵
         // （art/grok/pack9/preview-parts-room.jpg）と同じ置き場所から出した数。板を描き直したら、それを流し直してここへ写す
         case .bearded: Spot(x: 0.2877, foot: 0.6262, height: 0.1451)   // 左：バスクライトの下、石の台の上の段
-        case .leopard: Spot(x: 0.5853, foot: 0.6964, height: 0.1283)   // 中ほど：カウンターの上、シェルター（右）の手前
+        case .leopard: Spot(x: 0.5853, foot: 0.6714, height: 0.1283, tag: 12)   // 中ほど：カウンターの上、シェルター（右）の手前。
+                                                                                // 12/15 0.6964→0.6714：選ぶと名札が記録の盆に隠れたため、体ごと上げて名札も詰めた
         case .crested: Spot(x: 0.6845, foot: 0.4548, height: 0.1451)   // 右上：棚の前を横切る枝の上（足を枝に少し沈める）
         }
     }
@@ -116,7 +118,7 @@ struct CafeStage: View {
         }
         .frame(width: w, height: h)
         .overlay(alignment: .bottom) {
-            if on { NameTag(animal: a).offset(y: h * 0.1 + 30).transition(.scale(0.6).combined(with: .opacity)) }
+            if on { NameTag(animal: a).offset(y: h * 0.1 + s.tag).transition(.scale(0.6).combined(with: .opacity)) }
         }
         .contentShape(Rectangle())
         .onTapGesture {
