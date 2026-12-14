@@ -75,9 +75,10 @@ width = 960
 stale_minutes = 15         # これより古い温度は「届いていない」と出す
 
 # Mac につないだ Web カメラ。name は ffmpeg -f avfoundation -list_devices true -i "" の名前。label はアプリに出る名前
-[[view.camera]]
-name = "Insta360 Link 2C"
-label = "カメラ 1"
+# 12/15 Insta360 は Zoom で使うため一旦外した（本人）。戻すときは下の3行の # を取る
+# [[view.camera]]
+# name = "Insta360 Link 2C"
+# label = "カメラ 1"
 
 # スタックチャンの目（640x480、interval 秒に1枚。12/12 本人「５秒に１枚でいいです」）。Dell WB7022 は 12/12 に外した（どの方法でも 0 枚）
 # Wi-Fi の見守りカメラ Tapo C110（2026-12-12）。住所とカメラのアカウントは ~/.config/reptiles/tapo に本人が書く。
