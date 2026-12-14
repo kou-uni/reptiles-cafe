@@ -57,3 +57,21 @@ Animate this picture as a short, joyful mobile game opening. Keep the exact same
 
 Bouncy, snappy, playful motion with anticipation and overshoot, like a premium mobile game intro. No text, no letters, no logo, no extra animals, no people. Do not redesign the characters.
 ```
+
+### O1 の1本目（12/14）
+
+`art/grok/pack11/got-o1-1.mp4`（共有リンクから取れたのは 384×736）。陽だまりの円が広がって店になる所・3匹が跳ぶ所・白で終わる所は狙いどおり。
+**おぼろ（クレス）の尻尾の先が、平らに切れている。** 元の絵（W7）で尻尾の先が枠の外にあったため。1コマ目の尻尾を描き足してから、もう一度動かす（O0）。
+
+## O0　1コマ目の尻尾を描き足す（O1 の前に・同じチャットで続けて動画にする）
+
+1. 新しいチャットを開き、1コマ目を添える
+2. プロンプトを貼って送る。できた絵の、おぼろの尻尾が丸い先で終わっているか・他が変わっていないかを見る
+3. 良ければ、**その絵から動画を作る**（Imagine・縦長・6秒）。プロンプトは O1 をそのまま
+4. 出来た動画は、Grok の画面の保存ボタンから**元の大きさで**落とす（共有リンクからは小さいのしか取れない）
+
+添える絵（1コマ目） → https://raw.githubusercontent.com/kou-uni/reptiles-cafe/main/art/grok/pack11/start-frame.png
+
+```
+Edit this picture. The tail of the cream crested gecko at the top right is cut off flat at its top end. Complete it: continue the tail upward and let it curl gently to the right, ending in a soft rounded tip, fully inside the picture with clear space around it. Same cream color, same light brown spots, same spiky yellow crest along its edge, same dark outline and the same white sticker edge. Keep everything else exactly the same: the three characters, their faces, poses, positions and sizes, and the blue-to-pink background. No text.
+```
