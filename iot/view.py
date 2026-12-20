@@ -691,6 +691,7 @@ def in_tailnet(ip):
 
 PAGE = HERE / "view.html"
 LIVE_PAGE = HERE / "live.html"   # ケージの代わりに、大きな画面へ全面で映す
+BACKDROP = HERE / "backdrop"     # /live の背景に敷く写真（出どころと利用条件は backdrop/README.md）
 TURN = {0: "", 90: "transpose=clock", 180: "hflip,vflip", 270: "transpose=cclock"}   # cages.toml の rotate
 AIRCON_LOCK = threading.Lock()
 
@@ -748,10 +749,10 @@ def make_handler(cfg, cameras):
         def log_message(self, *a):
             pass
 
-        def send(self, code, body, ctype):
+        def send(self, code, body, ctype, cache="no-store"):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
-            self.send_header("Cache-Control", "no-store")
+            self.send_header("Cache-Control", cache)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -764,7 +765,8 @@ def make_handler(cfg, cameras):
                 return self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             if path == "/env.json":
                 body = dict(env_payload(cfg), light=light_mod().payload(), cameras=[
-                    {"id": i, "label": c["label"], "live": cam.running(), "error": cam.problem(), "sharp": cam.sharp}
+                    {"id": i, "label": c["label"], "live": cam.running(), "error": cam.problem(), "sharp": cam.sharp,
+                     "scene": bool(c.get("scene"))}   # scene ＝ /live/<id> で背景を差し替えて見られる（アプリの「バーチャル」）
                     for i, (c, cam) in enumerate(zip(cfg["cameras"], cameras))])
                 return self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
             if path == "/animals.json":
@@ -783,6 +785,9 @@ def make_handler(cfg, cameras):
                     return self.send(404, b"not found", "text/plain")
                 return self.send(200, json.dumps(day_payload(cfg, day), ensure_ascii=False).encode(),
                                  "application/json")
+            m = re.fullmatch(r"/live/backdrop/([a-z0-9-]+\.jpg)", path)   # /live の背景に敷く写真（iot/backdrop/）
+            if m and (BACKDROP / m.group(1)).is_file():
+                return self.send(200, (BACKDROP / m.group(1)).read_bytes(), "image/jpeg", "max-age=86400")
             m = re.fullmatch(r"/live(?:/(\d+))?/?", path)   # ケージの代わりの全面ページ（/live は Tapo）
             if m:
                 n = live_camera(cfg, m.group(1))

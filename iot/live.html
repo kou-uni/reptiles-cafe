@@ -11,7 +11,8 @@
   - ?fit=contain で全体を入れる（既定は画面いっぱい。縦横比が違う画面では端が切れる）
   - クリック／タップで全画面（ブラウザが許す所だけ。iPhone はホーム画面に追加すると全画面になる）
   - 背景の差し替え（cages.toml の scene があるカメラだけ）：白い壁・天井・床を、フトアゴのふるさと
-    （中央オーストラリアの乾いた土地：赤い土・丸い株の草・まばらな木・遠くの岩山）に。暖かい色（フトアゴ・岩・コルク）は残す。
+    （中央オーストラリア）の本物の写真に（backdrop/。地平線を合わせ、縦横は歪めない）。暖かい色（フトアゴ・岩・コルク）は残す。
+    写真が読めないときは、差し替えずに元の映像のまま。
     天井のライトは本物の太陽のように描く（明るさは本物のライトに合わせる。消えれば太陽も消える）。
     夜（赤外線で色が消えた）はふわっと元の映像に戻す。?bg=off で元の映像。
     WebGL が使えない端末では、黙って元の映像だけを映す
@@ -32,6 +33,9 @@ body.whole canvas{object-fit:contain}
 const CAM = "__CAM__";
 const SCENE = __SCENE__;   // 背景の差し替え（cages.toml の scene。無ければ null）
 const STALL = 8000;   // これだけ新しい1枚が来なければ、つなぎ直す
+// 背景に敷く写真。src＝空と遠景（horizon＝その地平線。上からの割合、岩山の裾）、ground＝岩の手前の足もと（木の無い地面）。
+// 出どころと利用条件は backdrop/README.md
+const PHOTO = { src: "/live/backdrop/kata-tjuta.jpg", horizon: .475, ground: "/live/backdrop/spinifex-ground.jpg" };
 const Q = new URLSearchParams(location.search);
 const note = document.getElementById("note");
 if (Q.get("fit") === "contain") document.body.classList.add("whole");
@@ -75,8 +79,7 @@ function painter() {
 }
 
 // ── 背景の差し替え（WebGL1）────────────────────────
-// 1枚ごとに：粗い目（1/4）で「冷たい色か・暖かい色か・明るさ」を測ってぼかす → 背景（1/2、雲と草が動く）を描く
-// → 元の映像に重ねる。差し替えるのは scene の形の中だけ。形の外（岩の板・コルク・フトアゴ）は一切さわらない
+// 1枚ごとに：粗い目（1/4）で「冷たい色か・暖かい色か・明るさ」を測ってぼかす → 写真の景色を元の映像に重ねる。差し替えるのは scene の形の中だけ。形の外（岩の板・コルク・フトアゴ）は一切さわらない
 const VS = `attribute vec2 p; varying vec2 v_uv, v_fb;
 void main(){ v_fb = p*.5+.5; v_uv = vec2(v_fb.x, 1.-v_fb.y); gl_Position = vec4(p, 0., 1.); }`;
 // v_uv：画面の位置（左上 0,0）。映像と形の絵はこれで読む。v_fb：途中の絵（FBO）を同じ位置で読むとき
@@ -103,93 +106,8 @@ const BLUR = `uniform sampler2D u_k; uniform vec2 u_kpx;
 void main(){ vec4 s = vec4(0.);
   for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += texture2D(u_k, v_fb + vec2(float(i), float(j))*u_kpx*1.5);
   gl_FragColor = s/9.; }`;
-const BG = `uniform sampler2D u_reg; uniform vec2 u_rpx, u_sunp; uniform float u_t, u_sun, u_hz;
-// フトアゴのふるさと：中央オーストラリアの乾いた土地（赤い土・丸い株の草・まばらな木・遠くの岩山）
-const float A = 1.7778;
-float hs(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-  return mix(mix(hs(i), hs(i+vec2(1.,0.)), f.x), mix(hs(i+vec2(0.,1.)), hs(i+vec2(1.,1.)), f.x), f.y); }
-float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 4; i++){ s += a*n(p); p = p*2.03+vec2(1.7,9.2); a *= .5; } return s/.9375; }
-float ridged(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 4; i++){ s += a*(1.-abs(2.*n(p)-1.)); p = p*2.1+vec2(3.1,7.7); a *= .5; } return s/.9375; }
-vec3 sky(vec2 p){   // 乾いた深い青。地平は砂ぼこりで白っぽく暖かい。雲は薄く少し
-  float y = clamp(p.y/u_hz, 0., 1.);
-  vec3 c = mix(vec3(.16,.42,.86), vec3(.66,.78,.90), pow(y, 1.8));
-  c = mix(c, vec3(.88,.82,.74), smoothstep(.75, 1., y)*.55);
-  vec2 q = vec2(p.x*A*1.2 + u_t*.006, p.y*7.);
-  c = mix(c, vec3(.96,.97,1.), smoothstep(.62, .86, fbm(q)) * (1. - y) * .7);
-  float r = length((p - u_sunp)*vec2(A, 1.));
-  return c + u_sun*(vec3(1.,.82,.55)*.35*exp(-r*5.) + vec3(1.,.9,.75)*.18*exp(-r*1.6));   // 太陽のまわりの空が明るい
-}
-vec3 above(vec2 p){
-  vec3 c = sky(p);
-  float x = p.x + sin(p.y*700. + u_t*3.)*.0007*smoothstep(u_hz-.06, u_hz, p.y);   // 地平のかげろう
-  float rr = ridged(vec2(x*A*2.2, .7));
-  float far = u_hz - .025 - .085*rr*rr;   // 遠くの岩山：手前の本物の岩と同じ灰色がかったベージュ。かすみは少しだけ
-  float r2 = ridged(vec2((x + .003)*A*2.2, .7)), face = clamp((r2*r2 - rr*rr)*18., -1., 1.);   // 右へ下がる面は日が当たる
-  vec3 rc = mix(vec3(.50,.44,.37), vec3(.64,.58,.49), smoothstep(far, u_hz, p.y))
-          * (.8 + .32*fbm(vec2(x*A*30., p.y*45.))) * (.92 + .1*sin(p.y*700. + 5.*fbm(vec2(x*A*8., 1.)))) * (1. - .16*face);
-  c = mix(c, rc, smoothstep(far, far+.0025, p.y));
-  float near = u_hz - .008 - .012*fbm(vec2(x*A*6., 3.));   // 手前の低い丘（岩と同じ色で、少し濃い）
-  c = mix(c, vec3(.55,.48,.39)*(.9 + .2*fbm(vec2(x*A*40., p.y*60.))), smoothstep(near, near+.002, p.y));
-  float cell = floor(x*A*18.), hv = hs(vec2(cell, 11.));   // まばらな木（ユーカリ・マルガ）
-  if (hv > .6) {
-    float tx = (cell + .4 + .2*hs(vec2(cell, 2.)))/18., th = .02 + .03*hs(vec2(cell, 4.));
-    float dx = x*A - tx, cy = u_hz - th, ry = th*.42, rx = min(ry*1.7, .02);
-    float cn = length(vec2(dx/rx, (p.y - cy)/ry)) + .35*(n(vec2(x*A*300., p.y*260.)) - .5);
-    c = mix(c, vec3(.44,.38,.34), .9*step(cy, p.y)*(1. - smoothstep(.0008, .0016, abs(dx + (p.y - cy)*.12))));
-    c = mix(c, vec3(.36,.40,.31)*(.75 + .4*n(vec2(x*A*200., p.y*200.))), 1. - smoothstep(.8, 1., cn));   // 灰色がかった緑
-  }
-  return c;
-}
-// 丸い株の草（スピニフェクスの仲間）。地面の上にまばらに置いた株を、遠近をつけて描く（奥から手前へ重ねる）。
-// 太陽は右奥なので、株は右上が明るく、影は左手前に落ちる
-vec3 tufts(vec2 p, vec3 c){
-  const float SX = .34, SZ = .3;   // 株を置く升目（地面の上の大きさ。カメラの高さ ≒ 1-u_hz）
-  float hc = 1. - u_hz, zp = 1./(max((p.y - u_hz)/hc, .001) + .04), r0 = floor(zp/SZ);
-  for (int j = 0; j < 5; j++) {
-    float row = r0 + 1. - float(j);
-    for (int i = 0; i < 3; i++) {
-      float zr = (row + .5)*SZ;
-      vec2 id = vec2(floor((p.x - .5)*A*zr/SX) + float(i) - 1., row);
-      float h1 = hs(id), h2 = hs(id + 17.3), h3 = hs(id + 41.1);
-      if (h1 < .42) continue;   // 半分ほどは何も生えていない
-      float Z = (row + .15 + .7*h2)*SZ;
-      if (Z < .7) continue;
-      float R = .05 + .05*h3, Hh = R*(.55 + .35*h2);
-      float sx = .5 + ((id.x + .2 + .6*h3)*SX)/(A*Z), sy = u_hz + hc*(1./Z - .04);
-      float qx = (p.x - sx)*A*Z/R, below = (p.y - sy)*Z*Z/(hc*R), above = (sy - p.y)*Z/Hh;
-      float sh = length(vec2(qx + .55, below - .35));   // 影（左手前）
-      c *= 1. - .35*(1. - smoothstep(.7, 1.1, sh))*step(0., below + .4);
-      vec2 q = vec2(qx, p.y < sy ? above : below);
-      float ang = atan(q.y, q.x), rr = length(q) + .22*(n(vec2(ang*5., h1*50.)) - .5) + .12*(n(vec2(ang*23., h2*50.)) - .5);
-      float cov = 1. - smoothstep(.9, 1., rr);
-      if (cov <= 0.) continue;
-      float lit = clamp(.62 + .35*max(q.y, 0.)*step(p.y, sy) + .18*q.x - .25*step(sy, p.y), .35, 1.1);
-      vec3 col = mix(vec3(.55,.55,.36), vec3(.86,.78,.52), n(vec2(qx*9. + h1*30., above*2.5)));   // 細い葉が上へ伸びる
-      c = mix(c, col*lit, cov);
-    }
-  }
-  return c;
-}
-vec3 ground(vec2 p, float fl){
-  float d = clamp((p.y-u_hz)/(1.-u_hz), 0., 1.), z = 1./(d + .04);
-  vec2 g = vec2((p.x - .5)*A*z, z);   // 地面の上の座標（遠いほど縮む）
-  vec3 c = mix(vec3(.78,.65,.53), vec3(.64,.44,.31), pow(d, .6));   // 赤土を、手前の岩の色へ半分寄せた土
-  c *= (.88 + .24*fbm(g*vec2(1.5, .8))) * (.92 + .16*n(p*vec2(A*900., 900.)));
-  c *= 1. + .05*sin(g.x*9. + g.y*14. + 2.*fbm(g*2.))*smoothstep(.4, 1., d);   // 風の跡
-  if (fl < .5) c = tufts(p, c);   // ケージの床（手前すぎる所）には生やさない
-  float m = smoothstep(.035, 0., d);   // 逃げ水：地平のすぐ下に空がゆらいで映る
-  c = mix(c, sky(vec2(p.x, 2.*u_hz - p.y)), m*.45*(.7 + .3*sin(p.y*900. + u_t*5.)));
-  return mix(c, vec3(.84,.76,.68), pow(1.-d, 5.)*.4);
-}
-void main(){
-  vec3 r = max(max(texture2D(u_reg, v_uv+u_rpx*3.).rgb, texture2D(u_reg, v_uv-u_rpx*3.).rgb),
-               max(texture2D(u_reg, v_uv+vec2(u_rpx.x,-u_rpx.y)*3.).rgb, texture2D(u_reg, v_uv+vec2(-u_rpx.x,u_rpx.y)*3.).rgb));
-  if (r.r + r.g + r.b < .004) { gl_FragColor = vec4(0.,0.,0.,1.); return; }   // 映像のまま残す所は描かない（軽くする）
-  gl_FragColor = vec4(v_uv.y <= u_hz ? above(v_uv) : ground(v_uv, r.b), 1.);
-}`;
-const COMP = `uniform sampler2D u_vid, u_reg, u_k, u_bg, u_rock, u_rsh; uniform vec2 u_rpx, u_px, u_sunp;
-uniform float u_on, u_sun, u_t, u_asp;
+const COMP = `uniform sampler2D u_vid, u_reg, u_k, u_ph, u_gd, u_rock, u_rsh; uniform vec2 u_rpx, u_px, u_sunp;
+uniform float u_on, u_sun, u_t, u_asp, u_hz, u_phz, u_ps, u_pa, u_ga;
 float cp(vec3 c){   // 冷たい色か（壁・床）。明るい白は、ライトで少し黄ばんでいても壁・床
   float w = c.r - c.b, l = dot(c, vec3(.2126,.7152,.0722)), s = w/max(max(c.r, max(c.g, c.b)), .01);
   return max(max(1. - smoothstep(.04, .10, w), smoothstep(.66, .80, l) * (1. - smoothstep(.08, .13, w))),
@@ -198,6 +116,23 @@ float cp(vec3 c){   // 冷たい色か（壁・床）。明るい白は、ライ
 float ghost(float k, float rad){   // レンズの中の光の映り込み（太陽から画面の中心を通る線の上）
   vec2 g = u_sunp + (vec2(.5) - u_sunp)*k;
   return 1. - smoothstep(rad*.7, rad, length((v_uv - g)*vec2(u_asp, 1.)));
+}
+vec3 land(){   // 写真の景色。写真の地平線（u_phz）を画面の地平線（u_hz）に合わせ、高さは画面の u_ps 倍（縦横は歪めない）
+  float y = (v_uv.y - u_hz)/u_ps + u_phz;
+  float x = .5 + (v_uv.x - .5)*u_pa/u_ps + sin(v_uv.y*900. + u_t*4.)*.0005*smoothstep(.03, 0., abs(v_uv.y - u_hz));   // 地平のかげろう
+  vec3 c = texture2D(u_ph, vec2(x, max(y, .001))).rgb;
+  c = mix(vec3(dot(c, vec3(.2126,.7152,.0722))), c, .85);   // カメラの色の浅さに合わせる
+  float r = length((v_uv - u_sunp)*vec2(u_asp, 1.));   // 太陽のまわりの空が明るい（地平へ近いほど弱く）
+  c += u_sun*(1. - smoothstep(u_hz - .25, u_hz, v_uv.y))*(vec3(1.,.82,.55)*.3*exp(-r*5.) + vec3(1.,.9,.75)*.12*exp(-r*1.6));
+  // 岩の手前（床）は、足もとの写真へ。遠景の写真の手前には木が立っていて、岩に隠れた木の幹だけが棒のように見えるため。
+  // 足もとの写真は画面の高さの .62 倍、下端を合わせる。色は遠景の写真の砂に寄せ、濃淡を少し浅く（平均と幅を測って合わせた）
+  float g = smoothstep(.76, .86, v_uv.y);
+  if (g > 0.) {
+    vec3 n = texture2D(u_gd, vec2(.5 + (v_uv.x - .5)*u_ga/.62, (v_uv.y - 1.)/.62 + .97)).rgb;
+    n = vec3(.554,.442,.329) + (n - vec3(.541,.391,.265))*.7;
+    c = mix(c, mix(vec3(dot(n, vec3(.2126,.7152,.0722))), n, .85), g);
+  }
+  return c;
 }
 void main(){
   vec3 c = texture2D(u_vid, v_uv).rgb;
@@ -208,15 +143,16 @@ void main(){
   float coolPix = max(cp(c), .95*max(max(cp(texture2D(u_vid, v_uv+vec2(2.,0.)*u_px).rgb), cp(texture2D(u_vid, v_uv-vec2(2.,0.)*u_px).rgb)),
                                      max(cp(texture2D(u_vid, v_uv+vec2(0.,2.)*u_px).rgb), cp(texture2D(u_vid, v_uv-vec2(0.,2.)*u_px).rgb))));
   float lid = min(1., reg.g*2.), lamp = clamp(reg.g*2. - 1., 0., 1.);   // 天井と、ライトのまわり（形の絵の緑の濃さ）
-  vec4 rs = texture2D(u_rsh, v_uv);   // 赤＝岩の陰、緑＝削って空にする所（板の上の左右の角）
-  float a = max(max(reg.r * coolPix * smoothstep(.08, .35, k.r), lid * max(k.g, lamp)), rs.g) * u_on;
-  vec3 b = texture2D(u_bg, v_fb).rgb * mix(1., clamp(k.b/.9, .4, 1.05), reg.b);   // 床は影を残す
+  vec4 rs = texture2D(u_rsh, v_uv);   // 赤＝岩の陰、緑＝削って空にする所（板の上の左右の角）、青＝暗がり（染めるだけ）
+  float a = max(max(reg.r * coolPix * smoothstep(.08, .35, k.r), lid * max(k.g, lamp)), rs.g) * u_on * (1. - rs.b);
+  vec3 b = land() * mix(1., clamp(k.b/.9, .4, 1.05), reg.b);   // 床は影を残す
   vec4 rk = texture2D(u_rock, v_uv);   // 岩の頭と坂：赤＝岩、緑・青＝板のどこを写すか。陰は別の絵
   if (rk.r > .004) {
     vec3 rc = texture2D(u_vid, clamp(v_uv + (rk.bg - .5)*.5, 0., 1.)).rgb * (.3 + .9*rs.r);
     b = mix(b, rc, rk.r);
   }
   vec3 o = mix(c, b, a);
+  o = mix(o, c*vec3(1.06,.86,.66), rs.b*u_on);   // 暗がりの白い床は、影の中の砂の色に
   // 太陽：まぶしい芯・にじみ・光の筋・レンズの映り込み。本物のライトの明るさで強さが変わる（消えれば太陽も消える）
   vec2 d = (v_uv - u_sunp)*vec2(u_asp, 1.);
   float r = length(d), ang = atan(d.y, d.x);
@@ -309,6 +245,8 @@ function rocks(rg, RW, RH, mend) {
   }
   // 左右の肩：角は丸く、裾は地面へ広がる。輪郭は少しでこぼこ。下の方で板の縁が見つからない行（壁が切れる所）は、上の行の縁を使う
   const rough = y => Math.sin(y * .31) * .5 + Math.sin(y * .83 + 1.7) * .3 + Math.sin(y * 2.1 + .4) * .2 + Math.sin(y * 5.3) * .12;
+  // 裾の低い所は岩の頭を写してしまう（のっぺりした灰色の三角になっていた。12/20）。58% より下は、板の中で折り返して写す
+  const fold = y => { const s = Math.max(0, y - RH * .58), f = s % (RH * .2); return s + Math.min(f, RH * .2 - f); };
   const shoulder = (left, ay, s0, w, by, shift, dark) => {   // 削った角の下から、外へ広がる裾（上は急、下ほどなだらか）
     let last = -1;
     for (let y = Math.floor(ay * F); y < by * F; y++) {
@@ -320,7 +258,7 @@ function rocks(rg, RW, RH, mend) {
       for (let x = Math.max(0, Math.floor((left ? out : ex - 1) * F)); x < Math.min(W2, Math.ceil((left ? ex + 1 : out) * F)); x++) {
         const fx = x / F, u = Math.min(1, Math.abs(fx - ex) / Math.max(1, reach));   // 0＝板の縁、1＝外の輪郭
         const c = Math.min(1, Math.max(0, (left ? fx - out : out - fx) * F + .5));
-        put(y * W2 + x, c, left ? shift : -shift, -RH * .02, 1 - dark * Math.pow(u, 1.5) - .08 * t);   // 外ほど陰（光から背を向ける）
+        put(y * W2 + x, c, left ? shift : -shift, -RH * .02 - fold(fy), 1 - dark * Math.pow(u, 1.5) - .08 * t);   // 外ほど陰（光から背を向ける）
       }
     }
   };
@@ -376,7 +314,7 @@ function scene(S) {
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("FBO");
     return { t, f, w, h };
   };
-  const P = { key: prog(KEY), blur: prog(BLUR), bg: prog(BG), comp: prog(COMP) };
+  const P = { key: prog(KEY), blur: prog(BLUR), comp: prog(COMP) };
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -401,14 +339,32 @@ function scene(S) {
   rg.save(); rg.beginPath(); rg.ellipse(LZ[0] * RW, LZ[1] * RH, LZ[2] * RW * 1.35, LZ[3] * RH * 1.35, 0, 0, 7); rg.clip();
   rg.translate(0, -.01 * RH); fill("lid", "#007f00"); rg.restore();
   const R2 = rocks(rg, RW, RH, S.mend);
+  // 暗がり（scene の shade）：差し替えず、元の映像を砂の色に染めるだけ（洞くつの中に隠れた子が消えないように）。陰の絵の青に書く
+  const sg = R2.b.getContext("2d"); sg.globalCompositeOperation = "lighter"; sg.fillStyle = "#00f";
+  for (const pts of S.shade || []) {
+    sg.beginPath();
+    for (let i = 0; i + 1 < pts.length; i += 2) sg.lineTo(pts[i] / 100 * R2.b.width, pts[i + 1] / 100 * R2.b.height);
+    sg.closePath(); sg.fill();
+  }
   const reg = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, rc);
   const rockT = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, R2.a);
   const rockS = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, R2.b);
   const vid = tex();
+  // 景色の写真。読めるまで（読めなければずっと）差し替えない
+  const ph = tex(), gd = tex(), img = new Image(), gimg = new Image();
+  let ready = false, got = 0;
+  const load = (im, t, src) => {
+    im.onload = () => {
+      gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+      if (++got === 2) { ready = true; c.dataset.photo = "1"; }
+    };
+    im.src = src;
+  };
+  load(img, ph, PHOTO.src); load(gimg, gd, PHOTO.ground);
 
   const L = (S.lamp || [86, 8.5, 14, 11]).map(x => x / 100);
   const HZ = (S.horizon || 58) / 100;
-  let W = 0, H = 0, K, K2, B, fresh = false, on = 0, want = 1, sun = 1, prev = 0, nextLook = 0;
+  let W = 0, H = 0, K, K2, fresh = false, on = 0, want = 1, sun = 1, prev = 0, nextLook = 0;
 
   const pass = (p, target, texs, uni) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.f : null);
@@ -445,18 +401,18 @@ function scene(S) {
     requestAnimationFrame(tick);
     if (!W || (!fresh && now - prev < 1000 / 15)) return;   // 背景は 15 枚／秒まで（小さな機械に優しく）
     const dt = Math.min(.1, (now - prev) / 1000); prev = now;
-    on += Math.sign(want - on) * Math.min(Math.abs(want - on), dt / 2);   // 2 秒かけて切り替える
+    const goal = ready ? want : 0;
+    on += Math.sign(goal - on) * Math.min(Math.abs(goal - on), dt / 2);   // 2 秒かけて切り替える
     const rpx = [1 / RW, 1 / RH];
-    if (on > .001) {
-      if (fresh) {
-        pass(P.key, K, [["u_vid", vid]], { u_px: [1 / W, 1 / H] });
-        pass(P.blur, K2, [["u_k", K.t]], { u_kpx: [1 / K.w, 1 / K.h] });
-      }
-      pass(P.bg, B, [["u_reg", reg]], { u_rpx: rpx, u_t: (now / 1000) % 20000, u_sun: sun,
-                                         u_hz: HZ, u_sunp: [L[0], L[1]] });
+    if (on > .001 && fresh) {
+      pass(P.key, K, [["u_vid", vid]], { u_px: [1 / W, 1 / H] });
+      pass(P.blur, K2, [["u_k", K.t]], { u_kpx: [1 / K.w, 1 / K.h] });
     }
-    pass(P.comp, null, [["u_vid", vid], ["u_reg", reg], ["u_k", K2.t], ["u_bg", B.t], ["u_rock", rockT], ["u_rsh", rockS]], { u_rpx: rpx, u_px: [1 / W, 1 / H], u_on: on,
-                                                                                    u_sun: sun, u_sunp: [L[0], L[1]], u_t: (now / 1000) % 20000, u_asp: W / H });
+    // 写真の高さ：上まで空が届き、横も埋まる大きさ（地平線を合わせると、写真の上端が画面の上端より下に来ないように）
+    const pa = (W / H) / (img.naturalWidth / img.naturalHeight || 1), ps = Math.max(HZ / PHOTO.horizon, pa) * 1.02;
+    pass(P.comp, null, [["u_vid", vid], ["u_reg", reg], ["u_k", K2.t], ["u_ph", ph], ["u_gd", gd], ["u_rock", rockT], ["u_rsh", rockS]],
+         { u_rpx: rpx, u_px: [1 / W, 1 / H], u_on: on, u_sun: sun, u_sunp: [L[0], L[1]], u_t: (now / 1000) % 20000, u_asp: W / H,
+           u_hz: HZ, u_phz: PHOTO.horizon, u_ps: ps, u_pa: pa, u_ga: (W / H) / (gimg.naturalWidth / gimg.naturalHeight || 1) });
     fresh = false;
     c.classList.add("on");
   };
@@ -468,7 +424,7 @@ function scene(S) {
     frame(bmp) {
       if (bmp.width !== W || bmp.height !== H) {
         W = c.width = bmp.width; H = c.height = bmp.height;
-        K = fbo(Math.ceil(W / 4), Math.ceil(H / 4)); K2 = fbo(K.w, K.h); B = fbo(Math.ceil(W / 2), Math.ceil(H / 2));
+        K = fbo(Math.ceil(W / 4), Math.ceil(H / 4)); K2 = fbo(K.w, K.h);
       }
       gl.bindTexture(gl.TEXTURE_2D, vid);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, bmp);

@@ -1,5 +1,6 @@
 import datetime as dt
 import json
+import re
 import pathlib
 import sys
 
@@ -407,13 +408,24 @@ def test_cages_toml_scene_is_well_formed():
     scene = next(c["scene"] for c in view.config()["cameras"] if "scene" in c)
     assert 0 < scene["horizon"] < 100
     assert len(scene["lamp"]) == 4
-    for key in ("lid", "walls", "floor"):
-        for pts in scene[key]:
+    for key in ("lid", "walls", "floor", "shade"):
+        for pts in scene.get(key, []):
             assert len(pts) % 2 == 0 and len(pts) >= 6, key
             assert all(0 <= x <= 100 for x in pts), key
     for m in scene.get("mend", []):   # すき間を横の板の模様で埋める所
         assert len(m["from"]) == 2 and len(m["area"]) % 2 == 0 and len(m["area"]) >= 6
         assert all(0 <= x <= 100 for x in m["area"])
+
+
+def test_backdrop_photos_exist_with_credits():
+    """/live が敷く写真は、置き場にあり、出どころと利用条件が書いてある（CC BY / BY-SA は表示が条件）"""
+    page = view.LIVE_PAGE.read_text(encoding="utf-8")
+    names = re.findall(r'"/live/backdrop/([a-z0-9-]+\.jpg)"', page)
+    credits = (view.BACKDROP / "README.md").read_text(encoding="utf-8")
+    assert len(names) == 2
+    for n in names:
+        assert (view.BACKDROP / n).is_file(), n
+        assert n in credits and "CC BY" in credits, n
 
 
 def test_live_view_is_big_and_full_speed_while_app_view_is_thinned():
