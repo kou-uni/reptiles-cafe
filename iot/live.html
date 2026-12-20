@@ -94,7 +94,8 @@ void main(){   // 4×4 の平均で測る（網や壁の細かい模様に引っ
   float lum = dot(c, vec3(.2126,.7152,.0722)), warm = c.r - c.b, mx = max(c.r, max(c.g, c.b));
   float cool = max(max(1. - smoothstep(.02, .07, warm),                          // 壁・床・網は冷たい色
                    smoothstep(.70, .82, lum) * (1. - smoothstep(.07, .12, warm))),  // ライトで黄ばんだ白い壁も
-                   smoothstep(.78, .86, lum) * (1. - smoothstep(.15, .19, warm/max(mx, .01))));   // もっと黄ばんだ明るい白い床も
+                   max(smoothstep(.78, .86, lum) * (1. - smoothstep(.15, .19, warm/max(mx, .01))),   // もっと黄ばんだ明るい白い床も
+                       smoothstep(.88, .94, lum) * (1. - smoothstep(.25, .29, warm/max(mx, .01)))));  // カメラの色合いで、ときどきさらに黄ばむ
   float keep = smoothstep(.08, .14, warm) * (1. - smoothstep(.8, .9, lum));     // 天井でも、フトアゴは残す
   gl_FragColor = vec4(cool, 1. - keep, mx, 1.);   // 青：床の影を測る明るさ（色に左右されないよう、いちばん強い色）
 }`;
@@ -123,11 +124,13 @@ vec3 above(vec2 p){
   vec3 c = sky(p);
   float x = p.x + sin(p.y*700. + u_t*3.)*.0007*smoothstep(u_hz-.06, u_hz, p.y);   // 地平のかげろう
   float rr = ridged(vec2(x*A*2.2, .7));
-  float far = u_hz - .025 - .085*rr*rr;   // 遠くの岩山：手前の本物の岩と同じ灰色がかったベージュが、遠いので白っぽくかすむ
-  vec3 rc = mix(vec3(.56,.51,.45), vec3(.76,.72,.64), smoothstep(far, u_hz, p.y)) * (.88 + .2*fbm(vec2(x*A*30., p.y*45.)));
+  float far = u_hz - .025 - .085*rr*rr;   // 遠くの岩山：手前の本物の岩と同じ灰色がかったベージュ。かすみは少しだけ
+  float r2 = ridged(vec2((x + .003)*A*2.2, .7)), face = clamp((r2*r2 - rr*rr)*18., -1., 1.);   // 右へ下がる面は日が当たる
+  vec3 rc = mix(vec3(.50,.44,.37), vec3(.64,.58,.49), smoothstep(far, u_hz, p.y))
+          * (.8 + .32*fbm(vec2(x*A*30., p.y*45.))) * (.92 + .1*sin(p.y*700. + 5.*fbm(vec2(x*A*8., 1.)))) * (1. - .16*face);
   c = mix(c, rc, smoothstep(far, far+.0025, p.y));
   float near = u_hz - .008 - .012*fbm(vec2(x*A*6., 3.));   // 手前の低い丘（岩と同じ色で、少し濃い）
-  c = mix(c, vec3(.63,.56,.46), smoothstep(near, near+.002, p.y));
+  c = mix(c, vec3(.55,.48,.39)*(.9 + .2*fbm(vec2(x*A*40., p.y*60.))), smoothstep(near, near+.002, p.y));
   float cell = floor(x*A*18.), hv = hs(vec2(cell, 11.));   // まばらな木（ユーカリ・マルガ）
   if (hv > .6) {
     float tx = (cell + .4 + .2*hs(vec2(cell, 2.)))/18., th = .02 + .03*hs(vec2(cell, 4.));
@@ -190,7 +193,7 @@ uniform float u_on, u_sun, u_t, u_asp;
 float cp(vec3 c){   // 冷たい色か（壁・床）。明るい白は、ライトで少し黄ばんでいても壁・床
   float w = c.r - c.b, l = dot(c, vec3(.2126,.7152,.0722)), s = w/max(max(c.r, max(c.g, c.b)), .01);
   return max(max(1. - smoothstep(.04, .10, w), smoothstep(.66, .80, l) * (1. - smoothstep(.08, .13, w))),
-             smoothstep(.78, .86, l) * (1. - smoothstep(.15, .19, s)));
+             max(smoothstep(.78, .86, l) * (1. - smoothstep(.15, .19, s)), smoothstep(.88, .94, l) * (1. - smoothstep(.25, .29, s))));
 }
 float ghost(float k, float rad){   // レンズの中の光の映り込み（太陽から画面の中心を通る線の上）
   vec2 g = u_sunp + (vec2(.5) - u_sunp)*k;
@@ -205,11 +208,12 @@ void main(){
   float coolPix = max(cp(c), .95*max(max(cp(texture2D(u_vid, v_uv+vec2(2.,0.)*u_px).rgb), cp(texture2D(u_vid, v_uv-vec2(2.,0.)*u_px).rgb)),
                                      max(cp(texture2D(u_vid, v_uv+vec2(0.,2.)*u_px).rgb), cp(texture2D(u_vid, v_uv-vec2(0.,2.)*u_px).rgb))));
   float lid = min(1., reg.g*2.), lamp = clamp(reg.g*2. - 1., 0., 1.);   // 天井と、ライトのまわり（形の絵の緑の濃さ）
-  float a = max(reg.r * coolPix * smoothstep(.08, .35, k.r), lid * max(k.g, lamp)) * u_on;
+  vec4 rs = texture2D(u_rsh, v_uv);   // 赤＝岩の陰、緑＝削って空にする所（板の上の左右の角）
+  float a = max(max(reg.r * coolPix * smoothstep(.08, .35, k.r), lid * max(k.g, lamp)), rs.g) * u_on;
   vec3 b = texture2D(u_bg, v_fb).rgb * mix(1., clamp(k.b/.9, .4, 1.05), reg.b);   // 床は影を残す
   vec4 rk = texture2D(u_rock, v_uv);   // 岩の頭と坂：赤＝岩、緑・青＝板のどこを写すか。陰は別の絵
   if (rk.r > .004) {
-    vec3 rc = texture2D(u_vid, clamp(v_uv + (rk.bg - .5)*.5, 0., 1.)).rgb * (.3 + .9*texture2D(u_rsh, v_uv).r);
+    vec3 rc = texture2D(u_vid, clamp(v_uv + (rk.bg - .5)*.5, 0., 1.)).rgb * (.3 + .9*rs.r);
     b = mix(b, rc, rk.r);
   }
   vec3 o = mix(c, b, a);
@@ -230,7 +234,8 @@ void main(){
 // 上の縁には起伏（尾根）を足し、板の少し下を写す（手ざわりと明るさが板と揃う）。尾根の輪郭は細かくぎざぎざにする。
 // 左右の肩は、板の内側を外へずらして写し、角は丸く、裾は地面へ広がる坂にする（折り返すと模様が「く」の字に見えるので、ずらすだけ）。
 // mend（cages.toml）は、板の根元のすき間などを、すぐ横の板の模様で埋める所。
-// 返すのは倍の細かさの絵 2 枚：a＝赤：岩・緑青：写す所までのずれ、b＝赤：陰。毎回同じ形（乱数の種を固定）
+// 返すのは倍の細かさの絵 2 枚：a＝赤：岩・緑青：写す所までのずれ、b＝赤：陰・緑：削って空にする所。毎回同じ形（乱数の種を固定）。
+// 削った所は形の絵（rg）の赤にも書き足す（背景を描く所に入れる）ので、形の絵を GPU へ送る前に呼ぶ
 function rocks(rg, RW, RH, mend) {
   const F = 2, W2 = RW * F, H2 = RH * F, mk = () => { const c = document.createElement("canvas"); c.width = W2; c.height = H2; return c; };
   const ca = mk(), cb = mk(), ia = ca.getContext("2d").createImageData(W2, H2), ib = cb.getContext("2d").createImageData(W2, H2);
@@ -263,8 +268,19 @@ function rocks(rg, RW, RH, mend) {
   };
   const jag = x => {   // 岩の輪郭の細かいぎざぎざ（大きい凹凸から、細かい欠けまで）
     const u = (x - xL) / (xR - xL);
-    return RH * ((vn(u * 14) - .5) * .014 + (vn(u * 40 + 50) - .5) * .008 + (vn(u * 110 + 99) - .5) * .004 + (vn(u * 280 + 7) - .5) * .002) * span(u);
+    return RH * ((vn(u * 14) - .5) * .014 + (vn(u * 40 + 50) - .5) * .008 + (vn(u * 110 + 99) - .5) * .004 + (vn(u * 280 + 7) - .5) * .002);
   };
+  // 上の左右の角は削って空にする（土台のような四角い肩を消す）。角から内へ cw、下へ ch。外ほど急で、上は尾根へつながる
+  const cwL = RW * .13, chL = RH * .15, cwR = RW * .1, chR = RH * .12;
+  const corner = x => {   // 板の上の縁から上へ測った、角の輪郭の高さ（負＝削る）。角の外は Infinity
+    const uL = (x - xL) / cwL, uR = (xR - x) / cwR, k = u => 1 - Math.pow(1 - Math.max(0, u), 1.8);
+    let h = Infinity;
+    if (uL < 1) h = Math.min(h, -chL + (chL + ridge(xL + cwL)) * k(uL));
+    if (uR < 1) h = Math.min(h, -chR + (chR + ridge(xR - cwR)) * k(uR));
+    return h;
+  };
+  const base = x => Math.min(ridge(x), corner(x));   // なめらかな輪郭（写す所のずれに使う）
+  const cut = new Uint8Array(W2 * H2), carve = (k, c) => { cut[k] = Math.max(cut[k], Math.round(c * 255)); };
   const cov = new Float32Array(W2 * H2), put = (k, c, ox, oy, sh) => {
     const i = 4 * k; if (c < cov[k] * .5) return; cov[k] = Math.max(cov[k], c); pa[i] = Math.round(cov[k] * 255);
     pa[i + 1] = Math.max(0, Math.min(255, Math.round(128 + oy / RH * 2 * 255)));
@@ -272,22 +288,34 @@ function rocks(rg, RW, RH, mend) {
     pb[i] = Math.round(Math.min(1, Math.max(0, (sh - .3) / .9)) * 255);
   };
   // 尾根：列ごとに、上へ足した高さの分だけ下を写す。右下がりの面（太陽の側）は明るく、左下がりは暗い。いちばん上は空の光で少し明るい
-  const R = x => ridge(x) + jag(x);
-  for (let x = Math.floor(xL * F); x < Math.ceil(xR * F); x++) {
-    const fx = x / F, h = Math.max(0, R(fx)), top = T(fx) - h, sl = (R(fx - 1) - R(fx + 1)) / 2;
-    for (let y = Math.max(0, Math.floor(top * F)); y < Math.min(H2, (T(fx) + 2) * F); y++) {
-      const fy = y / F, c = Math.min(1, Math.max(0, (fy - top) * F + .5)), v = Math.min(1, (fy - top) / Math.max(1, h));
-      put(y * W2 + x, c, 0, ridge(fx) + RH * .03, .95 + Math.max(-.22, Math.min(.3, sl * .9)) + .1 * Math.pow(1 - v, 6));
+  const R = x => base(x) + jag(x);
+  // 板の本当の縁は、天井の形の下端（T）より少し上・左右に少し外まである。削るときは外へ 6、上へ 8 だけ広くとる
+  for (let x = Math.max(0, Math.floor((xL - 6) * F)); x < Math.min(W2, Math.ceil((xR + 6) * F)); x++) {
+    const fx = x / F, h = R(fx), sl = (R(fx - 1) - R(fx + 1)) / 2;
+    if (h >= 0) {   // 足す
+      const top = T(fx) - h;
+      for (let y = Math.max(0, Math.floor(top * F)); y < Math.min(H2, (T(fx) + 2) * F); y++) {
+        const fy = y / F, c = Math.min(1, Math.max(0, (fy - top) * F + .5)), v = Math.min(1, (fy - top) / Math.max(1, h));
+        put(y * W2 + x, c, 0, Math.max(0, base(fx)) + RH * .03, .95 + Math.max(-.22, Math.min(.3, sl * .9)) + .1 * Math.pow(1 - v, 6));
+      }
+    } else {        // 削る：輪郭より上の板を空にする。急な所も縁がぎざぎざにならないよう、横に 4 点とって平均
+      const bot = [0, 1, 2, 3].map(i => { const xs = fx + (i - 1.5) / (4 * F); return T(xs) - R(xs); });
+      for (let y = Math.max(0, Math.floor((T(fx) - 8) * F)); y < Math.min(H2, Math.ceil((Math.max(...bot) + 1) * F)); y++) {
+        const fy = y / F; let c = 0;
+        for (const b of bot) c += Math.min(1, Math.max(0, (b - fy) * F + .5));
+        carve(y * W2 + x, c / 4);
+      }
     }
   }
   // 左右の肩：角は丸く、裾は地面へ広がる。輪郭は少しでこぼこ。下の方で板の縁が見つからない行（壁が切れる所）は、上の行の縁を使う
   const rough = y => Math.sin(y * .31) * .5 + Math.sin(y * .83 + 1.7) * .3 + Math.sin(y * 2.1 + .4) * .2 + Math.sin(y * 5.3) * .12;
-  const shoulder = (left, ay, w1, w2, by, shift, dark) => {
+  const shoulder = (left, ay, s0, w, by, shift, dark) => {   // 削った角の下から、外へ広がる裾（上は急、下ほどなだらか）
     let last = -1;
-    for (let y = Math.floor((ay - 2) * F); y < by * F; y++) {
-      const fy = y / F, t = Math.max(0, (fy - ay) / (by - ay)), tr = Math.min(1, t / .3);
+    for (let y = Math.floor(ay * F); y < by * F; y++) {
+      const fy = y / F, dy = fy - ay, t = Math.max(0, dy / (by - ay));
       let ex = edge(fy, left); if (last >= 0 && Math.abs(ex - last) > 4) ex = last; last = ex;
-      const reach = w1 * (1 - (1 - tr) * (1 - tr)) + w2 * Math.pow(Math.max(0, (t - .25) / .75), 1.6) + RH * .008 * rough(fy) + 1.5;
+      const reach = s0 * dy + w * Math.pow(t, 1.6) + RH * .008 * rough(fy) * Math.min(1, dy / 6);
+      if (reach <= .3) continue;
       const out = left ? ex - reach : ex + reach;
       for (let x = Math.max(0, Math.floor((left ? out : ex - 1) * F)); x < Math.min(W2, Math.ceil((left ? ex + 1 : out) * F)); x++) {
         const fx = x / F, u = Math.min(1, Math.abs(fx - ex) / Math.max(1, reach));   // 0＝板の縁、1＝外の輪郭
@@ -296,8 +324,8 @@ function rocks(rg, RW, RH, mend) {
       }
     }
   };
-  shoulder(true, T(xL), RW * .045, RW * .085, RH * .78, RW * .18, .32);
-  shoulder(false, T(xR), RW * .035, RW * .035, RH * .70, RW * .12, .12);   // 右は太陽の側なので明るめ
+  shoulder(true, T(xL) - R(xL), .45, RW * .05, RH * .78, RW * .2, .32);
+  shoulder(false, T(xR) - R(xR), .4, RW * .03, RH * .70, RW * .14, .12);   // 右は太陽の側なので明るめ
   for (const m of mend || []) {   // すき間を、横の板の模様で埋める
     const pts = m.area || [], from = m.from || [0, 0], mc = document.createElement("canvas"); mc.width = W2; mc.height = H2;
     const mg = mc.getContext("2d"); mg.fillStyle = "#fff"; mg.beginPath();
@@ -306,6 +334,10 @@ function rocks(rg, RW, RH, mend) {
     const md = mg.getImageData(0, 0, W2, H2).data;
     for (let k = 0; k < W2 * H2; k++) if (md[4 * k + 3]) put(k, md[4 * k + 3] / 255, from[0] / 100 * RW, from[1] / 100 * RH, 1);
   }
+  for (let k = 0; k < W2 * H2; k++) if (cut[k]) { pb[4 * k + 1] = cut[k]; if (cut[k] > 128) pa[4 * k] = 0; }
+  const rd = rg.getImageData(0, 0, RW, RH);
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (cut[y * W2 + x]) rd.data[4 * ((y >> 1) * RW + (x >> 1))] = 255;
+  rg.putImageData(rd, 0, 0);
   return done();
 }
 
@@ -368,8 +400,8 @@ function scene(S) {
   // ライトの器具は縁まで空にして太陽を描く。岩の上端から 1% 上までは、暖かい色（フトアゴ）を残す
   rg.save(); rg.beginPath(); rg.ellipse(LZ[0] * RW, LZ[1] * RH, LZ[2] * RW * 1.35, LZ[3] * RH * 1.35, 0, 0, 7); rg.clip();
   rg.translate(0, -.01 * RH); fill("lid", "#007f00"); rg.restore();
-  const reg = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, rc);
   const R2 = rocks(rg, RW, RH, S.mend);
+  const reg = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, rc);
   const rockT = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, R2.a);
   const rockS = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, R2.b);
   const vid = tex();
