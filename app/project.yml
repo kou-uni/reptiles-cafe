@@ -25,7 +25,8 @@ targets:
         RCServerURL: $(RC_SERVER_URL)
         UILaunchScreen:
           UIColorName: LaunchTint   # 12/15 開店ムービーの1コマ目の真ん中の色（陽だまり）
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # 横はケージの全画面だけ（AppDelegate.mask がふだんは縦に絞る）
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIApplicationSupportsIndirectInputEvents: true
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true   # 母艦の口は tailnet の中の http。外には出ていない

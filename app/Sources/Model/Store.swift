@@ -52,6 +52,16 @@ final class Store {
     }
 
     func camURL(_ id: Int) -> URL? { baseURL?.appending(path: "cam/\(id).mjpg") }
+    /// ケージの代わりの全面ページ（母艦の /live）。大きな画面のブラウザで開く。番号なし＝Tapo
+    var livePageURL: URL? { baseURL?.appending(path: "live") }
+    /// アプリの中で映すバーチャルケージ。lite は間引いた軽い映像（小さな窓とモバイル回線）
+    /// whole は全体を入れる（iPhone の横は 16:9 より細長いので、上の太陽が切れないように）
+    func liveURL(_ id: Int, lite: Bool, whole: Bool = false) -> URL? {
+        var q = [URLQueryItem(name: "app", value: "1")]
+        if lite { q.append(URLQueryItem(name: "lite", value: "1")) }
+        if whole { q.append(URLQueryItem(name: "fit", value: "contain")) }
+        return baseURL?.appending(path: "live/\(id)").appending(queryItems: q)
+    }
 
     /// 過去の1日。きょう以外は変わらないので覚えておく
     private var dayCache: [String: DayPayload] = [:]

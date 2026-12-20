@@ -127,6 +127,8 @@ struct CameraInfo: Codable, Equatable, Identifiable, Hashable {
     var error: String
     /// 寄った所を、母艦が元の細かさで切り出せるカメラか（Tapo）。古い母艦は送ってこない
     var sharp: Bool? = nil
+    /// 背景を差し替えられるカメラか（cages.toml に scene がある＝Tapo）。バーチャルケージを選べる
+    var scene: Bool? = nil
 }
 
 struct Animal: Codable, Equatable, Identifiable {

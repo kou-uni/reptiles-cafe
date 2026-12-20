@@ -7,12 +7,16 @@ struct CameraSection: View {
     @State private var current: Int?
     @State private var streams: [Int: MJPEGStream] = [:]
     @State private var full: CameraInfo?
+    @State private var wide: CameraInfo?
+    @AppStorage(CamView.key) private var mode = CamView.virtual.rawValue
 
     var body: some View {
         let cams = store.cameras
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Spacer()   // 見出しはページの「みまもる」が言う
+                // 見出しはページの「みまもる」が言う。左は見え方（背景を差し替えられるカメラだけ）
+                if activeInfo?.scene == true { ViewSwitch(mode: $mode) }
+                Spacer()
                 if cams.count > 1 {
                     HStack(spacing: 6) {
                         ForEach(cams) { c in
@@ -40,9 +44,19 @@ struct CameraSection: View {
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 12) {
                         ForEach(Array(cams.enumerated()), id: \.element.id) { i, c in
-                            CameraWindow(info: c, index: i, stream: streams[c.id], demo: store.demo)
+                            CameraWindow(info: c, index: i, stream: streams[c.id], demo: store.demo, web: web(c))
+                                .overlay(alignment: .topTrailing) {
+                                    Button { wide = c } label: {
+                                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                            .font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.ink)
+                                            .frame(width: 36, height: 36).glassCircle()
+                                    }
+                                    .buttonStyle(SquishStyle())
+                                    .padding(10)
+                                    .accessibilityLabel("横の全画面で見る")
+                                }
                                 .containerRelativeFrame(.horizontal)
-                                .onTapGesture { full = c }
+                                .onTapGesture { if virtual(c) { wide = c } else { full = c } }   // バーチャルは寄れないので横の全画面へ
                                 .id(c.id)
                         }
                     }
@@ -53,20 +67,44 @@ struct CameraSection: View {
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
                 .noSwipeZone(cams.count > 1)   // カメラをめくる横はらいと、部屋を移る横はらいがぶつからないように
+                .fullScreenCover(item: $wide) { c in
+                    CageWide(info: c, stream: streams[c.id], index: cams.firstIndex(of: c) ?? 0, demo: store.demo,
+                             web: { lite in store.liveURL(c.id, lite: lite, whole: true) })
+                }
             }
             Text(caption).font(Fonts.maru(11)).foregroundStyle(Palette.inkSoft)
         }
-        .onAppear(perform: sync)
+        .onAppear {
+            sync()
+            UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+            Metered.warm()
+        }
+        // 横に倒したら、いま見ているカメラを横の全画面で（ケージの代わりに眺める）
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+            guard UIDevice.current.orientation.isLandscape, scenePhase == .active, full == nil, wide == nil,
+                  let c = activeInfo else { return }
+            wide = c
+        }
         #if DEBUG
         .task {
             if ProcessInfo.processInfo.arguments.contains("-camzoom") {
                 try? await Task.sleep(for: .milliseconds(500))
                 full = store.cameras.first
             }
+            if ProcessInfo.processInfo.arguments.contains("-wide") {   // 横の全画面を開いた所（カメラの一覧が届くのを待つ）
+                for _ in 0..<20 where store.cameras.isEmpty { try? await Task.sleep(for: .milliseconds(250)) }
+                try? await Task.sleep(for: .milliseconds(800))
+                wide = store.cameras.first { $0.scene == true } ?? store.cameras.first
+            }
         }
         #endif
-        .onDisappear(perform: stopAll)
+        .onDisappear {
+            stopAll()
+            UIDevice.current.endGeneratingDeviceOrientationNotifications()
+        }
         .onChange(of: current) { sync() }
+        .onChange(of: mode) { sync() }
+        .onChange(of: wide) { sync() }
         .onChange(of: scenePhase) { sync() }
         .onChange(of: cams.map(\.id)) { sync() }
         .onChange(of: store.server) { stopAll(); sync() }
@@ -77,9 +115,23 @@ struct CameraSection: View {
     }
 
     private var active: Int? { current ?? store.cameras.first?.id }
+    private var activeInfo: CameraInfo? { store.cameras.first { $0.id == active } ?? store.cameras.first }
+
+    /// バーチャル（背景を差し替えたケージ）で見るカメラか
+    private func virtual(_ c: CameraInfo) -> Bool { c.scene == true && mode == CamView.virtual.rawValue }
+
+    /// 窓に映すバーチャルケージ。見えている1台だけ、表に出ている間だけ。横の全画面や大きく見ている間は、そちらが流す
+    private func web(_ c: CameraInfo) -> URL? {
+        guard virtual(c), !store.demo, c.id == active, scenePhase == .active, full == nil, wide == nil else { return nil }
+        return store.liveURL(c.id, lite: true)
+    }
 
     private var caption: String {
         let night = DayPart() == .night
+        if let c = activeInfo, virtual(c) {
+            return night ? "暗くて色が消えると、そのままの映像に戻ります。タップか横に倒すと全画面"
+                         : "まわりを写真の景色に替えています。タップか横に倒すと全画面"
+        }
         return night ? "夜は部屋が暗いので、うすくしか映りません。タップで大きく" : "タップで大きく。指で広げると寄れます"
     }
 
@@ -102,7 +154,9 @@ struct CameraSection: View {
         guard !store.demo else { return }
         for c in store.cameras where streams[c.id] == nil { streams[c.id] = MJPEGStream() }
         for (id, s) in streams {
-            if scenePhase == .active, id == active, let url = store.camURL(id) {
+            // バーチャルで見ているカメラは、ページ（/live）が自分で流す。二重に流さない
+            let page = store.cameras.first { $0.id == id }.map(virtual) ?? false
+            if scenePhase == .active, id == active, !page, let url = store.camURL(id) {
                 s.start(url)
             } else {
                 s.stop()
@@ -144,6 +198,10 @@ struct CameraWindow: View {
     var demo: Bool
     var corner: CGFloat = 24
     var badge = true
+    /// バーチャルケージ（母艦の /live）を映すときの URL。nil ならカメラの映像そのまま
+    var web: URL? = nil
+    @State private var page: LiveWeb.Status = .connecting
+    @State private var pageSeen = false   // 一度映ったら、つなぎ直しの間も最後の絵を残す（ページが残している）
 
     var body: some View {
         // 枠は 16:9 で固定し、映像は中に収める。カメラごとに縦横比が違う
@@ -151,7 +209,21 @@ struct CameraWindow: View {
         Color.clear
             .aspectRatio(16 / 9, contentMode: .fit)
             .overlay {
-                if let img = stream?.image {
+                if let web {
+                    ZStack(alignment: .bottomLeading) {
+                        CagePlaceholder(species: deco, line: pageLine, busy: page == .connecting)
+                        LiveWeb(url: web) { s in
+                            page = s
+                            if s == .live { pageSeen = true }
+                        }
+                        .opacity(pageSeen ? 1 : 0)
+                        if pageSeen, case .trouble(let why) = page {
+                            Text(why).font(Fonts.maru(11)).foregroundStyle(Palette.ink)
+                                .padding(.horizontal, 10).padding(.vertical, 5).glass(radius: 12).padding(10)
+                        }
+                    }
+                    .onChange(of: web) { page = .connecting; pageSeen = false }
+                } else if let img = stream?.image {
                     ZStack {
                         Image(uiImage: img).resizable().scaledToFill().blur(radius: 22).opacity(0.55)
                         Image(uiImage: img).resizable().scaledToFit()
@@ -162,10 +234,15 @@ struct CameraWindow: View {
             }
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .overlay(alignment: .topLeading) {
-            if badge { LiveBadge(info: info, live: stream?.phase == .live).padding(10) }
+            if badge { LiveBadge(info: info, live: web != nil ? page == .live : stream?.phase == .live).padding(10) }
         }
         .contentShape(Rectangle())
-        .accessibilityLabel("\(info.label)の映像")
+        .accessibilityLabel(web != nil ? "\(info.label)の映像（バーチャルケージ）" : "\(info.label)の映像")
+    }
+
+    private var pageLine: String {
+        if case .trouble(let why) = page { return why }
+        return "つないでいます…"
     }
 
     /// 映像が無いときの絵に出す子（飾り。どのケージを映すカメラかは決めていない）
@@ -459,5 +536,148 @@ private struct Minimap: View {
         .frame(width: w, height: h)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// カメラの見え方。バーチャル＝まわりを写真の景色に替えたケージ（母艦の /live）。そのまま＝カメラの映像
+enum CamView: String, CaseIterable {
+    case raw, virtual
+    static let key = "camView"
+    var label: String { self == .virtual ? "バーチャル" : "そのまま" }
+}
+
+/// そのまま／バーチャル の切り替え（背景を差し替えられるカメラだけ）。選んだ見え方は覚えておく
+struct ViewSwitch: View {
+    @Binding var mode: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(CamView.allCases, id: \.self) { v in
+                let on = mode == v.rawValue
+                Button {
+                    withAnimation(.snappy) { mode = v.rawValue }
+                } label: {
+                    Text(v.label)
+                        .font(Fonts.maru(12))
+                        .foregroundStyle(on ? Palette.paper : Palette.ink)
+                        .padding(.horizontal, 11).padding(.vertical, 6)
+                        .background(on ? Palette.ink : .clear, in: Capsule())
+                }
+                .buttonStyle(SquishStyle())
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .glass(radius: 18)
+    }
+}
+
+/// 横の全画面。ケージの代わりに眺める。タップで操作が出て、3 秒で消える。縦に戻すと閉じる。
+/// 見ている間は画面を消さない。Wi-Fi なら滑らかな映像、モバイル回線なら軽い映像
+private struct CageWide: View {
+    var info: CameraInfo
+    var stream: MJPEGStream?
+    var index: Int
+    var demo: Bool
+    var web: (_ lite: Bool) -> URL?
+    @AppStorage(CamView.key) private var mode = CamView.virtual.rawValue
+    @Environment(\.dismiss) private var dismiss
+    @State private var chrome = true
+    @State private var hide: Task<Void, Never>?
+    @State private var page: LiveWeb.Status = .connecting
+    @State private var pageSeen = false
+    @State private var sawLandscape = UIDevice.current.orientation.isLandscape
+    @State private var lite = Metered.now
+
+    private var virtual: Bool { info.scene == true && mode == CamView.virtual.rawValue && !demo }
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            if virtual, let url = web(lite) {
+                LiveWeb(url: url) { s in
+                    page = s
+                    if s == .live { pageSeen = true }
+                }
+                .opacity(pageSeen ? 1 : 0)
+                .ignoresSafeArea()
+                if !pageSeen { status(pageLine) }
+            } else if let img = stream?.image {
+                Image(uiImage: img).resizable().scaledToFit().ignoresSafeArea()
+            } else {
+                status(demo ? "見本です。ここに映像が出ます" : "つないでいます…")
+            }
+            if chrome { controls.transition(.opacity) }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { chrome ? conceal() : show() }
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
+        .onChange(of: mode) { page = .connecting; pageSeen = false; show() }
+        .onAppear {
+            Orientation.lock(.landscape)
+            UIApplication.shared.isIdleTimerDisabled = true   // ケージの代わりに置いておけるように
+            show()
+        }
+        .onDisappear {
+            hide?.cancel()
+            UIApplication.shared.isIdleTimerDisabled = false
+            Orientation.lock(.portrait)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+            let o = UIDevice.current.orientation
+            if o.isLandscape { sawLandscape = true }
+            // 一度横に倒してから縦に戻したら閉じる（置いたまま・寝かせたままでは閉じない）
+            if o == .portrait, sawLandscape { dismiss() }
+        }
+    }
+
+    private var controls: some View {
+        VStack {
+            HStack(alignment: .top) {
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).foregroundStyle(Palette.ink)
+                        .frame(width: 44, height: 44).glassCircle()
+                }
+                .buttonStyle(SquishStyle())
+                .accessibilityLabel("閉じる")
+                Spacer()
+                if info.scene == true { ViewSwitch(mode: $mode) }
+            }
+            Spacer()
+            HStack {
+                LiveBadge(info: info, live: virtual ? page == .live : stream?.phase == .live)
+                if virtual, pageSeen, case .trouble(let why) = page {
+                    Text(why).font(Fonts.maru(12)).foregroundStyle(Palette.ink)
+                        .padding(.horizontal, 10).padding(.vertical, 6).glass(radius: 14)
+                }
+                Spacer()
+            }
+        }
+        .padding(16)
+    }
+
+    private func status(_ line: String) -> some View {
+        Text(line).font(Fonts.maru(14)).foregroundStyle(.white.opacity(0.8))
+    }
+
+    private var pageLine: String {
+        if case .trouble(let why) = page { return why }
+        return "つないでいます…"
+    }
+
+    private func show() {
+        withAnimation(.easeOut(duration: 0.2)) { chrome = true }
+        hide?.cancel()
+        hide = Task {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeIn(duration: 0.4)) { chrome = false }
+        }
+    }
+
+    private func conceal() {
+        hide?.cancel()
+        withAnimation(.easeIn(duration: 0.25)) { chrome = false }
     }
 }

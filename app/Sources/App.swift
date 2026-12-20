@@ -3,6 +3,7 @@ import CoreText
 
 @main
 struct ReptilesCafeApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var store = Store()
 
     init() {
@@ -28,5 +29,30 @@ enum FontBook {
                 CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
             }
         }
+    }
+}
+
+/// 画面の向き。ふだんは縦だけ。ケージを横の全画面で見ている間だけ横にする
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    static var mask: UIInterfaceOrientationMask = .portrait
+
+    func application(_ application: UIApplication,
+                     supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        Self.mask
+    }
+}
+
+@MainActor
+enum Orientation {
+    /// 向きを決めて、すぐその向きに回す
+    static func lock(_ mask: UIInterfaceOrientationMask) {
+        AppDelegate.mask = mask
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        var vc = scene.keyWindow?.rootViewController
+        while let v = vc {
+            v.setNeedsUpdateOfSupportedInterfaceOrientations()
+            vc = v.presentedViewController
+        }
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
     }
 }

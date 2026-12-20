@@ -306,6 +306,8 @@ def test_plain_cameras_refuse_crops():
     assert cam.view() is cam and cam.view((0, 0, 8, 8)) is None
     st = view.StackchanCamera()
     assert st.view() is st and st.view((0, 0, 8, 8)) is None and not st.sharp
+    # 見る口はどのカメラにも live= を渡す。受け取れないとスタックチャンの映像が 500 で落ちていた（12/20）
+    assert cam.view(live=False) is cam and st.view(live=False) is st and st.view(None, live=True) is st
 
 
 def test_sharp_camera_limits_crops_but_never_the_plain_view(monkeypatch):
@@ -465,3 +467,29 @@ def test_live_view_is_big_and_full_speed_while_app_view_is_thinned():
     assert sizes == {"app": (960, 540), "live": (1920, 1080)}
     assert 6 <= counts["app"] <= 14, counts     # 2秒で 5 枚／秒前後
     assert counts["live"] >= 2 * counts["app"], counts   # ライブは間引かない
+
+
+def test_live_page_reads_the_stream_as_plain_bytes():
+    """Safari とアプリの中（WebKit）は multipart/x-mixed-replace を 1 枚ずつの応答に分けてしまい、
+    fetch で続けて読めない。/live は as=bytes で受け、見る口は中身はそのままで種類だけ変える"""
+    page = (pathlib.Path(view.__file__).parent / "live.html").read_text(encoding="utf-8")
+    assert "as=bytes&" in page and "0xff, 0xd8" in page   # 区切りは JPEG の印で切る（種類の名前に頼らない）
+    sent = {}
+
+    class Fake:
+        def __init__(self):
+            self.wfile = type("W", (), {"write": lambda _, b: sent.setdefault("body", b)})()
+        send_response = lambda self, code: sent.setdefault("code", code)
+        send_header = lambda self, k, v: sent.setdefault(k, v)
+        end_headers = lambda self: None
+
+    class Cam:
+        def join(self): pass
+        def leave(self): pass
+        def frames(self): yield b"\xff\xd8x\xff\xd9"
+
+    stream = view.make_handler(view.config(), []).stream
+    for plain, ctype in ((True, "application/octet-stream"), (False, "multipart/x-mixed-replace; boundary=frame")):
+        sent.clear()
+        stream(Fake(), Cam(), plain)
+        assert sent["Content-Type"] == ctype and b"\xff\xd8x\xff\xd9" in sent["body"]

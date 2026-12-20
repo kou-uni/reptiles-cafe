@@ -9,6 +9,7 @@
   - 止まっても黒くしない。最後の1枚を残したまま、裏でつなぎ直す（外れても壊れて見えない）
   - 画面を隠すと切る（見ている間だけ映す決まり）。戻ると、またつなぐ
   - ?fit=contain で全体を入れる（既定は画面いっぱい。縦横比が違う画面では端が切れる）
+  - ?lite=1 で軽い映像（アプリのカメラ窓と同じ、間引いた絵）。iPhone のアプリの小さな窓とモバイル回線で使う
   - クリック／タップで全画面（ブラウザが許す所だけ。iPhone はホーム画面に追加すると全画面になる）
   - 背景の差し替え（cages.toml の scene があるカメラだけ）：白い壁・天井・床を、フトアゴのふるさと
     （中央オーストラリア）の本物の写真に（backdrop/。地平線を合わせ、縦横は歪めない）。暖かい色（フトアゴ・岩・コルク）は残す。
@@ -43,7 +44,12 @@ let paint;   // 描く口（下で決める。シェーダーの文を読んだ�
 
 let ctl = null, began = 0, last = 0, pending = null, drawing = false;
 
-function say(t) { note.textContent = t || ""; note.classList.toggle("on", !!t); }
+// アプリ（iPhone の Reptiles Cafe）の中で開かれたら、映っているか・つなげない理由をアプリへ伝える。字はアプリが出すので、ここでは出さない
+const app = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.live;
+let told = null;
+function tell(s) { if (app && s !== told) { told = s; try { app.postMessage(s); } catch (e) { /* 伝えられなくても映すのは続ける */ } } }
+if (app) note.style.display = "none";
+function say(t) { note.textContent = t || ""; note.classList.toggle("on", !!t); if (t) tell(t); }
 
 // 描くのは最新の1枚だけ。描いている間に来た分は、いちばん新しいもので上書きする（遅れをためない）
 async function draw() {
@@ -55,6 +61,7 @@ async function draw() {
       const bmp = await createImageBitmap(blob);
       paint.frame(bmp);
       bmp.close();
+      tell("live");
       if (note.classList.contains("on")) say("");
     } catch (e) { /* 壊れた1枚は飛ばす */ }
   }
@@ -439,11 +446,11 @@ function find(b, x, y, from) {   // indexOf は本体の速さで探す（小さ
   return -1;
 }
 
-// MJPEG（/cam/<n>.mjpg?look=live）を読んで、1枚ずつ取り出す
+// MJPEG（/cam/<n>.mjpg?look=live）を読んで、1枚ずつ取り出す。as=bytes で受ける（Safari が multipart を分けてしまうため。view.py に理由）
 async function once() {
   ctl = new AbortController(); began = Date.now();
   try {
-    const r = await fetch(`/cam/${CAM}.mjpg?look=live&t=${began}`, { signal: ctl.signal, cache: "no-store" });
+    const r = await fetch(`/cam/${CAM}.mjpg?as=bytes&${Q.get("lite") ? "" : "look=live&"}t=${began}`, { signal: ctl.signal, cache: "no-store" });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const rd = r.body.getReader();
     let buf = new Uint8Array(0);

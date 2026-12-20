@@ -11,7 +11,9 @@ struct SettingsSheet: View {
         NavigationStack {
             ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                // いちばん上：開いた半分のシートの上に、うしろの店が見えているうちに選べる
+                // いちばん上：バーチャルケージの URL（歯車を押す目的の多くはこれ。半分のシートで見える所に、1 行で）
+                LiveLink()
+                // 次：開いた半分のシートの上に、うしろの店が見えているうちに選べる
                 SceneryPicker()
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Mac の住所").font(Fonts.maru(15)).foregroundStyle(Palette.ink)
@@ -35,6 +37,8 @@ struct SettingsSheet: View {
                     Label("カメラは 見ている間だけ動きます", systemImage: "eye")
                     Label("映像は どこにも保存しません。音も取りません", systemImage: "nosign")
                     Label("エアコンは 最後に送った命令だけを出します", systemImage: "air.conditioner.horizontal")
+                    Label("バーチャルケージの背景の写真：June Lennie（CC BY-SA 4.0）・John Coppi, CSIRO（CC BY 3.0）。Wikimedia Commons より",
+                          systemImage: "photo")
                 }
                 .font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft)
                 .labelStyle(SmallIconLabel())
@@ -57,6 +61,57 @@ struct SettingsSheet: View {
         }
         .onAppear { draft = store.server }
         .presentationDetents([.medium, .large])
+    }
+}
+
+/// バーチャルケージの URL（母艦の /live）。大きな画面のブラウザで開くと、ケージの代わりに全面で映る。
+/// コピーして別の端末で開くのが主な使い方なので、URL の横にコピー・開く・送るを並べる（1 行に収める）
+struct LiveLink: View {
+    @Environment(Store.self) private var store
+    @State private var copied = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("バーチャルケージの URL").font(Fonts.maru(15)).foregroundStyle(Palette.ink)
+            if let url = store.livePageURL {
+                HStack(spacing: 4) {
+                    Text(url.absoluteString)
+                        .font(Fonts.label(15, .semibold)).foregroundStyle(Palette.ink)
+                        .textSelection(.enabled)
+                        .lineLimit(1).minimumScaleFactor(0.6).truncationMode(.middle)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        UIPasteboard.general.url = url
+                        copied += 1
+                    } label: {
+                        icon(copied > 0 ? "checkmark" : "doc.on.doc")
+                    }
+                    .buttonStyle(SquishStyle())
+                    .sensoryFeedback(.success, trigger: copied)
+                    .accessibilityLabel(copied > 0 ? "コピーしました" : "コピー")
+                    Link(destination: url) { icon("safari") }.accessibilityLabel("開く")
+                    ShareLink(item: url) { icon("square.and.arrow.up") }.accessibilityLabel("送る")
+                }
+                .padding(.leading, 14).padding(.trailing, 4).padding(.vertical, 4)
+                .background(Palette.paper, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Text(copied > 0 ? "コピーしました。大きな画面のブラウザに貼ると、全面にケージが映ります"
+                                : "大きな画面のブラウザで開くと、全面にケージが映ります（Tailscale の中だけ）")
+                    .font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
+                    .animation(.easeOut(duration: 0.2), value: copied)
+            } else {
+                Text("下の「Mac の住所」を入れると、ここに出ます")
+                    .font(Fonts.maru(12)).foregroundStyle(Palette.inkSoft)
+            }
+        }
+    }
+
+    private func icon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.ink)
+            .frame(width: 44, height: 44)
+            .contentTransition(.symbolEffect(.replace))
     }
 }
 

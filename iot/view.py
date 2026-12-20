@@ -542,7 +542,7 @@ class StackchanCamera:
     def problem(self):
         return self.error
 
-    def view(self, box=None):
+    def view(self, box=None, live=False):   # live は Tapo 用（スタックチャンは同じ絵を出す）
         return None if box else self
 
     def join(self):
@@ -798,11 +798,15 @@ def make_handler(cfg, cameras):
             if m and int(m.group(1) or 0) < len(cameras):
                 # ?crop=x,y,w,h ＝ 寄った所だけを元の細かさで（sharp なカメラだけ。それ以外・読めない値は 404）
                 # ?look=live ＝ /live 用（大きく・間引かない）
+                # ?as=bytes ＝ 中身は同じで、種類だけ「ただのバイト列」と名乗る。iPhone・Mac の通信（CFNetwork）は
+                #   multipart/x-mixed-replace を勝手に1枚ずつの応答に分けるので、Safari とアプリの中の /live は
+                #   fetch で続けて読めず、映らなかった（12/20 に見つけた）。ページは JPEG の区切りで切るので、名前は要らない
                 q = parse_qs(urlsplit(self.path).query)
                 crop, live = q.get("crop"), q.get("look") == ["live"]
                 box = crop_box(crop[0]) if crop else None
                 look = cameras[int(m.group(1) or 0)].view(box, live=live) if box or not crop else None
-                return self.stream(look) if look else self.send(404, b"no crop", "text/plain")
+                return (self.stream(look, q.get("as") == ["bytes"]) if look
+                        else self.send(404, b"no crop", "text/plain"))
             self.send(404, b"not found", "text/plain")
 
         def do_POST(self):
@@ -880,11 +884,12 @@ def make_handler(cfg, cameras):
             body = {"ok": ok, "message": msg, "light": lt.payload()}
             self.send(200, json.dumps(body, ensure_ascii=False).encode(), "application/json")
 
-        def stream(self, camera):
+        def stream(self, camera, plain=False):
             camera.join()
             try:
                 self.send_response(200)
-                self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+                self.send_header("Content-Type", "application/octet-stream" if plain
+                                 else "multipart/x-mixed-replace; boundary=frame")
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 for f in camera.frames():
