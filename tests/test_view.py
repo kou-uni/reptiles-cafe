@@ -411,6 +411,9 @@ def test_cages_toml_scene_is_well_formed():
         for pts in scene[key]:
             assert len(pts) % 2 == 0 and len(pts) >= 6, key
             assert all(0 <= x <= 100 for x in pts), key
+    for m in scene.get("mend", []):   # すき間を横の板の模様で埋める所
+        assert len(m["from"]) == 2 and len(m["area"]) % 2 == 0 and len(m["area"]) >= 6
+        assert all(0 <= x <= 100 for x in m["area"])
 
 
 def test_live_view_is_big_and_full_speed_while_app_view_is_thinned():
