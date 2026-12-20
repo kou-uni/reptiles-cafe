@@ -35,7 +35,8 @@ def config():
         cams = [{"name": cams}] if cams else []
     view["cameras"] = [{"name": c.get("name", ""), "kind": c.get("kind", "mac"),
                         "label": c.get("label") or f"カメラ {i + 1}",
-                        **({"interval": float(c.get("interval", 5))} if c.get("kind") == "stackchan" else {})}
+                        **({"interval": float(c.get("interval", 5))} if c.get("kind") == "stackchan" else {}),
+                        **{k: int(c[k]) for k in ("rotate", "fps") if k in c}}   # Tapo：向きと、カメラから受ける速さ
                        for i, c in enumerate(cams)]
     ac = doc.get("aircon", {})
     view.update(setpoint=ac.get("setpoint"), comfort=[ac.get("on_below", 20.0), ac.get("off_above", 26.0)])
@@ -347,9 +348,11 @@ class Camera:
 
     sharp = False
     CROPS = 3   # 切り出しを同時に持つ数の上限（見るのは1人の想定。寄り直すと前のは数秒で止まる）
+    LIVE = 1920   # ライブ（/live）の幅。元は 2304。大きな画面に全面で出しても粗く見えない所まで
 
     def __init__(self, name, fps, width, idle=5.0):
         self.name, self.fps, self.width, self.idle = name, fps, width, idle
+        self.view_fps = fps   # アプリに渡す速さ。カメラから速く受けるとき（ライブ用）も、アプリには間引いて渡す
         self.cond = threading.Condition()
         self.frame, self.seq, self.viewers, self.proc, self.error, self.left = None, 0, 0, None, "", 0.0
         self.stopped = None   # こちらで止めた ffmpeg（止めたときの終わり方はエラーにしない）
@@ -373,19 +376,26 @@ class Camera:
         """アプリに出す理由。カメラ側のものが先、手元の切り出しのものが後"""
         return self.error or next((v.error for v in list(self.views.values()) if v.error), "")
 
-    def view(self, box=None):
-        """見る口。box は crop_box() の目（None ＝ いつもの絵）。sharp でないカメラは、自分そのものを返し、
+    def view(self, box=None, live=False):
+        """見る口。box は crop_box() の目（None ＝ いつもの絵）。live はケージの代わりに全面で出す絵
+        （大きく・カメラから受けた速さのまま）。sharp でないカメラは、自分そのものを返し、
         切り出しは断る（None）。切り出しが多すぎるときも None"""
         if not self.sharp:
             return None if box else self
-        vf = crop_filter(box) if box else f"scale={self.width}:-2"
+        if box:
+            vf, quality = crop_filter(box), 5
+        elif live:
+            vf, quality = f"scale='min(iw,{self.LIVE})':-2", 5
+        else:
+            vf, quality = f"scale={self.width}:-2", 6
+        every = 0.0 if live or self.view_fps >= self.fps else 1 / self.view_fps
         with self.cond:
             for k in [k for k, v in self.views.items() if v.left and not v.viewers and not v.running()]:
                 del self.views[k]   # 使い終わって止まった口は捨てる（作ったばかりで、まだ誰も入っていない口は残す）
             if vf not in self.views:
                 if box and sum(k.startswith("crop=") for k in self.views) >= self.CROPS:
                     return None
-                self.views[vf] = Cut(self, vf, quality=5 if box else 6)
+                self.views[vf] = Cut(self, vf, quality=quality, every=every)
             return self.views[vf]
 
     def join(self):
@@ -453,9 +463,10 @@ class Cut(Camera):
     何人が・何か所を見ても、カメラとのつなぎは1本（Tapo は高画質の同時視聴が2本までという報告がある。
     Tapo アプリで見ている分も数に入る。コミュニティの報告で、公式の数字ではない）"""
 
-    def __init__(self, src, vf, quality=6):
+    def __init__(self, src, vf, quality=6, every=0.0):
         super().__init__(src.name, src.fps, src.width, idle=src.idle * 0.4)   # カメラより先に止まる
         self.src, self.vf, self.quality = src, vf, quality
+        self.every = every   # この秒数に1枚だけ渡す（0 ＝ 来た分を全部）
 
     def cmd(self):
         ffmpeg = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
@@ -484,10 +495,15 @@ class Cut(Camera):
 
     def _feed(self, proc):
         """カメラの新しい1枚を、切り出しの ffmpeg に渡す。カメラが止まったら閉じる（こちらで止めた扱い）"""
+        last = 0.0
         try:
             for f in self.src.frames():
                 if proc.poll() is not None:
                     return
+                now = time.monotonic()
+                if self.every and now - last < self.every * 0.8:   # 間引く（0.8 ＝ 届く間隔のゆらぎで落としすぎない）
+                    continue
+                last = now
                 proc.stdin.write(f)
                 proc.stdin.flush()
         except OSError:   # 切り出しの側が先に止まった
@@ -590,9 +606,12 @@ class TapoCamera(Camera):
     SECRET = pathlib.Path.home() / ".config/reptiles/tapo"
     sharp = True   # 元の映像は 2304×1296。アプリ用の 960 幅に縮めるのも、寄った所の切り出しも Cut がやる
 
-    def __init__(self, fps, width, stream="stream1", secret=None):
+    def __init__(self, fps, width, stream="stream1", secret=None, rotate=0, view_fps=None):
         super().__init__("tapo", fps, width)
         self.stream, self.secret = stream, pathlib.Path(secret) if secret else self.SECRET
+        if rotate % 360 not in TURN:
+            raise ValueError(f"rotate は 0・90・180・270 のどれか（{rotate} が来た）")
+        self.turn, self.view_fps = TURN[rotate % 360], view_fps or fps
 
     def url(self):
         from urllib.parse import quote
@@ -607,7 +626,8 @@ class TapoCamera(Camera):
         # -timeout 5秒：IP が違うと、無いと1分以上つなぎに行ったまま黙る（5秒で「届かない」と出す。12/13 実測 4秒で終わる）
         return [ffmpeg, "-hide_banner", "-loglevel", "error", "-rtsp_transport", "tcp", "-timeout", "5000000",
                 "-allowed_media_types", "video", "-i", self.url(), "-an",
-                "-vf", f"fps={self.fps}", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"]   # 元の大きさのまま
+                "-vf", ",".join(filter(None, (f"fps={self.fps}", self.turn))),   # 向きはここで直す（アプリも /live も同じ向き）
+                "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"]   # 元の大きさのまま
 
     # 見る人（アプリ）が、どこを直せばいいかまで分かる文にする。手順は docs/setup/tapo.md
     HINTS = (("401", "カメラのアカウント名かパスワードが違う（Tapo アプリの「カメラのアカウント」と同じにする）"),
@@ -633,8 +653,18 @@ def make_camera(c, cfg):
     if c["kind"] == "stackchan":
         return StackchanCamera(interval=c.get("interval", 5.0))
     if c["kind"] == "tapo":
-        return TapoCamera(cfg["fps"], cfg["width"], stream=c.get("stream", "stream1"))
+        return TapoCamera(c.get("fps", cfg["fps"]), cfg["width"], stream=c.get("stream", "stream1"),
+                          rotate=c.get("rotate", 0), view_fps=cfg["fps"])
     return Camera(c["name"], cfg["fps"], cfg["width"])
+
+
+def live_camera(cfg, text=None):
+    """/live が映すカメラの番号。/live/<n> はその番号、/live だけなら Tapo（無ければ 0 番）。無ければ None。
+    カメラの並びが変わっても /live の URL は Tapo のまま（ケージの代わりの画面に書いた URL を直さずに済む）"""
+    cams = cfg["cameras"]
+    if text is not None:
+        return int(text) if int(text) < len(cams) else None
+    return next((i for i, c in enumerate(cams) if c["kind"] == "tapo"), 0 if cams else None)
 
 
 # ── 待ち受け ────────────────────────────────────────
@@ -653,6 +683,8 @@ def in_tailnet(ip):
 
 
 PAGE = HERE / "view.html"
+LIVE_PAGE = HERE / "live.html"   # ケージの代わりに、大きな画面へ全面で映す
+TURN = {0: "", 90: "transpose=clock", 180: "hflip,vflip", 270: "transpose=cclock"}   # cages.toml の rotate
 AIRCON_LOCK = threading.Lock()
 
 
@@ -744,12 +776,21 @@ def make_handler(cfg, cameras):
                     return self.send(404, b"not found", "text/plain")
                 return self.send(200, json.dumps(day_payload(cfg, day), ensure_ascii=False).encode(),
                                  "application/json")
+            m = re.fullmatch(r"/live(?:/(\d+))?/?", path)   # ケージの代わりの全面ページ（/live は Tapo）
+            if m:
+                n = live_camera(cfg, m.group(1))
+                if n is None:
+                    return self.send(404, b"no camera", "text/plain")
+                page = LIVE_PAGE.read_text(encoding="utf-8").replace("__CAM__", str(n))
+                return self.send(200, page.encode(), "text/html; charset=utf-8")
             m = re.fullmatch(r"/cam(?:/(\d+))?\.mjpg", path)   # /cam/0.mjpg（/cam.mjpg は 0 番）
             if m and int(m.group(1) or 0) < len(cameras):
                 # ?crop=x,y,w,h ＝ 寄った所だけを元の細かさで（sharp なカメラだけ。それ以外・読めない値は 404）
-                crop = parse_qs(urlsplit(self.path).query).get("crop")
+                # ?look=live ＝ /live 用（大きく・間引かない）
+                q = parse_qs(urlsplit(self.path).query)
+                crop, live = q.get("crop"), q.get("look") == ["live"]
                 box = crop_box(crop[0]) if crop else None
-                look = cameras[int(m.group(1) or 0)].view(box) if box or not crop else None
+                look = cameras[int(m.group(1) or 0)].view(box, live=live) if box or not crop else None
                 return self.stream(look) if look else self.send(404, b"no crop", "text/plain")
             self.send(404, b"not found", "text/plain")
 

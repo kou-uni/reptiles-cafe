@@ -356,3 +356,75 @@ def test_sharp_camera_cuts_from_one_source_and_stops():
     time.sleep(1.5)
     assert not cam.running() and not base.running() and not near.running()
     assert cam.problem() == ""   # 止めたときの終わり方はエラーにしない
+
+
+def test_config_passes_rotate_and_fps_for_tapo(tmp_path, monkeypatch):
+    toml = '[view]\nfps = 5\n[[view.camera]]\nkind = "tapo"\nlabel = "Tapo"\nrotate = 180\nfps = 15\n'
+    (tmp_path / "cages.toml").write_text(toml, encoding="utf-8")
+    monkeypatch.setattr(view, "HERE", tmp_path)
+    cfg = view.config()
+    assert cfg["cameras"] == [{"name": "", "kind": "tapo", "label": "Tapo", "rotate": 180, "fps": 15}]
+    cam = view.make_camera(cfg["cameras"][0], dict(cfg, width=960))
+    assert (cam.fps, cam.view_fps, cam.turn) == (15, 5, "hflip,vflip")   # カメラからは 15、アプリには 5
+
+
+def test_tapo_turns_upside_down_camera_at_the_source(tmp_path):
+    sec = tmp_path / "tapo"
+    sec.write_text("host=192.0.2.10\nuser=u\npassword=p\n")
+    cmd = view.TapoCamera(15, 960, secret=sec, rotate=180).cmd()
+    assert cmd[cmd.index("-vf") + 1] == "fps=15,hflip,vflip"   # 逆さ付けは 180° 回す（上下だけだと左右が鏡になる）
+    cmd = view.TapoCamera(5, 960, secret=sec).cmd()
+    assert cmd[cmd.index("-vf") + 1] == "fps=5"
+    import pytest
+    with pytest.raises(ValueError):
+        view.TapoCamera(5, 960, secret=sec, rotate=45)
+
+
+def test_live_page_points_at_tapo_even_when_cameras_move():
+    cams = [{"kind": "mac"}, {"kind": "tapo"}, {"kind": "stackchan"}]
+    assert view.live_camera({"cameras": cams}) == 1
+    assert view.live_camera({"cameras": cams}, "2") == 2
+    assert view.live_camera({"cameras": cams}, "3") is None
+    assert view.live_camera({"cameras": [{"kind": "mac"}]}) == 0
+    assert view.live_camera({"cameras": []}) is None
+    page = view.LIVE_PAGE.read_text(encoding="utf-8")
+    assert '"__CAM__"' in page and "look=live" in page
+
+
+def test_live_view_is_big_and_full_speed_while_app_view_is_thinned():
+    import shutil, time
+
+    class Fake(view.Camera):   # 2304×1296・15 枚／秒の試験の絵（実物のカメラは使わない）
+        sharp = True
+
+        def cmd(self):
+            return [shutil.which("ffmpeg"), "-hide_banner", "-loglevel", "error", "-re", "-f", "lavfi",
+                    "-i", "testsrc2=size=2304x1296:rate=15", "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "3", "-"]
+
+    cam = Fake("fake", 15, 960, idle=0.5)
+    cam.view_fps = 5
+    app, live = cam.view(), cam.view(live=True)
+    assert app is not live and app.every == 0.2 and live.every == 0
+    counts, sizes = {}, {}
+
+    def watch(name, v):
+        n, t0 = 0, time.monotonic()
+        for f in v.frames():
+            sizes[name] = jpeg_size(f)
+            n += 1
+            if time.monotonic() - t0 > 2.0:
+                break
+        counts[name] = n
+    import threading
+    app.join()
+    live.join()
+    try:
+        ts = [threading.Thread(target=watch, args=(k, v)) for k, v in (("app", app), ("live", live))]
+        [t.start() for t in ts]
+        [t.join(10) for t in ts]
+    finally:
+        app.leave()
+        live.leave()
+    assert sizes == {"app": (960, 540), "live": (1920, 1080)}
+    assert 6 <= counts["app"] <= 14, counts     # 2秒で 5 枚／秒前後
+    assert counts["live"] >= 2 * counts["app"], counts   # ライブは間引かない

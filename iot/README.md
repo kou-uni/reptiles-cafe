@@ -80,7 +80,19 @@ python3 iot/view.py install     # 常駐（launchd）。外すのは uninstall
 - カメラは `cages.toml` の `[[view.camera]]` に並べる（名前は `ffmpeg -f avfoundation -list_devices true -i ""`）
 - スタックチャンの目も並べられる（`kind = "stackchan"`）。見ている間だけ gateway の take_photo を回す（既定5秒に1枚。`interval` で変える）。首は動かさない。
   写真は gateway のメモリに数秒だけ置かれ、`127.0.0.1:8776/capture/<id>` から1回だけ受け取る。gateway がファイルに保存して返してきたら受け取らずに止める
-- 口：`/env.json`（温度と湿度の24時間の線・エアコンの最後の命令と送った記録・記録がある日・カメラの一覧）、`/day/<YYYY-MM-DD>.json`（過去の1日）、`/animals.json`、`/cam/<n>.mjpg`、`POST /aircon`
+- 口：`/env.json`（温度と湿度の24時間の線・エアコンの最後の命令と送った記録・記録がある日・カメラの一覧）、`/day/<YYYY-MM-DD>.json`（過去の1日）、`/animals.json`、`/cam/<n>.mjpg`、`/live`（下）、`POST /aircon`
+
+### ケージの代わりの画面（`/live`）
+
+大きな画面に、ケージを全面で映す（バーチャルケージ）。`http://<Mac の tailnet の住所>:8831/live` を開くだけ。
+
+- 何も置かない（時計・ボタンなし）。止まっても黒くせず最後の1枚を残し、裏でつなぎ直す。止まって 8 秒ほどで、下に小さく理由を出す
+- `/live` は Tapo を映す（カメラの並びが変わっても URL は同じ）。別のカメラは `/live/<n>`。全体を入れるなら `?fit=contain`
+- Tapo は天井から逆さに付けているので、`cages.toml` の `rotate = 180` でカメラから受けた所で回す（アプリの「のぞく」も同じ向きになる）。
+  上下だけ返すと左右が鏡になるので 180° 回す。カメラが焼き込む時刻とロゴは逆さのまま残るので、消すなら Tapo アプリの表示の設定で
+- Tapo からは `fps = 15` で受ける。`/live` は 1920 幅・15 枚／秒のまま、アプリには `[view] fps`（5）に間引いて渡す。
+  **重さ（12/20 実測）：** `/live` 1本で約 5 MB/秒（40 Mbps 前後。岩の壁の細かい模様で JPEG が重い）。Mac 側は ffmpeg 合わせて1コアの半分ほど
+- 見る端末も tailnet に入っている必要がある（待ち受けは tailnet だけ）。画面が暗くならないよう、端末側の自動ロック・省電力を切る
 - エアコンの記録は `~/.local/state/reptiles/aircon-events.jsonl`（誰が送ったか：auto＝母艦の自動／app＝アプリ／hand＝Slack・端末）。
   **リモコンや SwitchBot のアプリで直接いじった分は残らない**（赤外線は一方通行で、エアコンの状態は読めない）
 - **映すのは、見ている人がいる間だけ。** 最後の1人が閉じて5秒でカメラを止める。映像は保存しない（メモリに最新の1枚だけ）。音は取らない

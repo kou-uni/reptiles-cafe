@@ -86,6 +86,8 @@ stale_minutes = 15         # これより古い温度は「届いていない」
 [[view.camera]]
 kind = "tapo"
 label = "Tapo"
+rotate = 180               # 天井から逆さに付けている（12/20）。上下だけ返すと左右が鏡になるので 180° 回す
+fps = 15                   # カメラから受ける速さ。/live（ケージの代わりの画面）はこのまま、アプリには上の fps に間引く
 
 [[view.camera]]
 kind = "stackchan"
