@@ -36,7 +36,8 @@ def config():
     view["cameras"] = [{"name": c.get("name", ""), "kind": c.get("kind", "mac"),
                         "label": c.get("label") or f"カメラ {i + 1}",
                         **({"interval": float(c.get("interval", 5))} if c.get("kind") == "stackchan" else {}),
-                        **{k: int(c[k]) for k in ("rotate", "fps") if k in c}}   # Tapo：向きと、カメラから受ける速さ
+                        **{k: int(c[k]) for k in ("rotate", "fps") if k in c},   # Tapo：向きと、カメラから受ける速さ
+                        **({"scene": c["scene"]} if isinstance(c.get("scene"), dict) else {})}   # /live の背景の差し替え
                        for i, c in enumerate(cams)]
     ac = doc.get("aircon", {})
     view.update(setpoint=ac.get("setpoint"), comfort=[ac.get("on_below", 20.0), ac.get("off_above", 26.0)])
@@ -667,6 +668,12 @@ def live_camera(cfg, text=None):
     return next((i for i, c in enumerate(cams) if c["kind"] == "tapo"), 0 if cams else None)
 
 
+def live_page(cfg, n):
+    """/live の中身。映すカメラの番号と、背景の差し替え（cages.toml の scene。無ければ null＝差し替えない）を埋める"""
+    scene = json.dumps(cfg["cameras"][n].get("scene")).replace("<", "\\u003c")
+    return LIVE_PAGE.read_text(encoding="utf-8").replace("__CAM__", str(n)).replace("__SCENE__", scene)
+
+
 # ── 待ち受け ────────────────────────────────────────
 
 def tailnet_ip():
@@ -781,8 +788,7 @@ def make_handler(cfg, cameras):
                 n = live_camera(cfg, m.group(1))
                 if n is None:
                     return self.send(404, b"no camera", "text/plain")
-                page = LIVE_PAGE.read_text(encoding="utf-8").replace("__CAM__", str(n))
-                return self.send(200, page.encode(), "text/html; charset=utf-8")
+                return self.send(200, live_page(cfg, n).encode(), "text/html; charset=utf-8")
             m = re.fullmatch(r"/cam(?:/(\d+))?\.mjpg", path)   # /cam/0.mjpg（/cam.mjpg は 0 番）
             if m and int(m.group(1) or 0) < len(cameras):
                 # ?crop=x,y,w,h ＝ 寄った所だけを元の細かさで（sharp なカメラだけ。それ以外・読めない値は 404）

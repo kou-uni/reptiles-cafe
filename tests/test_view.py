@@ -391,6 +391,28 @@ def test_live_page_points_at_tapo_even_when_cameras_move():
     assert '"__CAM__"' in page and "look=live" in page
 
 
+def test_live_page_carries_the_scene_only_for_cameras_that_have_one():
+    cfg = {"cameras": [{"kind": "tapo", "scene": {"ground": "lake", "lid": [[0, 0, 100, 0, 100, 20]]}},
+                       {"kind": "stackchan"}]}
+    page = view.live_page(cfg, 0)
+    assert "__SCENE__" not in page and "__CAM__" not in page
+    assert 'const SCENE = {"ground": "lake"' in page and 'const CAM = "0"' in page
+    assert "const SCENE = null;" in view.live_page(cfg, 1)   # scene の無いカメラは、元の映像のまま
+    bad = {"cameras": [{"kind": "tapo", "scene": {"ground": "</script><script>alert(1)"}}]}
+    assert "</script><script>" not in view.live_page(bad, 0)   # 設定の文字でページを壊さない
+
+
+def test_cages_toml_scene_is_well_formed():
+    """カメラを動かして測り直したとき、形の書き損じ（点の数が奇数・% の外）で /live を壊さない"""
+    scene = next(c["scene"] for c in view.config()["cameras"] if "scene" in c)
+    assert scene["ground"] in ("grass", "lake") and 0 < scene["horizon"] < 100
+    assert len(scene["lamp"]) == 4
+    for key in ("lid", "walls", "floor"):
+        for pts in scene[key]:
+            assert len(pts) % 2 == 0 and len(pts) >= 6, key
+            assert all(0 <= x <= 100 for x in pts), key
+
+
 def test_live_view_is_big_and_full_speed_while_app_view_is_thinned():
     import shutil, time
 
