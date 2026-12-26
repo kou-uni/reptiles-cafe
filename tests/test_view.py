@@ -431,10 +431,17 @@ def test_cages_toml_scene_is_well_formed():
     scene = next(c["scene"] for c in view.config()["cameras"] if "scene" in c)
     assert 0 < scene["horizon"] < 100
     assert len(scene["lamp"]) == 4
-    for key in ("lid", "walls", "floor", "shade"):
+    for key in ("lid", "walls", "floor", "shade", "decor", "floor_hint"):
         for pts in scene.get(key, []):
             assert len(pts) % 2 == 0 and len(pts) >= 6, key
             assert all(0 <= x <= 100 for x in pts), key
+    for key in ("osd", "view"):   # 時刻の四角・見せる範囲（x0, y0, x1, y1）
+        if key in scene:
+            x0, y0, x1, y1 = scene[key]
+            assert 0 <= x0 < x1 <= 100 and 0 <= y0 < y1 <= 100
+    if "view" in scene:   # 縦横の比を変えない（太陽や岩の形が歪まないように）
+        x0, y0, x1, y1 = scene["view"]
+        assert abs((x1 - x0) - (y1 - y0)) < .01
     for m in scene.get("mend", []):   # すき間を横の板の模様で埋める所
         assert len(m["from"]) == 2 and len(m["area"]) % 2 == 0 and len(m["area"]) >= 6
         assert all(0 <= x <= 100 for x in m["area"])

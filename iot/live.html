@@ -89,6 +89,10 @@ function painter() {
 // 1枚ごとに：粗い目（1/4）で「冷たい色か・暖かい色か・明るさ」を測ってぼかす → 写真の景色を元の映像に重ねる。差し替えるのは scene の形の中だけ。形の外（岩の板・コルク・フトアゴ）は一切さわらない
 const VS = `attribute vec2 p; varying vec2 v_uv, v_fb;
 void main(){ v_fb = p*.5+.5; v_uv = vec2(v_fb.x, 1.-v_fb.y); gl_Position = vec4(p, 0., 1.); }`;
+// 仕上げ（COMP）だけは、映像のうち scene の view（x0, y0, x1, y1）の範囲を画面いっぱいに見せる。v_uv・v_fb は映像の上の位置のままなので、
+// 形の絵・太陽・地平は映像に合ったまま
+const VSC = `attribute vec2 p; varying vec2 v_uv, v_fb; uniform vec4 u_view;
+void main(){ vec2 f = p*.5+.5; v_uv = mix(u_view.xy, u_view.zw, vec2(f.x, 1.-f.y)); v_fb = vec2(v_uv.x, 1.-v_uv.y); gl_Position = vec4(p, 0., 1.); }`;
 // v_uv：画面の位置（左上 0,0）。映像と形の絵はこれで読む。v_fb：途中の絵（FBO）を同じ位置で読むとき
 const HEAD = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -97,6 +101,56 @@ precision mediump float;
 #endif
 varying vec2 v_uv, v_fb;
 `;
+// Tapo が焼き込む時刻（白い字。大きな映像では黒い縁取りもある）を、まわりの色で埋める。scene の osd（画面の %）の中だけ。2 段で行う：
+// MARK＝字の所に印。字の線＝白くて、両側（左右・上下・斜めのどれか）が .1 以上暗い所。そこから 3 点（1920 幅のとき。映像の幅に比べて決める）
+// 広げて、にじみと縁取りまで覆う。小さい映像（960 幅）では縁取りが溶けて黒くならないので、白と黒の組み合わせでは字を拾えなかった（2026-12-26）。
+// FILL＝印の付いた所を、8 方向に印の無い所を探して、近いものほど重く混ぜて埋める。
+// 字の下が床なら、あとで床と一緒に差し替わる。コルクやフトアゴにかかっていれば、その色で埋まる。
+// 出す絵は元の映像と同じ向き（v_fb で読んで v_fb に書く）なので、このあとの段は元の映像の代わりにそのまま使える
+const MARK = `uniform sampler2D u_vid; uniform vec2 u_px; uniform vec4 u_osd; uniform float u_sc;
+float L(vec2 p){ return dot(texture2D(u_vid, p).rgb, vec3(.2126,.7152,.0722)); }
+float stroke(vec2 p){
+  vec3 q = texture2D(u_vid, p).rgb;
+  float l = dot(q, vec3(.2126,.7152,.0722)), mx = max(q.r, max(q.g, q.b)), ch = (mx - min(q.r, min(q.g, q.b)))/max(mx, .01);
+  if (l < .72 || ch > .22) return 0.;
+  vec2 d = u_px*4.*u_sc; float m = l - .10;
+  if (max(L(p + vec2(d.x, 0.)), L(p - vec2(d.x, 0.))) < m) return 1.;
+  if (max(L(p + vec2(0., d.y)), L(p - vec2(0., d.y))) < m) return 1.;
+  if (max(L(p + d), L(p - d)) < m) return 1.;
+  if (max(L(p + vec2(d.x, -d.y)), L(p - vec2(d.x, -d.y))) < m) return 1.;
+  return 0.;
+}
+void main(){
+  vec2 p = v_fb;
+  vec3 c = texture2D(u_vid, p).rgb;
+  if (p.x < u_osd.x || p.y < u_osd.y || p.x > u_osd.z || p.y > u_osd.w) { gl_FragColor = vec4(c, 0.); return; }
+  float a = 0.;
+  for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) {
+    if (a > 0. || i*i + j*j > 9) continue;
+    a = stroke(p + vec2(float(i), float(j))*u_px*u_sc);
+  }
+  gl_FragColor = vec4(c, a);
+}`;
+const FILL = `uniform sampler2D u_vid; uniform vec2 u_px;
+void main(){
+  vec4 c = texture2D(u_vid, v_fb);
+  if (c.a < .5) { gl_FragColor = vec4(c.rgb, 1.); return; }
+  vec3 s = vec3(0.); float n = 0.;
+  for (int d = 0; d < 8; d++) {
+    float an = float(d)*.7853982;
+    vec2 dir = vec2(cos(an), sin(an));
+    for (int k = 1; k <= 24; k++) {
+      vec4 q = texture2D(u_vid, v_fb + dir*float(k)*2.*u_px);
+      if (q.a < .5) { float w = 1./float(k*k); s += q.rgb*w; n += w; break; }
+    }
+  }
+  gl_FragColor = vec4(n > 0. ? s/n : c.rgb, 1.);
+}`;
+// 物を見分けるための縮小（3×3 の平均）。向きは元の映像と同じ
+const DOWN = `uniform sampler2D u_vid; uniform vec2 u_px;
+void main(){ vec3 s = vec3(0.);
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += texture2D(u_vid, v_fb + vec2(float(i), float(j))*u_px).rgb;
+  gl_FragColor = vec4(s/9., 1.); }`;
 const KEY = `uniform sampler2D u_vid; uniform vec2 u_px;
 void main(){   // 4×4 の平均で測る（網や壁の細かい模様に引っぱられない）
   vec3 c = .25*(texture2D(u_vid, v_uv+u_px*vec2(-1.,-1.)).rgb + texture2D(u_vid, v_uv+u_px*vec2(1.,-1.)).rgb
@@ -113,8 +167,13 @@ const BLUR = `uniform sampler2D u_k; uniform vec2 u_kpx;
 void main(){ vec4 s = vec4(0.);
   for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += texture2D(u_k, v_fb + vec2(float(i), float(j))*u_kpx*1.5);
   gl_FragColor = s/9.; }`;
-const COMP = `uniform sampler2D u_vid, u_reg, u_k, u_ph, u_gd, u_rock, u_rsh; uniform vec2 u_rpx, u_px, u_sunp;
-uniform float u_on, u_sun, u_t, u_asp, u_hz, u_phz, u_ps, u_pa, u_ga;
+const COMP = `uniform sampler2D u_vid, u_reg, u_k, u_ph, u_gd, u_rock, u_rsh, u_obj; uniform vec2 u_rpx, u_px, u_sunp;
+uniform float u_on, u_sun, u_t, u_asp, u_hz, u_phz, u_ps, u_pa, u_ga, u_dbg;
+float beast(vec3 c, float ct){   // はっきり暖かく、細かい模様がある（フトアゴの鱗）。型が追いつかない一瞬でも、動いた子を消さない。
+  // コルクの影（暖かいが、のっぺり）は入れない
+  float mx = max(c.r, max(c.g, c.b)), l = dot(c, vec3(.2126,.7152,.0722)), s = (c.r - c.b)/max(mx, .01);
+  return smoothstep(.26, .36, s)*smoothstep(.12, .2, l)*(1. - smoothstep(.78, .88, l))*smoothstep(.025, .06, ct);
+}
 float cp(vec3 c){   // 冷たい色か（壁・床）。明るい白は、ライトで少し黄ばんでいても壁・床
   float w = c.r - c.b, l = dot(c, vec3(.2126,.7152,.0722)), s = w/max(max(c.r, max(c.g, c.b)), .01);
   return max(max(1. - smoothstep(.04, .10, w), smoothstep(.66, .80, l) * (1. - smoothstep(.08, .13, w))),
@@ -151,14 +210,59 @@ void main(){
                                      max(cp(texture2D(u_vid, v_uv+vec2(0.,2.)*u_px).rgb), cp(texture2D(u_vid, v_uv-vec2(0.,2.)*u_px).rgb))));
   float lid = min(1., reg.g*2.), lamp = clamp(reg.g*2. - 1., 0., 1.);   // 天井と、ライトのまわり（形の絵の緑の濃さ）
   vec4 rs = texture2D(u_rsh, v_uv);   // 赤＝岩の陰、緑＝削って空にする所（板の上の左右の角）、青＝暗がり（染めるだけ）
-  float a = max(max(reg.r * coolPix * smoothstep(.08, .35, k.r), lid * max(k.g, lamp)), rs.g) * u_on * (1. - rs.b);
-  vec3 b = land() * mix(1., clamp(k.b/.9, .4, 1.05), reg.b);   // 床は影を残す
+  float a = max(max(reg.r * coolPix * smoothstep(.08, .35, k.r), lid * max(k.g, lamp)), rs.g) * (1. - rs.b);
+  // 物が動く所（scene の decor）：掃除で石・コルク・器が動いても合うよう、形は決めず、映像から 1 秒に 2 回測った型（u_obj）で分ける。
+  // 赤＝物らしさ（640×360 をなめらかに引き伸ばすので、縁は 3 点ほどでなじむ）、透明度＝decor の中か。鱗の模様がある暖かい色は、いつでも残す
+  vec4 ob = texture2D(u_obj, v_uv);
+  float z = ob.a, lc = dot(c, vec3(.2126,.7152,.0722));
+  float ct = max(max(abs(lc - dot(texture2D(u_vid, v_uv+vec2(2.,0.)*u_px).rgb, vec3(.2126,.7152,.0722))),
+                     abs(lc - dot(texture2D(u_vid, v_uv-vec2(2.,0.)*u_px).rgb, vec3(.2126,.7152,.0722)))),
+                 max(abs(lc - dot(texture2D(u_vid, v_uv+vec2(0.,2.)*u_px).rgb, vec3(.2126,.7152,.0722))),
+                     abs(lc - dot(texture2D(u_vid, v_uv-vec2(0.,2.)*u_px).rgb, vec3(.2126,.7152,.0722)))));
+  // 型は 640×360 なので、細い白（コルクの先の紙の切れ端・指の間・岩の縁）は 1 点ずつ見て消す。
+  // ①はっきり青い色：床の白い敷物（−.15〜−.23）と洞くつの布（−.4〜−.7）だけ。岩も光の加減で少し青む（−.06 まで）ので、−.08 より上は触らない
+  //   ①も床に接する帯の中だけ。帯の外で効かせると、岩の右肩の板の日陰（青みがかる）に仮想の地面の斑点が浮いた（12/26 実際のカメラ）
+  // ②床に接する帯（型の 1.5 点以内）で、明るい無彩色か、すぐ外の床と同じ色みでそれより暗くない点：敷物の縁が物の縁に残ったもの。
+  //   影の中の敷物はコルクの照り返しで暖かくなるので、色の名前では決めず、となりの床と比べる（岩・コルクは床より暗いか、色みが違う）
+  float mxc = max(c.r, max(c.g, c.b)), sc = (c.r - c.b)/max(mxc, .01), chc = (mxc - min(c.r, min(c.g, c.b)))/max(mxc, .01);
+  vec2 ot = vec2(1.5/640., 1.5/360.);
+  float oxp = texture2D(u_obj, v_uv + vec2(ot.x, 0.)).b, oxm = texture2D(u_obj, v_uv - vec2(ot.x, 0.)).b,
+        oyp = texture2D(u_obj, v_uv + vec2(0., ot.y)).b, oym = texture2D(u_obj, v_uv - vec2(0., ot.y)).b;
+  float band = 1. - smoothstep(.8, .98, ob.b);   // 青＝5×5 でならした型：床から 1.5 点までは 1、2.4 点で 0（境の形がなめらか）
+  vec2 gd = vec2(oxp - oxm, oyp - oym);
+  vec3 cf = texture2D(u_vid, v_uv - gd/max(length(gd), .001)*ot*1.7).rgb;   // 型の 2.5 点ぶん床の側
+  // 縁の色の入れ替え：物の縁の点は、物の色と床の色が混ざっている（640×360 の型では切りきれない 1〜3 点の明るい縁）。
+  // 床の側（cf）と物の側（co）を結ぶ線に乗せて床の割合を出し、その分だけ本物の床の色を仮想の地面の色に替える。
+  // 物の色は残すので、フトアゴの縁を削らない。細い所（尾・指）は物の側が床に戻って cf と co が近いので、触らない
+  vec3 co = texture2D(u_vid, v_uv + gd/max(length(gd), .001)*ot*1.7).rgb, dco = co - cf;
+  float dd = dot(dco, dco), sp = band*(1. - clamp(dot(c - cf, dco)/max(dd, 1e-4), 0., 1.))*smoothstep(.01, .03, dd)*smoothstep(.04, .12, length(gd));
+  float lf = dot(cf, vec3(.2126,.7152,.0722));
+  float like = (1. - smoothstep(.10, .22, length(c/max(lc, .05) - cf/max(lf, .05))))*smoothstep(-.08, -.02, lc - lf);
+  float wash = band*max((1. - smoothstep(-.12, -.08, sc))*smoothstep(.2, .3, lc),
+                        max(smoothstep(.64, .72, lc)*(1. - smoothstep(.10, .16, chc)), like));
+  float dec = max(1. - smoothstep(.3, .7, ob.r), wash) * (1. - beast(c, ct));
+  a = mix(a, dec, z) * u_on;
+  // decor の中の床の影は、床だけの明るさを 3×3（型の 5 点おき）で均して写す。物（岩・フトアゴ）の明るさを混ぜず、
+  // 布の縁や模様も写さない（洞くつの中で、明るい布の縁が仮想の地面に硬い線と暗い塊になって出た、12/26）
+  float sb = 0., sw = .001;
+  if (z > .001) for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {   // decor の外では読まない
+    vec2 so = vec2(float(i)*5./640., float(j)*5./360.);
+    float w = 1. - smoothstep(.3, .7, texture2D(u_obj, v_uv + so).r);
+    sb += texture2D(u_k, v_fb + vec2(so.x, -so.y)).b * w; sw += w;
+  }
+  float kb = mix(k.b, sb/sw, z*smoothstep(.2, 1., sw));   // 床が近くに無い所（物の奥）は、その場の明るさのまま
+  vec3 b = land() * mix(1., clamp(kb/.9, .4, 1.05), max(reg.b, z));   // 床は影を残す（洞くつの中・コルクの下は暗い地面に）
   vec4 rk = texture2D(u_rock, v_uv);   // 岩の頭と坂：赤＝岩、緑・青＝板のどこを写すか。陰は別の絵
   if (rk.r > .004) {
     vec3 rc = texture2D(u_vid, clamp(v_uv + (rk.bg - .5)*.5, 0., 1.)).rgb * (.3 + .9*rs.r);
     b = mix(b, rc, rk.r);
   }
-  vec3 o = mix(c, b, a);
+  // 縁の影の色：物の縁に残る、物の奥より冷たい点（白い敷物に落ちた接地の影・敷物の照り返し）は、明るさはそのまま、色だけ仮想の地面に。
+  // 物の奥より冷たくない点（フトアゴの鱗・岩の地の色）は触らない
+  float mxo = max(co.r, max(co.g, co.b)), tw = band*smoothstep(.04, .12, (co.r - co.b)/max(mxo, .01) - sc)*z*u_on;
+  vec3 cc = c + sp*z*u_on*(b - cf);
+  cc = mix(cc, b*min(lc/max(dot(b, vec3(.2126,.7152,.0722)), .02), 2.), tw);
+  vec3 o = mix(cc, b, a);
   o = mix(o, c*vec3(1.06,.86,.66), rs.b*u_on);   // 暗がりの白い床は、影の中の砂の色に
   // 太陽：まぶしい芯・にじみ・光の筋・レンズの映り込み。本物のライトの明るさで強さが変わる（消えれば太陽も消える）
   vec2 d = (v_uv - u_sunp)*vec2(u_asp, 1.);
@@ -169,6 +273,8 @@ void main(){
              + vec3(1.,.9,.7)*rays*.28*exp(-r*6.)
              + vec3(1.,.75,.45)*.045*ghost(.55, .035) + vec3(.6,.9,1.)*.035*ghost(1.25, .06)
              + vec3(1.,.6,.9)*.03*ghost(1.6, .025) + vec3(.7,1.,.7)*.025*ghost(2., .09);
+  o = mix(o, vec3(1., 0., 1.), .6*a*step(.5, u_dbg)*step(u_dbg, 1.5));   // ?debug=mask：替える所を赤紫に
+  if (u_dbg > 1.5) { gl_FragColor = vec4(ob.r*.8, ob.g, wash, 1.)*(.5 + .5*z); return; }   // ?debug=obj：赤＝型の物らしさ、緑＝種（明るい＝床・半分＝物）、青＝1 点ずつ消した所。decor の外は暗く
   gl_FragColor = vec4(o + glare*u_sun*u_on, 1.);
 }`;
 
@@ -188,10 +294,17 @@ function rocks(rg, RW, RH, mend) {
   const d = rg.getImageData(0, 0, RW, RH).data, at = (x, y) => 4 * (y * RW + x);
   const empty = (x, y) => d[at(x, y)] < 60 && d[at(x, y) + 1] < 60 && d[at(x, y) + 2] < 60;
   const top = new Int16Array(RW).fill(-1);   // 板の上の縁（天井の下で、空きが始まる所）
-  for (let x = 0; x < RW; x++) for (let y = 1; y < RH * .45; y++) if (empty(x, y)) { if (d[at(x, y - 1) + 1] > 60) top[x] = y; break; }
+  // 上の点が「空きでない」（どれかが 60 以上）なら、緑が 60 ちょうどでも天井。> 60 にしていた頃は、天井の縁のなめらかな点が
+  // 60 ちょうどになる列（480 のうち 2 列）で縁が見つからず、岩の頭に空の色の縦の切れ目が出ていた（12/26）
+  for (let x = 0; x < RW; x++) for (let y = 1; y < RH * .45; y++) if (empty(x, y)) { if (d[at(x, y - 1) + 1] >= 60) top[x] = y; break; }
   let xL = -1, xR = -1;
   for (let x = 0; x < RW; x++) if (top[x] >= 0) { if (xL < 0) xL = x; xR = x; }
   if (xL < 0 || xR - xL < RW * .2) return done();
+  for (let x = xL + 1, last = xL; x <= xR; x++) {   // それでも縁が見つからない列は、両どなりの縁から引く（1 列の抜けが、そのまま切れ目になる）
+    if (top[x] < 0) continue;
+    for (let k = last + 1; k < x; k++) top[k] = Math.round(top[last] + (top[x] - top[last]) * (k - last) / (x - last));
+    last = x;
+  }
   const edge = (y, fromLeft) => {   // 板の左右の縁（壁の側から空きが始まる所）
     y = Math.max(0, Math.min(RH - 1, Math.floor(y)));
     for (let k = 0; k < RW * .4; k++) { const x = fromLeft ? k : RW - 1 - k; if (empty(x, y)) return x; }
@@ -286,6 +399,190 @@ function rocks(rg, RW, RH, mend) {
   return done();
 }
 
+// 物が動く所（scene の decor）の型。掃除で石・コルク・器が少し動いても合うよう、形を決めず、1 秒に 2 回、映像から測り直す（640×360）。
+// 1) 種を置く。はっきり床＝青緑の敷物とシート・白い壁と床（冷たい色か、明るくのっぺりした白）。はっきり物＝岩・コルク・フトアゴ・板
+//    （暖かくて模様がある、または模様が強い）。どちらも 1 点削り、床の種は 40 点に満たない粒を捨てる（岩の青みがかった斑点を床にしない）。
+//    時刻を埋めた四角（osd）には種を置かない。床らしい所（floor_hint）では、のっぺりした所も床の種にする（影の中のシートは、
+//    コルクの照り返しで暖かくなり、色だけでは岩と同じになる。岩は模様があり、コルクは暖かすぎるので種にならない）。
+// 2) 残り（影・暗がり・日陰の灰色）は、色の段差を越える量がいちばん少ない種の側に付ける（測地距離）。岩の縁は段差がはっきりしていて越えにくく、
+//    床に落ちた影は少しずつ暗くなるだけなので、影は床の側に付く。1 点ずつの色だけでは、日陰の岩と影の床を見分けられず、
+//    岩が四角く欠けたり、コルクの影が残ったりした（2026-12-26）。
+// 返す絵は obj（640×360、なめらかに引き伸ばす）：赤＝物らしさ（物になったらすぐ上げ、床になったら半分ずつ下げる）、透明度＝decor の中か
+// 2026-12-26 本人「下のほうの時刻が出るところ」「左下のシェルターのなか」「右下のエリア」がバーチャルになっていない、「掃除で微妙に配置が変わる」
+function decor(gl, tex, S) {
+  const DW = 640, DH = 360, N = DW * DH, W1 = DW + 1;
+  const zc = document.createElement("canvas"); zc.width = DW; zc.height = DH;
+  const zg = zc.getContext("2d", { willReadFrequently: true });
+  zg.fillStyle = "#000"; zg.fillRect(0, 0, DW, DH); zg.fillStyle = "#fff";
+  for (const pts of S.decor || []) {
+    zg.beginPath();
+    for (let i = 0; i + 1 < pts.length; i += 2) zg.lineTo(pts[i] / 100 * DW, pts[i + 1] / 100 * DH);
+    zg.closePath(); zg.fill();
+  }
+  const zd = zg.getImageData(0, 0, DW, DH).data, Z = new Uint8Array(N);
+  for (let i = 0; i < N; i++) Z[i] = zd[i * 4] > 127 ? 1 : 0;
+  zg.fillStyle = "#000"; zg.fillRect(0, 0, DW, DH); zg.fillStyle = "#fff";   // 床らしい所（scene の floor_hint）
+  for (const pts of S.floor_hint || []) {
+    zg.beginPath();
+    for (let i = 0; i + 1 < pts.length; i += 2) zg.lineTo(pts[i] / 100 * DW, pts[i + 1] / 100 * DH);
+    zg.closePath(); zg.fill();
+  }
+  const hd = zg.getImageData(0, 0, DW, DH).data, HZ = new Uint8Array(N);
+  for (let i = 0; i < N; i++) HZ[i] = hd[i * 4] > 127 ? 1 : 0;
+  const BX = new Uint8Array(N);   // 時刻の四角（scene の osd）
+  if (S.osd) for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++)
+    BX[y * DW + x] = x >= S.osd[0] / 100 * DW && y >= S.osd[1] / 100 * DH && x <= S.osd[2] / 100 * DW && y <= S.osd[3] / 100 * DH ? 1 : 0;
+  const OB = new Uint8Array(N).fill(255), OBB = new Uint8Array(N).fill(255), TX = new Uint8Array(N * 4);
+  const F0 = new Uint8Array(N), O0 = new Uint8Array(N), H0 = new Uint8Array(N), FSD = new Uint8Array(N), OSD = new Uint8Array(N), HSD = new Uint8Array(N);
+  const obj = tex();
+  const put = () => {
+    for (let j = 0; j < N; j++) { TX[j * 4] = OB[j]; TX[j * 4 + 1] = FSD[j] ? 255 : OSD[j] ? 128 : 0; TX[j * 4 + 2] = OBB[j]; TX[j * 4 + 3] = Z[j] * 255; }   // 緑は ?debug=obj 用（種）、青は 5×5 でならした赤
+    gl.bindTexture(gl.TEXTURE_2D, obj); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, DW, DH, 0, gl.RGBA, gl.UNSIGNED_BYTE, TX);
+  };
+  put();   // 最初の 1 回を測るまでは、全部「物」（替えない）
+  const RP = new Uint8Array(N * 4), I1 = new Float64Array(W1 * (DH + 1)), I2 = new Float64Array(W1 * (DH + 1));
+  const FL = new Float32Array(N), FS = new Float32Array(N), FC = new Float32Array(N), FT = new Float32Array(N), FK = new Float32Array(N);
+  const QR = new Float32Array(N), QG = new Float32Array(N), QB = new Float32Array(N), TMP = new Float32Array(N), FY = new Float32Array(N), TY = new Float32Array(N);
+  const lab = new Int32Array(N), stack = new Int32Array(N), memb = new Int32Array(N), DI = new Int32Array(N), LB = new Uint8Array(N);
+  const NB = 1024, BK = Array.from({ length: NB }, () => []);
+  const integ = (A, val) => {   // 積分画像（四角の合計を速く出す）
+    for (let y = 0; y < DH; y++) {
+      let r = 0;
+      for (let x = 0; x < DW; x++) { r += val(y * DW + x); A[(y + 1) * W1 + x + 1] = A[y * W1 + x + 1] + r; }
+    }
+  };
+  const mean = (A, x, y, rad) => {   // まわり (2rad+1)² の平均（画面の端では内側だけ）
+    const x0 = Math.max(0, x - rad), x1 = Math.min(DW, x + rad + 1), y0 = Math.max(0, y - rad), y1 = Math.min(DH, y + rad + 1);
+    return (A[y1 * W1 + x1] - A[y0 * W1 + x1] - A[y1 * W1 + x0] + A[y0 * W1 + x0]) / ((x1 - x0) * (y1 - y0));
+  };
+  const erode = (A, B) => {   // 上下左右のどれかが無ければ消す（画面の外は無い扱い）
+    for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) {
+      const j = y * DW + x;
+      B[j] = A[j] && x > 0 && y > 0 && x < DW - 1 && y < DH - 1 && A[j - 1] && A[j + 1] && A[j - DW] && A[j + DW] ? 1 : 0;
+    }
+  };
+  const dropSmall = (A, min, bad) => {   // 上下左右のつながりが min 点に満たない粒を消す（bad があれば、それが真の粒も）
+    lab.fill(0); let id = 0;
+    for (let s0 = 0; s0 < N; s0++) {
+      if (!A[s0] || lab[s0]) continue;
+      id++; let top = 0, n = 0; stack[top++] = s0; lab[s0] = id;
+      while (top) {
+        const p = stack[--top], x = p % DW; memb[n++] = p;
+        if (x > 0 && A[p - 1] && !lab[p - 1]) { lab[p - 1] = id; stack[top++] = p - 1; }
+        if (x < DW - 1 && A[p + 1] && !lab[p + 1]) { lab[p + 1] = id; stack[top++] = p + 1; }
+        if (p >= DW && A[p - DW] && !lab[p - DW]) { lab[p - DW] = id; stack[top++] = p - DW; }
+        if (p < N - DW && A[p + DW] && !lab[p + DW]) { lab[p + DW] = id; stack[top++] = p + DW; }
+      }
+      if (n < min || (bad && bad(n))) for (let i = 0; i < n; i++) A[memb[i]] = 0;
+    }
+  };
+  const NBR = [[-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1], [-1, -1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [1, 1, 1.4142]];
+  const out = {
+    on: (S.decor || []).length > 0, obj, DW, DH, share: 0, ms: 0,
+    measure(fb) {
+      const t0 = performance.now();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb.f);
+      gl.readPixels(0, 0, DW, DH, gl.RGBA, gl.UNSIGNED_BYTE, RP);   // 1 行目が映像の上の端（元の映像と同じ向きで描いてある）
+      for (let j = 0; j < N; j++) {   // 1 点ずつ：明るさ・暖かさ・色の強さ・黄みと赤み
+        const r = RP[j * 4] / 255, g = RP[j * 4 + 1] / 255, b = RP[j * 4 + 2] / 255;
+        const mx = Math.max(r, g, b, .01), mn = Math.min(r, g, b);
+        FL[j] = .2126 * r + .7152 * g + .0722 * b; FS[j] = (r - b) / mx; FC[j] = (mx - mn) / mx;
+        FK[j] = (r + g - 2 * b) / mx + 2 * (r - g) / mx;   // 板（緑がかる）と岩（灰）は高く、シートと敷物（青緑がかった灰）は低い
+        FY[j] = (r + g - 2 * b) / mx;   // 黄みだけ（青いと負）。緑の板は赤みが負で k が下がるが、ここは正のまま
+      }
+      // 手ざわり：その点を角にした 4×4 の四角 4 つで明るさのばらつきを測り、いちばん小さいもの ÷ 明るさ。
+      // 物と床の境では、どれかの四角が床の側に収まるので高くならない（真ん中に置いた 5×5 では境がみな「模様」になり、
+      // 物の種が床へ 1〜2 点はみ出して、岩のまわりに白い縁が残り、コルクの影が物の側に付いた）
+      integ(I1, j => FL[j]); integ(I2, j => FL[j] * FL[j]);
+      const sd = (x0, y0) => {
+        const X0 = Math.max(0, x0), Y0 = Math.max(0, y0), X1 = Math.min(DW, x0 + 4), Y1 = Math.min(DH, y0 + 4), n = (X1 - X0) * (Y1 - Y0);
+        const m = (I1[Y1 * W1 + X1] - I1[Y0 * W1 + X1] - I1[Y1 * W1 + X0] + I1[Y0 * W1 + X0]) / n;
+        return Math.max(0, (I2[Y1 * W1 + X1] - I2[Y0 * W1 + X1] - I2[Y1 * W1 + X0] + I2[Y0 * W1 + X0]) / n - m * m);
+      };
+      for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) {
+        const v = Math.min(sd(x - 3, y - 3), sd(x, y - 3), sd(x - 3, y), sd(x, y));
+        FT[y * DW + x] = Math.sqrt(v) / Math.max(FL[y * DW + x], .05) / .6;   // ÷.6＝真ん中の 5×5 と同じ物差しに直す（中央値の比）
+      }
+      integ(I1, j => FK[j]);
+      for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) TMP[y * DW + x] = mean(I1, x, y, 4);   // 黄みと赤みは 9×9 で均す
+      integ(I1, j => FY[j]);
+      for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) TY[y * DW + x] = mean(I1, x, y, 4);
+      for (let c = 0; c < 3; c++) {   // 段差を測る色：3×3 で均して平方根（暗い所の段差を少し持ち上げる）
+        const Q = c === 0 ? QR : c === 1 ? QG : QB;
+        integ(I1, j => RP[j * 4 + c] / 255);
+        for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) Q[y * DW + x] = Math.sqrt(mean(I1, x, y, 1));
+      }
+      for (let j = 0; j < N; j++) {
+        if (BX[j]) { F0[j] = O0[j] = H0[j] = 0; continue; }   // 時刻を埋めた所には種を置かない（埋めた跡の筋を模様と取らない）。まわりから決まる
+        const s = FS[j], l = FL[j], t = FT[j], k = TMP[j];
+        // k で床にするのは、青みで下がった所だけ（黄み 9×9 が .05 未満）。緑の板の照りの平らな所は、赤みが負で k が −.16 まで下がり、
+        // 床の種になって、板の真ん中に床の穴が開いた（板の黄みは +.07 より上、敷物は +.02 より下）
+        F0[j] = s < -.12 || (k < -.12 && TY[j] < .05 && FK[j] < -.06) || (l > .78 && FC[j] < .10 && t < .05) ? 1 : 0;
+        // 物の種は、その点が明るい無彩色（敷物の白）なら置かない。手ざわりは 4×4 の四角で測るので、
+        // 壁とコルクに挟まれた細い白（3 点幅）は四角がみな縁にかかって「模様」になり、物の側から始まってしまう。
+        // 青みでは外さない：白い壁の照り返しで、岩の上の縁も −.10 まで青む（外すと岩の頭が欠けた）。同じ理由で、模様のある所は
+        // 黄み k が −.12（床の種の境）まで物の種にする（−.05 で切ると、照り返しの当たる岩の左上に種が無く、白い壁から床が流れ込んだ）
+        O0[j] = ((s > .12 && t > .10) || t > .22 || (t > .12 && s > -.08 && k > -.12) || (s > .15 && l < .76 && !HZ[j])) && !(l > .72 && FC[j] < .12) ? 1 : 0;
+        // ↑最後の項：のっぺりした、はっきり暖かい中くらいの明るさ（照らされた岩の肩・洞くつの縁）も物の種。960 の映像では岩の模様が薄く、白い布から床が流れ込んだ。
+        //   床らしい所（floor_hint）では置かない：コルクの下の布は、照り返しで同じくらい暖かい
+        H0[j] = HZ[j] && t < .05 && s < .3 && l < .75 ? 1 : 0;   // 床らしい所の、のっぺりした所＝影の中の白いシート（コルクの影は暖かく、岩と同じ色になる）
+      }
+      erode(F0, FSD);
+      dropSmall(FSD, 40, n => {   // 小さく、模様があり、はっきりとは青くない粒＝日陰で青みがかった板・岩（床の白い布は平ら、または青い）
+        if (n >= 400) return false;
+        let t = 0, s = 0; for (let i = 0; i < n; i++) { t += FT[memb[i]]; s += FS[memb[i]]; }
+        return t / n > .17 && s / n > -.12;
+      });
+      erode(H0, HSD); erode(O0, OSD);
+      // はっきり青く明るい点（−.10 より下、明るさ .5 より上）は、削らずにそのまま床の種へ（岩は −.06 までしか青まない）。細い紙の切れ端も床から始まる。
+      // 暗い青（岩と白い壁の境の影の線、−.15〜−.26）は入れない：岩の頭へ床が流れ込んだ
+      for (let j = 0; j < N; j++) if (HSD[j] || (!BX[j] && FS[j] < -.10 && FL[j] > .5)) FSD[j] = 1;
+      for (const B of BK) B.length = 0;
+      DI.fill(0x7fffffff); LB.fill(0);
+      let left = 0;
+      for (let j = 0; j < N; j++) {
+        if (!Z[j]) continue;
+        if (FSD[j]) LB[j] = 1; else if (OSD[j]) LB[j] = 2; else continue;
+        DI[j] = 0; BK[0].push(j); left++;
+      }
+      for (let cur = 0; left > 0; cur++) {   // いちばん近い種の側へ（段差の量を整数にして、距離ごとの箱で順に広げる）
+        const B = BK[cur % NB];
+        while (B.length) {
+          const p = B.pop(); left--;
+          if (DI[p] !== cur) continue;
+          const x = p % DW, y = (p - x) / DW;
+          for (const [dx, dy, f] of NBR) {
+            const X = x + dx, Y = y + dy;
+            if (X < 0 || Y < 0 || X >= DW || Y >= DH) continue;
+            const q = Y * DW + X;
+            if (!Z[q]) continue;
+            const dr = QR[p] - QR[q], dg = QG[p] - QG[q], db = QB[p] - QB[q], e = Math.sqrt(dr * dr + dg * dg + db * db);
+            // 大きな段差（白い壁と岩の縁など）は、2 乗で重くして越えにくくする。小さな段差（岩の模様・床の陰り）はほぼそのまま。
+            // 直線のままだと、種の少ない岩の平らな面へ、白い壁の床が縁を越えて流れ込んだ。箱の数（NB）より重くはしない
+            const nd = cur + 1 + Math.min(1000, (e * f * 320 * (1 + e * e / .0144) + .5) | 0);
+            if (nd < DI[q]) { DI[q] = nd; LB[q] = LB[p]; BK[nd % NB].push(q); left++; }
+          }
+        }
+      }
+      let rep = 0, zn = 0;
+      for (let j = 0; j < N; j++) {
+        if (!Z[j]) { OB[j] = 255; continue; }
+        const floor = LB[j] === 1;
+        OB[j] = floor ? OB[j] >> 1 : 255;   // 物はすぐ残す。床は半分ずつ下げる（物が退いた跡を急に変えない）
+        zn++; if (floor) rep++;
+      }
+      out.share = zn ? rep / zn : 0;
+      // 床との境の帯は、5×5 でならした型で測る。型そのもの（640×360 の 0 か 1）を「ほぼ 1」で切ると、格子の角がそのまま出て、
+      // 洞くつの天井や岩の縁に、元の映像が階段の形で残った（12/26）
+      integ(I1, j => OB[j]);
+      for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) OBB[y * DW + x] = Math.round(mean(I1, x, y, 2));
+      put();
+      out.ms = performance.now() - t0;
+    },
+  };
+  return out;
+}
+
 function scene(S) {
   const c = document.createElement("canvas");
   c.id = "v"; c.setAttribute("aria-label", "ケージのライブ映像");
@@ -297,9 +594,9 @@ function scene(S) {
     if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o));
     return o;
   };
-  const prog = fs => {
+  const prog = (fs, vs = VS) => {
     const o = gl.createProgram();
-    gl.attachShader(o, shader(gl.VERTEX_SHADER, VS)); gl.attachShader(o, shader(gl.FRAGMENT_SHADER, HEAD + fs));
+    gl.attachShader(o, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(o, shader(gl.FRAGMENT_SHADER, HEAD + fs));
     gl.bindAttribLocation(o, 0, "p"); gl.linkProgram(o);
     if (!gl.getProgramParameter(o, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(o));
     const u = {};
@@ -321,7 +618,7 @@ function scene(S) {
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("FBO");
     return { t, f, w, h };
   };
-  const P = { key: prog(KEY), blur: prog(BLUR), comp: prog(COMP) };
+  const P = { mark: prog(MARK), fill: prog(FILL), down: prog(DOWN), key: prog(KEY), blur: prog(BLUR), comp: prog(COMP, VSC) };
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -354,6 +651,7 @@ function scene(S) {
     sg.closePath(); sg.fill();
   }
   const reg = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, rc);
+  const dc = decor(gl, tex, S);
   const rockT = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, R2.a);
   const rockS = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, R2.b);
   const vid = tex();
@@ -371,7 +669,10 @@ function scene(S) {
 
   const L = (S.lamp || [86, 8.5, 14, 11]).map(x => x / 100);
   const HZ = (S.horizon || 58) / 100;
-  let W = 0, H = 0, K, K2, fresh = false, on = 0, want = 1, sun = 1, prev = 0, nextLook = 0;
+  let W = 0, H = 0, K, K2, V1, V2, D, fresh = false, on = 0, want = 1, sun = 1, prev = 0, nextLook = 0, nextMeasure = 0;
+  const OSD = S.osd ? S.osd.map(x => x / 100) : [2, 2, -1, -1];   // 時刻の四角（無ければ何もしない）
+  const VIEW = S.view ? S.view.map(x => x / 100) : [0, 0, 1, 1];   // 見せる範囲（無ければ映像の全部）
+  const DBG = Q.get("debug") === "mask" ? 1 : Q.get("debug") === "obj" ? 2 : 0, CLEANED = Q.get("debug") === "clean";   // ?debug=clean：時刻を消しただけの映像（差し替えない）
 
   const pass = (p, target, texs, uni) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.f : null);
@@ -408,17 +709,28 @@ function scene(S) {
     requestAnimationFrame(tick);
     if (!W || (!fresh && now - prev < 1000 / 15)) return;   // 背景は 15 枚／秒まで（小さな機械に優しく）
     const dt = Math.min(.1, (now - prev) / 1000); prev = now;
-    const goal = ready ? want : 0;
+    const goal = ready && !CLEANED ? want : 0;
     on += Math.sign(goal - on) * Math.min(Math.abs(goal - on), dt / 2);   // 2 秒かけて切り替える
     const rpx = [1 / RW, 1 / RH];
+    if (fresh) {   // 時刻を消した映像（以下は全部これを使う）
+      pass(P.mark, V1, [["u_vid", vid]], { u_px: [1 / W, 1 / H], u_osd: OSD, u_sc: W / 1920 });
+      pass(P.fill, V2, [["u_vid", V1.t]], { u_px: [1 / W, 1 / H] });
+    }
+    if (fresh && dc.on && now > nextMeasure) {   // 物の型は 1 秒に 2 回測り直す
+      nextMeasure = now + 500;
+      pass(P.down, D, [["u_vid", V2.t]], { u_px: [1 / 1920, 1 / 1080] });   // 3×3 の間隔は 1920 の 1 点に揃える（960 の軽い映像で 1 点おきに取ると余計にぼけ、岩の模様が消えて物の種が足りなくなった）
+      dc.measure(D);
+      c.dataset.decor = dc.share.toFixed(3); c.dataset.decorMs = dc.ms.toFixed(1);   // 確かめる用：物が動く所のうち替えている割合と、測るのにかかった時間
+    }
     if (on > .001 && fresh) {
-      pass(P.key, K, [["u_vid", vid]], { u_px: [1 / W, 1 / H] });
+      pass(P.key, K, [["u_vid", V2.t]], { u_px: [1 / W, 1 / H] });
       pass(P.blur, K2, [["u_k", K.t]], { u_kpx: [1 / K.w, 1 / K.h] });
     }
     // 写真の高さ：上まで空が届き、横も埋まる大きさ（地平線を合わせると、写真の上端が画面の上端より下に来ないように）
     const pa = (W / H) / (img.naturalWidth / img.naturalHeight || 1), ps = Math.max(HZ / PHOTO.horizon, pa) * 1.02;
-    pass(P.comp, null, [["u_vid", vid], ["u_reg", reg], ["u_k", K2.t], ["u_ph", ph], ["u_gd", gd], ["u_rock", rockT], ["u_rsh", rockS]],
-         { u_rpx: rpx, u_px: [1 / W, 1 / H], u_on: on, u_sun: sun, u_sunp: [L[0], L[1]], u_t: (now / 1000) % 20000, u_asp: W / H,
+    pass(P.comp, null, [["u_vid", V2.t], ["u_reg", reg], ["u_k", K2.t], ["u_ph", ph], ["u_gd", gd], ["u_rock", rockT], ["u_rsh", rockS],
+                        ["u_obj", dc.obj]],
+         { u_view: VIEW, u_dbg: DBG, u_rpx: rpx, u_px: [1 / W, 1 / H], u_on: on, u_sun: sun, u_sunp: [L[0], L[1]], u_t: (now / 1000) % 20000, u_asp: W / H,
            u_hz: HZ, u_phz: PHOTO.horizon, u_ps: ps, u_pa: pa, u_ga: (W / H) / (gimg.naturalWidth / gimg.naturalHeight || 1) });
     fresh = false;
     c.classList.add("on");
@@ -432,6 +744,7 @@ function scene(S) {
       if (bmp.width !== W || bmp.height !== H) {
         W = c.width = bmp.width; H = c.height = bmp.height;
         K = fbo(Math.ceil(W / 4), Math.ceil(H / 4)); K2 = fbo(K.w, K.h);
+        V1 = fbo(W, H); V2 = fbo(W, H); D = fbo(dc.DW, dc.DH);
       }
       gl.bindTexture(gl.TEXTURE_2D, vid);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, bmp);
