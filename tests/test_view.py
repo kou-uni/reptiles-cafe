@@ -58,6 +58,27 @@ def test_env_payload_latest_low_high_and_series(tmp_path):
     assert out["aircon"] == "こちらからは命令を送っていない"
 
 
+def test_switch_to_switchbot_keeps_older_sensor_only_before_it(tmp_path):
+    """2026-12-26 スタックチャンの ENV III から SwitchBot へ。前の線は、SwitchBot が届き始める前の分だけ残す"""
+    now = dt.datetime(2026, 12, 26, 18, 0, tzinfo=JST)
+    write_csv(tmp_path, "2026-12-26", [("2026-12-26T09:00:00+09:00", "stackchan", 21.0, 40),
+                                       ("2026-12-26T17:00:00+09:00", "room", 26.1, 30),
+                                       ("2026-12-26T17:30:00+09:00", "stackchan", 99.0, 99),   # 替えたあとに来た前の値は使わない
+                                       ("2026-12-26T17:58:00+09:00", "room", 26.3, 31)])
+    cfg = dict(CFG, cage="room", history=["stackchan"], source="SwitchBot ハブ2")
+    out = view.env_payload(cfg, now=now, data=tmp_path, state_path=tmp_path / "none.json")
+    assert out["latest"] == {"temp": 26.3, "humid": 31.0, "age_min": 2}
+    assert out["source"] == "SwitchBot ハブ2"
+    assert [c for _, c in out["series"]] == [21.0, 26.1, 26.3]
+    day = view.day_payload(cfg, dt.date(2026, 12, 26), data=tmp_path, events_path=tmp_path / "none.jsonl")
+    assert [c for _, c in day["series"]] == [21.0, 26.1, 26.3]
+
+
+def test_config_reads_switchbot_as_the_source():
+    cfg = view.config()
+    assert cfg["cage"] == "room" and cfg["source"].startswith("SwitchBot")
+
+
 def test_env_payload_without_data(tmp_path):
     out = view.env_payload(CFG, now=dt.datetime(2026, 12, 12, tzinfo=JST), data=tmp_path,
                            state_path=tmp_path / "x.json")

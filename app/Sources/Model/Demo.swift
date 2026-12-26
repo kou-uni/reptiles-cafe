@@ -39,7 +39,8 @@ enum Demo {
                      ev(36 * 3600, "heat", "hand", 23)],
             light: .init(ready: true, on: ProcessInfo.processInfo.arguments.contains("-lighton"), since: nil, by: "app",
                          offAt: ProcessInfo.processInfo.arguments.contains("-lighton") ? now.addingTimeInterval(7 * 60 + 20).timeIntervalSince1970 : nil,
-                         autoOffMinutes: 10))
+                         autoOffMinutes: 10),
+            source: "SwitchBot ハブ2")
     }
 
     static func day(_ date: String) -> DayPayload {

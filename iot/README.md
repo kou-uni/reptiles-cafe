@@ -1,6 +1,20 @@
 # 見張り
 
-## いまの形（2026-12-09）：スタックチャンに温湿度計を挿す（ハンダなし）
+## いまの形（2026-12-26）：温湿度は SwitchBot で測る
+
+```
+SwitchBot ハブ2（温湿度センサー）─クラウド API─ sensor_hub.py（母艦、1分ごと）─ ~/reptiles-env/日付.csv
+                                                    ├─ view.py  → iPhone のアプリ（「部屋 · SwitchBot ハブ2」）
+                                                    └─ aircon.py → 暖房のつけ・止め（Hermes の cron）
+```
+
+- [cages.toml](cages.toml) の `room` が SwitchBot、`stackchan`（ENV III）は止めた。`[aircon] cage` と `[view] cage` も `room`
+- 鍵は母艦のキーチェーン、機器の ID は `~/.config/reptiles/switchbot-room-id`（どちらもリポジトリの外）。アプリは鍵を持たない
+- 24時間の線と過去の日は、SwitchBot が届き始める前の分だけ前の温度計（`[view] history`）で埋める
+- API は1日1万回まで。1分ごとで1台1440回
+- 温湿度計を足したら `python3 iot/switchbot.py --list` で ID を探し、`--save <ID> <file>` で置いて `[[cage]]` を足す
+
+## 前の形（2026-12-09〜12-26）：スタックチャンに温湿度計を挿す（ハンダなし）
 
 ENV III をスタックチャンの Grove Port A に挿し、母艦が gateway 越しに読む。ラズパイは要らない。
 

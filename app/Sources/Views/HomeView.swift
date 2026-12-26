@@ -275,7 +275,7 @@ private struct Hero: View {
                     fact("drop.fill", "湿度 \(Int(h.rounded()))%")
                 }
                 if let age = ageText { fact("clock.fill", age) }
-                fact("house.fill", "部屋の空気")
+                fact("house.fill", store.env?.source.map { "部屋 · \($0)" } ?? "部屋の空気")
             }
             .opacity(st.dimmed ? 0.5 : 1)
             Text(explain(st)).font(Fonts.maru(13)).foregroundStyle(Palette.inkSoft)
@@ -315,14 +315,17 @@ private struct Hero: View {
         }
     }
 
+    /// 温度計の名前（母艦が送る。2026-12-26 にスタックチャンから SwitchBot へ替えた）
+    private var sensor: String { store.env?.source ?? "温度計" }
+
     private func explain(_ st: Status) -> String {
         let lo = Int(store.env?.comfortLow ?? 20), hi = Int(store.env?.comfortHigh ?? 26)
         switch st {
         case .ok: return "\(lo)〜\(hi)℃ の間。ちょうどいい"
         case .cold: return "\(lo)℃ を下回っています。下の エアコン から暖房を送れます"
         case .hot: return "\(hi)℃ を超えています。こちらがつけた暖房なら、母艦が止めます"
-        case .stale(let m): return "最後に届いたのは \(m)分前。スタックチャンの電源を見てね"
-        case .noData: return "スタックチャンの温度計から、まだ届いていません"
+        case .stale(let m): return "最後に届いたのは \(m)分前。\(sensor) の電源と Wi-Fi を見てね"
+        case .noData: return "\(sensor) から、まだ届いていません"
         case .unreachable: return "Tailscale が つながっているか見てね。数字は最後に見えた値です"
         case .noServer: return "右上の設定から、Mac の住所を入れてください"
         case .loading: return " "

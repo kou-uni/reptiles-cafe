@@ -19,6 +19,7 @@ struct EnvPayload: Codable, Equatable {
     var days: [String]?           // 記録がある日（古い順）
     var events: [AirconEvent]?    // 送った命令（直近7日、新しい順）
     var light: LightInfo?         // 部屋の照明（夜に様子を見るあいだだけ）
+    var source: String?           // 温度計の名前（2026-12-26 から SwitchBot ハブ2。古い母艦は送らない）
 
     var setpointBounds: ClosedRange<Int> {
         let r = setpointRange ?? [20, 26]

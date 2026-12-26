@@ -12,6 +12,7 @@ notify = "gateway"         # 母艦で動かすとき。ラズパイから conso
 id = "stackchan"
 name = "スタックチャン"
 label = "ここ"             # スタックチャン自身が話すので「ここ」＝スタックチャンの置き場所
+enabled = false            # 2026-12-26 温湿度はスタックチャンではなく SwitchBot で測る（本人の決定）。下の room に替えた
 sensor = "stackchan"       # スタックチャンの Grove Port A に挿した ENV III（SHT30, 0x44）。母艦から gateway 越しに読む
 i2c_addr = 0x44
 temp_min = 15.0            # 未確認。いまは部屋の空気として見る（置き場所が決まったら見直す）
@@ -26,8 +27,8 @@ repeat_minutes = 180
 id = "room"
 name = "部屋"
 label = "部屋"
-enabled = false            # SwitchBot の鍵（~/.config/reptiles/switchbot）を入れたら true
-sensor = "switchbot"       # SwitchBot 温湿度計（クラウド API）。部屋に常設
+sensor = "switchbot"       # SwitchBot（クラウド API v1.1）。2026-12-26 から温湿度はここが正。鍵は母艦のキーチェーン
+source = "SwitchBot ハブ2"  # アプリに出す温度計の名前。いまはハブ2のケーブルの温湿度センサーで測っている
 device_id_file = "~/.config/reptiles/switchbot-room-id"   # 機器 ID はリポジトリの外
 temp_min = 15.0            # 未確認。部屋が冷えすぎるとケージのヒーターが追いつかない
 temp_max = 32.0            # 未確認
@@ -51,7 +52,7 @@ humid_max = 100.0
 
 # 部屋のエアコン暖房（#2。2026-12-09 本人確認）。判断は aircon.py、回すのは Hermes の cron。
 [aircon]
-cage = "stackchan"         # どの温度で判断するか。部屋の SwitchBot 温湿度計を入れたら "room"
+cage = "room"              # どの温度で判断するか。2026-12-26 にスタックチャンの ENV III から SwitchBot に替えた
 on_below = 20.0            # これ未満でつける
 setpoint = 22              # エアコンの設定温度。細かい調節はエアコン自身に任せる
 off_above = 26.0           # これを超えたら止める（こちらがつけた暖房だけ）。クレスは28℃超が危ない
@@ -70,6 +71,8 @@ off_command = "turnOff"
 
 [view]                     # 見る口（iot/view.py）。iPhone のアプリと Safari から、tailnet の中だけで見る
 port = 8831
+cage = "room"              # アプリに出す温度（SwitchBot）
+history = ["stackchan"]    # 前の温度計。SwitchBot が届き始める前の分だけ、24時間の線と過去の日に使う
 fps = 5                    # 見守りには十分。軽くするため
 width = 960
 stale_minutes = 15         # これより古い温度は「届いていない」と出す

@@ -27,8 +27,11 @@ JST = dt.timezone(dt.timedelta(hours=9))
 
 def config():
     doc = tomllib.loads((HERE / "cages.toml").read_text(encoding="utf-8"))
-    view = {"port": 8831, "fps": 5, "width": 960, "cage": "stackchan", "stale_minutes": 15,
+    view = {"port": 8831, "fps": 5, "width": 960, "cage": "room", "stale_minutes": 15,
             **doc.get("view", {})}
+    # アプリに出す温度計の名前（例：SwitchBot ハブ2）。[[cage]] の source、無ければ name
+    cg = next((c for c in doc.get("cage", []) if c.get("id") == view["cage"]), {})
+    view["source"] = cg.get("source") or cg.get("name") or ""
     # [[view.camera]] name/label の並び。昔の1台書き（camera = "名前"）も読む
     cams = view.pop("camera", [])
     if isinstance(cams, str):
@@ -46,35 +49,37 @@ def config():
 
 # ── 温度 ────────────────────────────────────────────
 
-def readings(cage, now, hours=24, data=DATA):
-    """直近 hours 時間の (時刻, 温度, 湿度)。今日と昨日の CSV から"""
+def cage_ids(cfg):
+    """いまの温度計と、その前の温度計（[view] history）。2026-12-26 にスタックチャンから SwitchBot へ替えた"""
+    return [cfg["cage"], *cfg.get("history", [])]
+
+
+def _rows(paths, ids):
+    """CSV から (時刻, 温度, 湿度)。ids は1つの ID か [いまの, 前の, ...]。
+    前の温度計は、いまの温度計が届き始める前の分だけ使う（二つの線が混ざらないように）"""
+    ids = [ids] if isinstance(ids, str) else list(ids)
     rows = []
-    for day in (now - dt.timedelta(days=1), now):
-        p = data / f"{day:%Y-%m-%d}.csv"
+    for p in paths:
         if not p.exists():
             continue
         with p.open(encoding="utf-8") as f:
             for r in csv.DictReader(f):
-                if r.get("cage") != cage or not r.get("temp_c"):
-                    continue
-                t = dt.datetime.fromisoformat(r["time"])
-                if dt.timedelta(0) <= now - t <= dt.timedelta(hours=hours):
-                    rows.append((t, float(r["temp_c"]), float(r["humid_pct"]) if r.get("humid_pct") else None))
-    return sorted(rows)
+                if r.get("cage") in ids and r.get("temp_c"):
+                    rows.append((dt.datetime.fromisoformat(r["time"]), float(r["temp_c"]),
+                                 float(r["humid_pct"]) if r.get("humid_pct") else None, r["cage"]))
+    first = min((r[0] for r in rows if r[3] == ids[0]), default=None)
+    return sorted(r[:3] for r in rows if r[3] == ids[0] or first is None or r[0] < first)
+
+
+def readings(cage, now, hours=24, data=DATA):
+    """直近 hours 時間の (時刻, 温度, 湿度)。今日と昨日の CSV から。cage は ID か [いまの, 前の, ...]"""
+    paths = [data / f"{day:%Y-%m-%d}.csv" for day in (now - dt.timedelta(days=1), now)]
+    return [r for r in _rows(paths, cage) if dt.timedelta(0) <= now - r[0] <= dt.timedelta(hours=hours)]
 
 
 def day_rows(cage, day, data=DATA):
-    """その日（JST）の (時刻, 温度, 湿度)"""
-    p = data / f"{day:%Y-%m-%d}.csv"
-    if not p.exists():
-        return []
-    rows = []
-    with p.open(encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            if r.get("cage") == cage and r.get("temp_c"):
-                rows.append((dt.datetime.fromisoformat(r["time"]), float(r["temp_c"]),
-                             float(r["humid_pct"]) if r.get("humid_pct") else None))
-    return sorted(rows)
+    """その日（JST）の (時刻, 温度, 湿度)。cage は ID か [いまの, 前の, ...]"""
+    return _rows([data / f"{day:%Y-%m-%d}.csv"], cage)
 
 
 def days(data=DATA):
@@ -132,7 +137,7 @@ def aircon_events(since, events_path=None):
 
 def env_payload(cfg, now=None, data=DATA, state_path=STATE, events_path=None):
     now = now or dt.datetime.now(JST)
-    rows = readings(cfg["cage"], now, data=data)
+    rows = readings(cage_ids(cfg), now, data=data)
     try:
         state = json.loads(state_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -140,6 +145,7 @@ def env_payload(cfg, now=None, data=DATA, state_path=STATE, events_path=None):
     lo, hi = cfg["comfort"]
     out = {"now": now.isoformat(), "stale_minutes": cfg["stale_minutes"], "comfort": cfg["comfort"],
            "aircon": aircon_line(state, cfg["setpoint"]), "latest": None, "series": [],
+           "source": cfg.get("source") or None,   # 温度計の名前（アプリの「部屋 · SwitchBot ハブ2」）
            "setpoint": state.get("setpoint") or cfg["setpoint"],
            "setpoint_range": [math.ceil(lo), math.floor(hi)]}   # aircon.setpoint_range と同じ幅
     # 送った命令の記録（直近7日、新しい順）と、記録がある日。series は昔のアプリのため [時刻, 温度] のまま
@@ -155,7 +161,7 @@ def env_payload(cfg, now=None, data=DATA, state_path=STATE, events_path=None):
 
 def day_payload(cfg, day, data=DATA, events_path=None):
     """過去の1日（/day/2026-12-11.json）。温度・湿度の線と、その日に送った命令"""
-    rows = day_rows(cfg["cage"], day, data)
+    rows = day_rows(cage_ids(cfg), day, data)
     start = dt.datetime.combine(day, dt.time(), JST).timestamp()
     evs = [e for e in aircon_events(start, events_path) if e["t"] < start + 86400]
     return {"date": day.isoformat(), "comfort": cfg["comfort"],
