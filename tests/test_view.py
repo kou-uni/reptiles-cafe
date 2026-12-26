@@ -426,6 +426,33 @@ def test_live_page_carries_the_scene_only_for_cameras_that_have_one():
     assert "</script><script>" not in view.live_page(bad, 0)   # 設定の文字でページを壊さない
 
 
+def test_live_scene_is_reread_from_cages_toml(monkeypatch):
+    # 形を直したら、常駐を入れ直さずに次の /live から効く（起動時の形のまま出していた、2026-12-26）
+    cfg = {"cameras": [{"name": "tapo", "kind": "tapo", "scene": {"horizon": 58}}, {"name": "mac", "kind": "mac"}]}
+    monkeypatch.setattr(view, "config", lambda: {"cameras": [{"name": "tapo", "kind": "tapo", "scene": {"horizon": 60}}]})
+    cams = view.live_scene(cfg)["cameras"]
+    assert cams[0]["scene"] == {"horizon": 60} and cams[1] == {"name": "mac", "kind": "mac"}   # 並びは起動時のまま
+    def broken():
+        raise ValueError("書きかけ")
+    monkeypatch.setattr(view, "config", broken)
+    assert view.live_scene(cfg) is cfg   # 読めなければ起動時の形で出す
+    # 名前の無いカメラが 2 台（Tapo とスタックチャン）でも、背景の無いほうで上書きしない（12/26 実際に起きた）
+    cfg = {"cameras": [{"name": "", "kind": "tapo", "label": "Tapo", "scene": {"horizon": 58}},
+                       {"name": "", "kind": "stackchan", "label": "スタックチャン"}]}
+    monkeypatch.setattr(view, "config", lambda: {"cameras": [{"name": "", "kind": "tapo", "label": "Tapo", "scene": {"horizon": 60}},
+                                                             {"name": "", "kind": "stackchan", "label": "スタックチャン"}]})
+    cams = view.live_scene(cfg)["cameras"]
+    assert cams[0]["scene"] == {"horizon": 60} and cams[1].get("scene") is None
+
+
+def test_live_page_carries_the_scene_of_the_real_config():
+    """本物の cages.toml で、背景を持つカメラの /live に scene が入る（null で出て、仮想化が丸ごと消えていた、12/26）"""
+    cfg = view.config()
+    n = next(i for i, c in enumerate(cfg["cameras"]) if "scene" in c)
+    page = view.live_page(view.live_scene(cfg), n)
+    assert "const SCENE = null" not in page and '"horizon"' in page
+
+
 def test_cages_toml_scene_is_well_formed():
     """カメラを動かして測り直したとき、形の書き損じ（点の数が奇数・% の外）で /live を壊さない"""
     scene = next(c["scene"] for c in view.config()["cameras"] if "scene" in c)
@@ -435,6 +462,9 @@ def test_cages_toml_scene_is_well_formed():
         for pts in scene.get(key, []):
             assert len(pts) % 2 == 0 and len(pts) >= 6, key
             assert all(0 <= x <= 100 for x in pts), key
+    if "board" in scene:   # 形を測った時の板の縁（x 左, x 右, y 上）：カメラのずれはこれと比べて出す
+        l, r, t = scene["board"]
+        assert 0 < l < r < 100 and 0 < t < 50
     for key in ("osd", "view"):   # 時刻の四角・見せる範囲（x0, y0, x1, y1）
         if key in scene:
             x0, y0, x1, y1 = scene[key]

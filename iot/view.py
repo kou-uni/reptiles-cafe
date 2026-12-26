@@ -674,6 +674,20 @@ def live_camera(cfg, text=None):
     return next((i for i, c in enumerate(cams) if c["kind"] == "tapo"), 0 if cams else None)
 
 
+def live_scene(cfg):
+    """/live の形（scene）だけ、開くたびに cages.toml から読み直す。形を直したら、常駐を入れ直さずに次に開いた時から効く
+    （2026-12-26：起動時の形のまま出していて、直した型・時刻の切り取りがアプリに届いていなかった）。
+    カメラの並びは起動時のまま（映像の口は起動時に作るため）。名前・種類・表示名が合うカメラの scene だけ差し替え、読めなければ起動時のまま。
+    名前だけで合わせない：Tapo もスタックチャンも name を書いておらず、どちらも "" で、背景の無いほうで上書きされた（12/26）"""
+    key = lambda c: (c.get("name"), c.get("kind"), c.get("label"))
+    try:
+        new = {key(c): c for c in config()["cameras"]}
+    except (OSError, ValueError):   # 書きかけの toml など
+        return cfg
+    cams = [{**c, "scene": new[key(c)].get("scene")} if key(c) in new else c for c in cfg["cameras"]]
+    return {**cfg, "cameras": cams}
+
+
 def live_page(cfg, n):
     """/live の中身。映すカメラの番号と、背景の差し替え（cages.toml の scene。無ければ null＝差し替えない）を埋める"""
     scene = json.dumps(cfg["cameras"][n].get("scene")).replace("<", "\\u003c")
@@ -799,7 +813,7 @@ def make_handler(cfg, cameras):
                 n = live_camera(cfg, m.group(1))
                 if n is None:
                     return self.send(404, b"no camera", "text/plain")
-                return self.send(200, live_page(cfg, n).encode(), "text/html; charset=utf-8")
+                return self.send(200, live_page(live_scene(cfg), n).encode(), "text/html; charset=utf-8")
             m = re.fullmatch(r"/cam(?:/(\d+))?\.mjpg", path)   # /cam/0.mjpg（/cam.mjpg は 0 番）
             if m and int(m.group(1) or 0) < len(cameras):
                 # ?crop=x,y,w,h ＝ 寄った所だけを元の細かさで（sharp なカメラだけ。それ以外・読めない値は 404）
