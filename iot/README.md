@@ -31,7 +31,7 @@ ENV III ─Grove─ スタックチャン ─Wi-Fi─ gateway（母艦）─┬�
   Anna が鳴らないときは VOICEVOX で言い直すので、知らせは落ちない
 - **部屋の暖房（試運転中）**：[aircon.py](aircon.py) が同じ記録の温度で判断し、Hub 2 の赤外線でエアコンをつけ・止める。
   回すのは Hermes の cron（10分ごと。2026-12-27 までは2時間ごとで、20℃を割っても次の回までつかなかった）、知らせは Slack。Slack で「部屋の温度は？」「暖房つけて」「止めて」とも頼める。
-  規則は [cages.toml](cages.toml) の `[aircon]`。Hub 2 にエアコンを登録して実機で確かめるまでは送らない → [#2](https://github.com/kou-uni/reptiles-cafe/issues/2)
+  規則は [cages.toml](cages.toml) の `[aircon]`（21℃未満でつける・風は弱・26℃超で止める）。Hub 2 にエアコンを登録して実機で確かめるまでは送らない → [#2](https://github.com/kou-uni/reptiles-cafe/issues/2)
 - 聞き取りは、踊り（beat mode）が録り続けている音の直近を切り出して文字にする。踊りは止めない
 
 ```bash

@@ -20,11 +20,18 @@ STATE = pathlib.Path(os.environ.get("REPTILES_STATE_DIR",
 # 送った命令の記録（1行1件、追記だけ）。誰が送ったか（auto＝母艦の自動／app＝アプリ／hand＝Slack・端末）
 # 2026-12-12 本人「エアコンを入れた、切った、についても、見えるようにしたい」。リモコンで直接いじった分は残らない
 EVENTS = STATE.parent / "aircon-events.jsonl"
-HEAT_MODE, FAN_AUTO = 5, 1   # SwitchBot 赤外線エアコンの setAll。番号は未確認（実機で一度確かめる）
+HEAT_MODE = 5                # SwitchBot 赤外線エアコンの setAll のモード番号
+# 風の強さ。cages.toml の [aircon] fan で選ぶ。「auto」はエアコン任せで、走り始めが強い
+FANS = {"auto": 1, "low": 2, "medium": 3, "high": 4}
+FAN_JA = {"auto": "自動", "low": "弱", "medium": "中", "high": "強"}
 
 
 def ir_parameter(cmd, cfg):
-    return f"{cfg['setpoint']},{HEAT_MODE},{FAN_AUTO},{'on' if cmd == 'heat' else 'off'}"
+    return f"{cfg['setpoint']},{HEAT_MODE},{FANS[cfg.get('fan', 'auto')]},{'on' if cmd == 'heat' else 'off'}"
+
+
+def heat_label(cfg):
+    return f"設定{cfg['setpoint']}℃・風{FAN_JA[cfg.get('fan', 'auto')]}"
 
 
 def setpoint_range(cfg):
@@ -59,7 +66,7 @@ def decide(temp, age_s, st, now, cfg):
     if temp < cfg["on_below"] and mode != "heat":
         _on(st, "heat", now, temp)
         said.append(f"🔥 部屋が{temp:.1f}℃（{cfg['on_below']:g}℃未満）。"
-                    f"暖房をつけた（設定{cfg['setpoint']}℃）。")
+                    f"暖房をつけた（{heat_label(cfg)}）。")
         return "heat", st, " ".join(said)
 
     # 止めるのは、こちらがつけた暖房だけ。夏の冷房を止めないため
@@ -92,7 +99,7 @@ def manual(cmd, temp, st, now, cfg):
     st = dict(st)
     _on(st, cmd, now, temp)
     if cmd == "heat":
-        return cmd, st, f"🔥 暖房をつけた（設定{cfg['setpoint']}℃）。"
+        return cmd, st, f"🔥 暖房をつけた（{heat_label(cfg)}）。"
     return cmd, st, "暖房を止めた。"
 
 
@@ -146,6 +153,8 @@ def record(cmd, by, cfg, temp, now, resend=False, path=None):
     path = path or EVENTS
     ev = {"t": int(now), "cmd": cmd, "by": by, "temp": temp,
           "setpoint": cfg["setpoint"] if cmd == "heat" else None}
+    if cmd == "heat":
+        ev["fan"] = cfg.get("fan", "auto")
     if resend:
         ev["resend"] = True
     if cfg.get("dry_run", True):

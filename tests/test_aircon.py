@@ -106,6 +106,19 @@ def test_命令の中身():
     assert aircon.ir_parameter("off", CFG) == "22,5,1,off"
 
 
+def test_風の強さを指定して弱くつける():
+    # 風量 2＝弱。自動（1）は走り始めが強い
+    low = dict(CFG, fan="low")
+    assert aircon.ir_parameter("heat", low) == "22,5,2,on"
+    _, _, msg = aircon.decide(19.0, 60, {}, T0, low)
+    assert "風弱" in msg
+
+
+def test_いまの設定ファイルは21度未満で弱くつける():
+    cfg = aircon.config()
+    assert cfg["on_below"] == 21.0 and cfg["fan"] == "low"
+
+
 def test_選んだ設定温度が設定ファイルより先に使われる():
     assert aircon.effective(CFG, {})["setpoint"] == 22
     assert aircon.effective(CFG, {"setpoint": 20})["setpoint"] == 20
