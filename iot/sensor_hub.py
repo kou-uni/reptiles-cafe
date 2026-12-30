@@ -113,6 +113,11 @@ def notify(text, dry):
             n.say(text)
     except Exception as e:  # 知らせが失敗しても見張りは止めない
         print(f"[知らせ失敗] {e}", file=sys.stderr, flush=True)
+        try:  # 声がだめなら Slack へ回す（aircon.py --tick が10分ごとに拾う）
+            import outbox
+            outbox.put(text)
+        except Exception as e2:
+            print(f"[置き場にも書けない] {e2}", file=sys.stderr, flush=True)
 
 
 def main():

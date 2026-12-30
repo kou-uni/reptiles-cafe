@@ -235,6 +235,10 @@ if __name__ == "__main__":
         g.add_argument(f"--{k}", action="store_const", dest="kind", const=k)
     ap.add_argument("--setpoint", type=int, help="暖房の設定温度（--heat と一緒に）")
     a = ap.parse_args()
+    if a.kind == "tick":  # 声で届かなかった知らせも、ここで一緒に Slack へ
+        import outbox
+        for line in outbox.drain():
+            print(line)
     out = status() if a.kind == "status" else run(a.kind, setpoint=a.setpoint)
     if out:
         print(out)

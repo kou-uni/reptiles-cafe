@@ -14,6 +14,9 @@ SwitchBot ハブ2（温湿度センサー）─クラウド API─ sensor_hub.py
 - API は1日1万回まで。1分ごとで1台1440回
 - 温湿度計を足したら `python3 iot/switchbot.py --list` で ID を探し、`--save <ID> <file>` で置いて `[[cage]]` を足す
 
+**知らせの届き方：** まずスタックチャンが話す。つながっていなければ [outbox.py](outbox.py) に置き、暖房の見張り（10分ごと）が拾って Slack に出す。
+iPhone への通知はまだ無い。
+
 ## 前の形（2026-12-09〜12-26）：スタックチャンに温湿度計を挿す（ハンダなし）
 
 ENV III をスタックチャンの Grove Port A に挿し、母艦が gateway 越しに読む。ラズパイは要らない。
