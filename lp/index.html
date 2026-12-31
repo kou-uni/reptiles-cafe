@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Reptiles Cafe 爬虫類のおるすばんアプリ</title>
-<meta name="claude:search" content="爬虫類と暮らす人のための iPhone アプリ Reptiles Cafe の紹介ページ。留守中の部屋の温度と湿度を、フトアゴ・レオパ・クレスの3匹の様子で見せるアプリの画面を、暖かい夜と寒い夜で切り替えて見られる。蜂蜜色と胡桃色の、灯りのともったカフェのような見た目。ランディングページ、製品紹介。">
+<meta name="claude:search" content="爬虫類と暮らす人のための iPhone アプリ Reptiles Cafe の紹介ページ。温度のつまみを動かすと、カフェの場面と、フトアゴ・レオパ・クレスの3匹の様子がまるごと変わる。ランプで昼と夜を切り替え、3匹にごはんをあげられる。蜂蜜色のカフェに白いふっくらした文字。ランディングページ、製品紹介。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="留守中の部屋の温度と湿度を、うちの子の様子で見せる iPhone アプリ。フトアゴ・レオパ・クレスの3匹と一緒につくっています。">
 <meta property="og:title" content="いま、ぬくぬく してるかな。｜Reptiles Cafe">
@@ -11,178 +11,103 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#FFD88A">
+<meta name="theme-color" content="#FFD27A">
 <link rel="icon" href="img/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap">
-<style>
-:root{--cream:#FFF8EA;--sand:#F4DDC0;--honey:#FFD88A;--honey2:#EEAE62;--ink:#2B1A12;--walnut:#3A2418;--sub:#6E5141;--lamp:#FFC233;--night:#1C1A33;--line:#E3C9A6}
-*{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:24px}
-body{margin:0;color-scheme:light;background:var(--cream);color:var(--ink);font:500 17px/1.85 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
-img{display:block;max-width:100%;height:auto}
-h1,h2,h3{margin:0;font-weight:900;line-height:1.3;letter-spacing:.01em;text-wrap:balance}
-h1{font-size:clamp(38px,5.4vw,68px);line-height:1.2}
-h2{font-size:clamp(28px,3.6vw,44px)}
-h3{font-size:21px}
-p{margin:0;max-width:34em;text-wrap:pretty}
-.k{display:inline-block}
-.band{padding:clamp(64px,8vw,120px) max(5vw,20px)}
-.in{max-width:1120px;margin:0 auto}
-a{color:inherit}
-:focus-visible{outline:3px solid #C9502E;outline-offset:3px;border-radius:12px}
-
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:min(820px,100svh,66vw)}
-.say{padding:0 5vw 48px max(5vw,calc((100vw - 1120px)/2));display:flex;flex-direction:column;align-items:flex-start}
-.sign{width:clamp(180px,19vw,250px);transform-origin:50% 0;animation:sway 5s ease-in-out infinite alternate}
-@keyframes sway{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
-.say h1{margin-top:auto;padding-top:40px}
-.say p{margin-top:22px;text-wrap:balance}
-
-.stage{--w:min(50vw,82svh,760px);background:linear-gradient(var(--honey),var(--honey2));overflow:hidden;position:relative}
-.stage img{position:absolute;left:0;top:0;width:var(--w)}
-.stage::after{content:"";position:absolute;inset:calc(var(--w)*.86) 0 0;background:#C9844A;border-top:6px solid var(--walnut);z-index:0}
-.stage img{z-index:1}
-
-.cta{margin-top:30px;display:flex;flex-wrap:wrap;gap:12px}
-.cta a,.cta span{display:inline-flex;align-items:center;min-height:56px;padding:0 26px;border-radius:18px;font-weight:800;text-decoration:none;background:var(--walnut);color:var(--cream);box-shadow:0 5px 0 #1A0F0A}
-.cta a+a{background:var(--cream);color:var(--ink);box-shadow:0 0 0 3px var(--walnut) inset,0 5px 0 var(--walnut)}
-.cta a:active{transform:translateY(4px);box-shadow:0 1px 0 #1A0F0A}
-.cta span{background:var(--sand);color:var(--ink);box-shadow:none}
-.small{font-size:14px;line-height:1.75;color:var(--sub)}
-.say .small{margin:18px 0 auto}
-
-.night{background:var(--night);color:#F3EDE2}
-.pair{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(36px,6vw,88px);align-items:center}
-.pair p{margin-top:22px}
-.night .small{color:#BDB6CC}
-.phone{position:relative;width:min(100%,330px);margin:0 auto;border-radius:48px;overflow:hidden;box-shadow:0 0 0 9px #0E0B14,0 0 0 11px #5A5470;background:#0E0B14;aspect-ratio:1206/2622}
-.phone img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.phone .c{opacity:0;transition:opacity .5s}
-.cold .phone .c{opacity:1}
-.sw{margin-top:32px;display:inline-grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:22px;background:#2E2A4E}
-.sw button{font:inherit;line-height:1.35;color:#F3EDE2;background:none;border:0;border-radius:17px;min-height:64px;padding:8px 20px;cursor:pointer;text-align:left}
-.sw b{display:block;font-weight:900;font-size:22px}
-.sw button[aria-pressed=true]{background:var(--lamp);color:var(--ink)}
-.cold .sw button[aria-pressed=true]{background:#A9C7F2}
-
-.look{background:var(--cream)}
-.list{list-style:none;margin:36px 0 0;padding:0}
-.list li{padding:22px 0;border-top:2px solid var(--line)}
-.list p{margin-top:4px;color:var(--sub)}
-.look .phone{box-shadow:0 0 0 9px var(--walnut)}
-
-.three{background:linear-gradient(var(--honey),#F6C274)}
-.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px);margin-top:44px}
-.trio img{width:100%;max-width:330px;margin:0 auto}
-.trio h3{margin-top:14px;font-size:28px}
-.trio b{display:block;font-weight:800;font-size:15px}
-.trio p{margin-top:8px;font-size:16px}
-.three .note{margin-top:44px;padding-top:22px;border-top:2px solid #C98A3C;font-weight:800}
-
-.rule{background:var(--walnut);color:var(--cream)}
-.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(28px,5vw,72px);margin:48px 0 0}
-.rules h3{color:var(--lamp)}
-.rules p{margin-top:8px}
-
-.now{background:var(--sand)}
-.now p+p{margin-top:16px}
-.now h2+p{margin-top:24px}
-dl{margin:0}dt{font-weight:800;padding-top:20px;border-top:2px solid #D9B98F}dd{margin:4px 0 20px;color:var(--sub)}
-
-.end{background:linear-gradient(var(--honey),var(--honey2));position:relative;padding-bottom:0}
-.end .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:32px;align-items:end}
-.end .t{padding-bottom:clamp(64px,8vw,120px)}
-.end .t p{margin-top:18px}
-.end img{width:min(100%,400px);margin:0 auto}
-footer{background:var(--ink);color:#D9C7B5;padding:32px max(5vw,20px) 40px;font-size:14px;line-height:1.8}
-footer p{max-width:none}
-
-@media(max-width:820px){
- .pair{grid-template-columns:minmax(0,1fr)}
- .phone{width:min(76vw,300px)}
- .look .phone{order:2}
- .trio{grid-template-columns:minmax(0,1fr);gap:36px}
- .trio li,.trio div{display:grid;grid-template-columns:40% minmax(0,1fr);gap:0 18px;align-items:center}
- .rules{grid-template-columns:minmax(0,1fr);gap:30px}
- .end .in{grid-template-columns:minmax(0,1fr);gap:0}
- .end .t{padding-bottom:24px}.end img{width:min(74vw,320px)}
-}
-@media(max-width:640px){
- .hero{display:flex;flex-direction:column;min-height:0}
- .stage{--w:min(100vw,56svh);order:-1;height:calc(var(--w)*.96)}
- .say{padding:0 20px 56px}
- .sign{width:170px;margin-top:-4px}
- .say h1{margin-top:0;padding-top:18px;font-size:clamp(34px,10.4vw,56px)}
- .say p{margin-top:14px}.say .small{margin:14px 0 0}.cta{margin-top:22px}
-}
-@media(prefers-reduced-motion:reduce){.sign{animation:none}.phone .c{transition:none}html{scroll-behavior:auto}}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header class="hero">
-  <div class="say">
-    <img class="sign" src="img/sign.webp" width="640" height="261" alt="Reptiles Cafe">
-    <h1><span class="k">いま、</span><span class="k">ぬくぬく</span><span class="k">してるかな。</span></h1>
-    <p>留守番中のあの子が気になる、爬虫類と暮らす人へ。部屋の温度と湿度を、うちの子の様子で見せる iPhone アプリをつくっています。</p>
-    <div class="cta" data-cta><span>X と Instagram は準備中です</span></div>
-    <p class="small">Reptiles Cafe はアプリの名前です。お店ではありません。</p>
+<header class="hero" id="top">
+  <div class="scene" id="scene">
+    <div class="wall"><i></i></div>
+    <button class="window" id="window" type="button" aria-label="窓の外の景色を変える">
+      <span class="view" id="view"></span>
+      <span class="snow" id="snow" aria-hidden="true"></span>
+      <span class="frost" aria-hidden="true"></span>
+      <span class="bars" aria-hidden="true"></span>
+    </button>
+    <div class="prop hang" data-prop="hang"></div>
+    <div class="prop branch" data-prop="branch"></div>
+    <div class="prop dome" data-prop="dome"></div>
+    <div class="counter"></div>
+    <div class="prop rock" data-prop="rock"></div>
+    <div class="prop cactus" data-prop="cactus"></div>
+    <div class="glow" aria-hidden="true"></div>
+    <div class="air cold" aria-hidden="true"></div>
+    <div class="air hot" aria-hidden="true"></div>
+    <div class="actor oboro" data-actor="oboro" data-role="hero"></div>
+    <div class="actor torobi" data-actor="torobi" data-role="hero"></div>
+    <div class="actor kasure" data-actor="kasure" data-role="hero"></div>
+    <div class="lamp" id="lamp"><div class="prop" data-prop="lamp"></div><button type="button" id="cord" tabindex="-1" aria-hidden="true"><i></i></button></div>
   </div>
-  <div class="stage"><img src="img/trio.webp" width="1200" height="1200" alt="手を振るフトアゴヒゲトカゲ、上からのぞくクレステッドゲッコー、笑うレオパードゲッコー"></div>
+
+  <nav>
+    <a class="sign" href="#top"><img src="img/sign.webp" width="640" height="261" alt="Reptiles Cafe"></a>
+    <a href="#app">できること</a><a href="#three">3匹</a><a href="#rule">約束</a><a href="#faq">質問</a>
+  </nav>
+
+  <h1 class="puff"><span class="k">いま、ぬくぬく</span><span class="k">してるかな。</span></h1>
+
+  <div class="lead">
+    <p>留守中の部屋の温度と湿度を、うちの子の様子で見せる iPhone アプリをつくっています。</p>
+    <div class="cta" data-cta><span>X と Instagram は準備中です</span></div>
+  </div>
+
+  <div class="heat">
+    <div class="deg puff"><number-flow id="deg"></number-flow><small>℃</small></div>
+    <div class="dial">
+      <label for="temp"><b id="mood">みんな ぬくぬく</b><span id="hint">つまみを動かしてみて</span></label>
+      <div class="track"><input id="temp" type="range" min="14" max="32" step="0.1" value="23.7"></div>
+      <div class="marks" aria-hidden="true"><span style="--p:.3333">20℃</span><span class="ok" style="--p:.5">ちょうどいい</span><span style="--p:.6667">26℃</span></div>
+    </div>
+    <button type="button" id="night" aria-pressed="false"><i aria-hidden="true"></i><span>夜にする</span></button>
+  </div>
 </header>
 
 <main>
-<section class="band night" id="cold">
-  <div class="in pair">
-    <div>
-      <h2><span class="k">寒くなると、</span><span class="k">マフラーを巻きます。</span></h2>
-      <p>「19.4℃」とだけ出ても、仕事の合間に見ると、大丈夫なのか迷います。だから先に、3匹の様子で伝えます。数字は、そのあとに。</p>
-      <div class="sw" role="group" aria-label="部屋の温度を切り替える">
-        <button type="button" id="warm" aria-pressed="true"><b>23.7℃</b>ぬくぬく</button>
-        <button type="button" id="chill" aria-pressed="false"><b>19.4℃</b>ちょっと寒い</button>
+<section class="app" id="app">
+  <div class="in">
+    <div class="what">
+      <h2><span class="k">数字より先に、</span><span class="k">様子でわかる。</span></h2>
+      <div class="tabs" role="group" aria-label="アプリの画面を切り替える">
+        <button type="button" data-shot="night" aria-pressed="true"><b>ちょうどいい夜</b><span>あたたかければ、3匹はくつろいだまま。ごはんとうんちの記録も、ひと押しで残せます。</span></button>
+        <button type="button" data-shot="cold" aria-pressed="false"><b>冷えてきた夜</b><span>「19.4℃」と読む前に、マフラーが目に入ります。そのままアプリから、部屋のエアコンに暖房を送れます。</span></button>
+        <button type="button" data-shot="room" aria-pressed="false"><b>朝方の冷え込み</b><span>24時間の温度と湿度を1本の線で。いちばん冷えた時刻が残ります。</span></button>
       </div>
-      <p class="small">押すと、画面が切り替わります。画面の数字は見本です。</p>
+      <p class="also"><b>会いたくなったら「みまもる」。</b>家のカメラの映像を、見ているあいだだけ映します。</p>
     </div>
-    <div class="phone">
-      <img src="img/app-night.webp" width="720" height="1565" alt="アプリの夜の画面。23.7℃、52%、夜もぬくぬく">
-      <img class="c" src="img/app-cold.webp" width="720" height="1565" alt="アプリの寒い夜の画面。19.4℃。クレスとレオパがマフラーを巻いている">
-    </div>
-  </div>
-</section>
-
-<section class="band look">
-  <div class="in pair">
-    <div class="phone"><img src="img/app-room.webp" width="720" height="1565" alt="へやの画面。この24時間の温度の線と、いちばん低い時刻と高い時刻"></div>
-    <div>
-      <h2><span class="k">帰る前に、</span><span class="k">ひと目でわかる。</span></h2>
-      <ul class="list">
-        <li><h3>なかま</h3><p>3匹の様子が、いまの部屋の温度で変わります。ごはんとうんちの記録は、ひと押しで。</p></li>
-        <li><h3>みまもる</h3><p>家のカメラの映像を、見ているあいだだけ映します。映像は保存しません。</p></li>
-        <li><h3>へや</h3><p>24時間の温度と湿度を1本の線で。いちばん冷えた時刻が残るので、朝方の冷え込みに気づけます。</p></li>
-      </ul>
+    <div class="show">
+      <img class="pop o" src="actors/oboro-idle.webp" width="560" height="560" alt="">
+      <div class="phone" id="phone">
+        <img data-shot="night" class="on" src="img/app-night.webp" width="720" height="1565" alt="夜の画面。23.7℃、52%、夜もぬくぬく">
+        <img data-shot="cold" src="img/app-cold.webp" width="720" height="1565" loading="lazy" alt="寒い夜の画面。19.4℃。おぼろとかすれがマフラーを巻いている">
+        <img data-shot="room" src="img/app-room.webp" width="720" height="1565" loading="lazy" alt="へやの画面。24時間の温度の線と、いちばん低い時刻と高い時刻">
+      </div>
+      <img class="pop k1" src="actors/kasure-idle.webp" width="560" height="560" alt="">
+      <p class="small">画面の数字は見本です</p>
     </div>
   </div>
 </section>
 
-<section class="band three">
+<section class="three" id="three">
+  <h2 class="puff"><span class="k">うちの3匹に、</span><span class="k">ごはんをどうぞ。</span></h2>
+  <div class="cols">
+    <article class="c-torobi"><div class="actor" data-actor="torobi" data-role="feed"></div><h3 class="puff">とろび</h3><b>フトアゴヒゲトカゲ</b><p>赤みのあるオレンジの体。小松菜をよく食べる、育ち盛り。</p><button type="button" data-feed="torobi">かぼちゃをあげる</button></article>
+    <article class="c-kasure"><div class="actor" data-actor="kasure" data-role="feed"></div><h3 class="puff">かすれ</h3><b>レオパードゲッコー</b><p>白地に、墨をかすらせたような細かい斑点。しっぽまでびっしり。</p><button type="button" data-feed="kasure">ミルワームをあげる</button></article>
+    <article class="c-oboro"><div class="actor" data-actor="oboro" data-role="feed"></div><h3 class="puff">おぼろ</h3><b>クレステッドゲッコー</b><p>クリーム色の背中と、まつげのような淡い黄色のトゲ。</p><button type="button" data-feed="oboro">ペーストをあげる</button></article>
+  </div>
+  <p class="note">アプリの中では同じカフェにいますが、ほんとうの家では、それぞれ別のケージで暮らしています。</p>
+</section>
+
+<section class="rule" id="rule">
   <div class="in">
-    <h2><span class="k">つくっている家の、</span><span class="k">3匹です。</span></h2>
-    <div class="trio">
-      <div><img src="img/torobi.webp" width="640" height="640" alt="フトアゴヒゲトカゲのとろび"><section><h3>とろび</h3><b>フトアゴヒゲトカゲ</b><p>赤みのあるオレンジの体。小松菜をよく食べる、育ち盛り。</p></section></div>
-      <div><img src="img/kasure.webp" width="640" height="640" alt="レオパードゲッコーのかすれ"><section><h3>かすれ</h3><b>レオパードゲッコー</b><p>白地に、墨をかすらせたような細かい斑点。しっぽまでびっしり。</p></section></div>
-      <div><img src="img/oboro.webp" width="640" height="640" alt="クレステッドゲッコーのおぼろ"><section><h3>おぼろ</h3><b>クレステッドゲッコー</b><p>クリーム色の背中と、まつげのような淡い黄色のトゲ。</p></section></div>
-    </div>
-    <p class="note">アプリの中では同じカフェにいますが、ほんとうの家では、それぞれ別のケージで暮らしています。</p>
-  </div>
-</section>
-
-<section class="band rule">
-  <div class="in">
+    <img class="nap" src="actors/torobi-sleep.webp" width="560" height="560" loading="lazy" alt="">
     <h2><span class="k">生き物のことなので、</span><span class="k">先に決めました。</span></h2>
     <div class="rules">
-      <div><h3><span class="k">熱源の安全は、</span><span class="k">サーモスタットに任せる</span></h3><p>ケージのヒーターは、アプリからは動かしません。動かすのは、部屋のエアコンまでです。</p></div>
+      <div><h3>熱源の安全は、サーモスタットに任せる</h3><p>ケージのヒーターは、アプリからは動かしません。動かすのは、部屋のエアコンまでです。</p></div>
       <div><h3>届いていないときは、そう言う</h3><p>温度が届かないのに「ぬくぬく」とは出しません。見張れていないこと自体を、画面に出します。</p></div>
       <div><h3>獣医さんの代わりはしない</h3><p>食べない、体重が減る、息の音がおかしい。そんなときは、アプリではなく病院へ。</p></div>
       <div><h3>家の映像は、ためない</h3><p>カメラを映すのは、あなたが見ているあいだだけ。録画も録音もしません。</p></div>
@@ -190,57 +115,36 @@ footer p{max-width:none}
   </div>
 </section>
 
-<section class="band now">
-  <div class="in pair" style="align-items:start">
+<section class="now" id="faq">
+  <div class="in">
     <div>
       <h2><span class="k">まだ、うちだけで</span><span class="k">動いています。</span></h2>
       <p>いまは、つくっている人の家のパソコンと SwitchBot を使って、毎日動かしているところです。ダウンロードはまだできません。</p>
       <p>ほかの家でも使える形になったら、X と Instagram でいちばん先にお知らせします。</p>
     </div>
     <dl>
-      <dt>ほかの種類でも使えますか</dt><dd>いまは、フトアゴ・レオパ・クレスの3種類です。一緒に暮らしている子の種類を、ぜひ教えてください。</dd>
+      <dt>ほかの種類でも使えますか</dt><dd>いまは、フトアゴ・レオパ・クレスの3種類です。</dd>
       <dt>Android でも使えますか</dt><dd>いまは iPhone だけです。</dd>
       <dt>いくらですか</dt><dd>まだ決めていません。</dd>
+      <dt>どこのお店ですか</dt><dd>Reptiles Cafe はアプリの名前です。お店ではありません。</dd>
     </dl>
   </div>
 </section>
 
-<section class="band end">
-  <div class="in">
-    <div class="t">
-      <h2><span class="k">あなたの家の子は、</span><span class="k">いま何℃ですか。</span></h2>
-      <p>3匹の毎日と、アプリができていく様子を流していきます。</p>
-      <div class="cta" data-cta><span>X と Instagram は準備中です</span></div>
-    </div>
-    <img src="img/kasure.webp" width="640" height="640" alt="">
+<section class="end">
+  <img src="img/trio.webp" width="1200" height="1200" loading="lazy" alt="手を振るとろび、上からのぞくおぼろ、笑うかすれ">
+  <div>
+    <h2 class="puff"><span class="k">あなたの家の子は、</span><span class="k">いま何℃ですか。</span></h2>
+    <p>3匹の毎日と、アプリができていく様子を流していきます。</p>
+    <div class="cta" data-cta><span>X と Instagram は準備中です</span></div>
   </div>
 </section>
 </main>
 
 <footer><p>このページは、名前やメールアドレスを集めません。</p><p>キャラクターの絵は、家の3匹をもとに画像生成 AI で描きました。SwitchBot は各権利者の商標です。</p></footer>
 
-<script>
-{
-  // アカウントができたら、ここに名前（@なし）を入れる。空のあいだは「準備中」のまま
-  const ACCOUNT = { x: '', instagram: '' };
-
-  const links = [
-    ACCOUNT.x && ['https://x.com/' + ACCOUNT.x, 'X で続きを見る'],
-    ACCOUNT.instagram && ['https://www.instagram.com/' + ACCOUNT.instagram + '/', 'Instagram で3匹を見る'],
-  ].filter(Boolean);
-  if (links.length) document.querySelectorAll('[data-cta]').forEach(box => {
-    box.replaceChildren(...links.map(([href, text]) => Object.assign(document.createElement('a'), { href, textContent: text })));
-  });
-
-  const cold = document.getElementById('cold'), warm = document.getElementById('warm'), chill = document.getElementById('chill');
-  const set = on => {
-    cold.classList.toggle('cold', on);
-    chill.setAttribute('aria-pressed', on);
-    warm.setAttribute('aria-pressed', !on);
-  };
-  warm.addEventListener('click', () => set(false));
-  chill.addEventListener('click', () => set(true));
-}
-</script>
+<script src="vendor/motion-12.23.24.js"></script>
+<script src="vendor/number-flow-0.6.2.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
