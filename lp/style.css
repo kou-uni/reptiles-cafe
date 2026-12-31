@@ -87,7 +87,8 @@ h1 .k,h2 .k{display:table}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-9px;width:13px;height:13px;margin-left:-7px;background:#fff;border:solid var(--walnut);border-width:0 3px 3px 0;transform:rotate(45deg)}
 .hero .kasure .bubble{--by:14%;left:42%}
 .hero .oboro .bubble{--by:17%}
-.hero h1{pointer-events:none}
+.hero h1,.hero .lead{pointer-events:none}
+.hero .lead :is(a,button){pointer-events:auto}
 
 nav{grid-row:1;display:flex;align-items:center;gap:clamp(16px,2.4vw,34px);padding:0 5vw;font-weight:800}
 nav a{text-decoration:none;padding:10px 0;transition:color .6s}
